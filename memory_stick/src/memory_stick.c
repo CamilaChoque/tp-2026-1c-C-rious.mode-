@@ -1,4 +1,4 @@
-#include <utils/hello.h>
+#include <memory_stick.h>
 
 int main(int argc, char* argv[]) {
     saludar("memory_stick");

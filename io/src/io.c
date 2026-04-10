@@ -1,6 +1,6 @@
-#include <utils/hello.h>
+#include <io.h>
 
 int main(int argc, char* argv[]) {
-    saludar("cpu");
+    saludar("io");
     return 0;
 }
