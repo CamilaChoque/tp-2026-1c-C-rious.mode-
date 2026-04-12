@@ -4,10 +4,10 @@ t_config* config;
 t_log* logger;
 t_log_level log_level;
 
-//se llama socket_ks porque representa al fd que se debe usar 
+//se llama socket_kernel_scheduler porque representa al fd que se debe usar 
 //para hablar con el kernel scheduler
 
-int socket_ks;
+int socket_kernel_scheduler;
 char* ip;
 int puerto;
 
@@ -20,7 +20,7 @@ int main(int argc, char* argv[]) {
 
     /*establezco la conexion con el kernel scheduler (ks)
     recorda que da -1 si no se conecta, chequeo eso*/
-    if ((socket_ks = crear_conexion(ip, puerto))==-1){
+    if ((socket_kernel_scheduler = crear_conexion(ip, puerto))==-1){
         log_error(logger, "No se pudo establecer la conexion con el Kernel Scheduler. Abortando...");
         terminar_programa(logger, config);
         return EXIT_FAILURE;
@@ -31,8 +31,8 @@ int main(int argc, char* argv[]) {
     
     op_code presentacion = IO;
     op_code respuesta;
-    send(socket_ks, &presentacion, sizeof(op_code), 0);
-    ssize_t bytes_recibidos = recv(socket_ks, &respuesta, sizeof(op_code), MSG_WAITALL);
+    send(socket_kernel_scheduler, &presentacion, sizeof(op_code), 0);
+    ssize_t bytes_recibidos = recv(socket_kernel_scheduler, &respuesta, sizeof(op_code), MSG_WAITALL);
     if (chequeo_respuesta_recv(bytes_recibidos, logger)==-1){
         return EXIT_FAILURE;
     }
