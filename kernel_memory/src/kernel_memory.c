@@ -1,5 +1,4 @@
-<<<<<<< HEAD:kernel_memory/src/main.c
-#include "kernel_memory.h"
+#include "../include/kernel_memory.h"
 int socket_servidor;
 int socket_cpu;
 int socket_memory_stick;
@@ -10,9 +9,6 @@ t_config* config;
 t_log* logger;
 t_log_level log_level;
 
-=======
-#include "../include/kernel_memory.h"
->>>>>>> develop:kernel_memory/src/kernel_memory.c
 
 int main(int argc, char* argv[]) {
     /*declaraciones*/
