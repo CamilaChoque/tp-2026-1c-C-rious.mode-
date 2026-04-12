@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <commons/log.h>
 #include <commons/config.h>
+#include "../../utils/include/utils.h"
 
 typedef struct
 {
@@ -13,11 +14,9 @@ typedef struct
     int memory_delay;
 } t_configuraciones;
 
-t_configuraciones *configuraciones;
-t_config *config;
-
 void obtener_config();
 void iniciar_log();
+void conectar_kernel_memory();
 void finalizar();
 
 #endif
