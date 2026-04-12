@@ -4,6 +4,13 @@ t_config* config;
 t_log* logger;
 t_log_level log_level;
 
+//se llama socket_ks porque representa al fd que se debe usar 
+//para hablar con el kernel scheduler
+
+int socket_ks;
+char* ip;
+int puerto;
+
 
 int main(int argc, char* argv[]) {
     saludar("io");
@@ -11,16 +18,27 @@ int main(int argc, char* argv[]) {
     obtener_config();
     logger = log_create("io.log", "IO", true, log_level);
 
+    //establezco la conexion con el kernel scheduler (ks)
+    //recorda que da -1 si no se conecta, chequeo eso
+    if ((socket_ks = crear_conexion(ip, puerto))==-1){
+        log_error(logger, "No se pudo establecer la conexion con el Kernel Scheduler. Abortando...");
+        terminar_programa(logger, config);
+        return EXIT_FAILURE;
+    }
+    log_info(logger, "## Conectado a Kernel Scheduler");
 
+    
 
-
-
-    return 0;
+    return EXIT_SUCCESS;
 }
 
-void obtener_config (){
-    config = config_create ("io.config");
-    log_level = log_level_from_string (config_get_string_value (config, "LOG_LEVEL"));
-
-
+void obtener_config(){
+    config = config_create("io.config");
+    log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
+    puerto = config_get_int_value(config, "PUERTO_IO");
+    ip = config_get_string_value(config, "IP_IO");
+}
+void terminar_programa(t_log* logger, t_config* config){
+    log_destroy(logger);
+    config_destroy(config);
 }
