@@ -2,6 +2,7 @@
 #define CONFIGURACIONES_H_
 
 #include <stdlib.h>
+#include <signal.h>
 #include <commons/log.h>
 #include <commons/config.h>
 #include "../../utils/include/utils.h"
@@ -14,9 +15,12 @@ typedef struct
     int memory_delay;
 } t_configuraciones;
 
+extern t_log *logger;
+
 void obtener_config();
 void iniciar_log();
 void conectar_kernel_memory();
 void finalizar();
+void sign_handler(int signum);
 
 #endif

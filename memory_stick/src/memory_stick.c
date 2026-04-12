@@ -1,14 +1,16 @@
-#include <../include/memory_stick.h>
+#include "../include/memory_stick.h"
 
 int main(int argc, char *argv[])
 {
+    signal(SIGINT, sign_handler);
     saludar("memory_stick");
-    // Obtener configuraciones
+    // Obtengo config e incializo el log
     obtener_config();
-    // Creao el log
     iniciar_log();
+
     // Conecto con el kernel memory
     conectar_kernel_memory();
+
     // Finalizo
     finalizar();
     return 0;

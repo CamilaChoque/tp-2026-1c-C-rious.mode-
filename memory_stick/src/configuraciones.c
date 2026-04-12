@@ -29,7 +29,16 @@ void obtener_config()
  */
 void iniciar_log()
 {
-    log_create("memory_stick.log", "MEMORY_STICK", true, configuraciones->log_level);
+    logger = log_create("memory_stick.log", "MEMORY_STICK", true, configuraciones->log_level);
+    if (logger == NULL)
+    {
+        printf("No se pudo crear el log\n");
+        exit(1);
+    }
+    else
+    {
+        log_info(logger, "Log inicializado correctamente");
+    }
 }
 
 /**
@@ -48,9 +57,22 @@ void conectar_kernel_memory()
 
 /**
  * @brief Libera los recursos utilizados.
+ * @param[in] logger El logger a destruir.
  */
 void finalizar()
 {
     config_destroy(config);
+    log_destroy(logger);
     free(configuraciones);
+}
+
+/**
+ * @brief Maneja la señal SIGINT para finalizar el programa de forma ordenada.
+ * @param[in] signum El número de la señal recibida.
+ */
+void sign_handler(int signum)
+{
+    log_info(logger, "Finalizando memory stick...");
+    finalizar();
+    exit(0);
 }
