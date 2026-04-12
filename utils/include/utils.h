@@ -12,6 +12,7 @@
 #include<commons/config.h>
 #include<string.h>
 #include<assert.h>
+#include<protocolo.h>
 
 
 void saludar(char* quien);
