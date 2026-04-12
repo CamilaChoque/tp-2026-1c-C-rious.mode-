@@ -1,4 +1,10 @@
 #include <../include/configuraciones.h>
+
+t_configuraciones *configuraciones;
+t_config *config;
+t_log *logger;
+int socket_kernel_memory;
+
 /**
  * @brief Lee el archivo e inicializa las configraciones.
  */
@@ -24,4 +30,27 @@ void obtener_config()
 void iniciar_log()
 {
     log_create("memory_stick.log", "MEMORY_STICK", true, configuraciones->log_level);
+}
+
+/**
+ * @brief Conecta con el kernel memory.
+ */
+void conectar_kernel_memory()
+{
+    socket_kernel_memory = crear_conexion(configuraciones->ip_kernel_memory, configuraciones->puerto_kernel_memory);
+    if (socket_kernel_memory == -1)
+    {
+        log_error(logger, "No se pudo conectar con el kernel memory");
+        exit(1);
+    }
+    log_info(logger, "Conectado con el kernel memory");
+}
+
+/**
+ * @brief Libera los recursos utilizados.
+ */
+void finalizar()
+{
+    config_destroy(config);
+    free(configuraciones);
 }
