@@ -1,4 +1,4 @@
-#include "lector.h"
+#include "../include/kernel_scheduler.h"
 
 #include <stdlib.h>
 #include <stdio.h>

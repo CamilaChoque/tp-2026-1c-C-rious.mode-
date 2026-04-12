@@ -14,9 +14,9 @@
 
 
 void saludar(char* quien);
-int IniciarServidor(int puerto);
-int EsperarConexion(int socket_servidor);
-int CrearConexion(char *ip, int puerto);
+int iniciar_servidor(int puerto);
+int esperar_conexion(int socket_servidor);
+int crear_conexion(char *ip, int puerto);
 
 
 

@@ -1,17 +1,17 @@
-#include <utils.h>
+#include <../include/utils.h>
 
 void saludar(char* quien) {
     printf("Hola desde %s!!\n", quien);
 }
 
-int IniciarServidor(int puerto) {
+int iniciar_servidor(int puerto) {
     return 0;
 }
 
-int EsperarConexion(int socket_servidor) {
+int esperar_conexion(int socket_servidor) {
     return 0;
 }
 
-int CrearConexion(char *ip, int puerto){
+int crear_conexion(char *ip, int puerto){
     return 0;
 };
