@@ -29,7 +29,6 @@ int main(int argc, char *argv[])
         *socket_cpu_ptr = socket_cpu;
         pthread_create(&hilo_cpu, NULL, (void *)atender_cpu, socket_cpu_ptr);
         pthread_detach(hilo_cpu);
-        free(socket_cpu_ptr);
     }
 
     // Finalizo
