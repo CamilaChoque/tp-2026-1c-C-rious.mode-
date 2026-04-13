@@ -16,9 +16,9 @@ int main(int argc, char *argv[])
     while (1)
     {
         // Espero multiples conexiones de CPUs y las atiendo en hilos separados
+        pthread_t hilo_cpu;
         int socket_cpu = esperar_conexion(socket_server_memory_stick);
         log_info(logger, "CPU conectado con socket %d", socket_cpu);
-        pthread_t hilo_cpu;
         int *socket_cpu_ptr = malloc(sizeof(int));
         *socket_cpu_ptr = socket_cpu;
         pthread_create(&hilo_cpu, NULL, (void *)atender_cpu, socket_cpu_ptr);

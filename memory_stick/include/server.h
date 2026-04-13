@@ -2,6 +2,13 @@
 #define SERVER_H_
 
 #include <commons/collections/list.h>
+#include <commons/log.h>
+#include "../../utils/include/utils.h"
+#include "configuraciones.h"
+
+extern int socket_server_memory_stick;
+extern t_log *logger;
+extern t_configuraciones *config;
 
 void iniciar_servidor_memory_stick();
 void atender_cpu(int *socket_cpu);
