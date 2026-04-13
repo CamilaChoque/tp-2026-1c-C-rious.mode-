@@ -5,13 +5,6 @@
 
 void obtener_config();
 
-/**
- * @brief Cierra el logger y config
- * @param logger 
- * @param config 
- */
-void terminar_programa(t_log* logger, t_config* config);
-
 
 /**
  * @brief Analiza si recibio bytes de la comunicacion, -1 si esta mal
@@ -21,7 +14,7 @@ void terminar_programa(t_log* logger, t_config* config);
  * @param logger 
  * @return int 
  */
-int chequeo_respuesta_recv(ssize_t bytes_recibidos, void* respuesta, t_log* logger);
+int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger);
 
 
 #endif

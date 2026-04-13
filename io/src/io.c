@@ -25,7 +25,6 @@ int main(int argc, char* argv[]) {
         terminar_programa(logger, config);
         return EXIT_FAILURE;
     }
-    log_info(logger, "## Conectado a Kernel Scheduler");
 
     /*HANDSHAKE*/
     
@@ -40,13 +39,15 @@ int main(int argc, char* argv[]) {
         log_info(logger, "¡Handshake exitoso!");
     } 
     else if (respuesta == HANDSHAKE_ERROR) {
-        log_error(logger, "El Kernel rechazó el Handshake.");
+        log_error(logger, "El Kernel scheduler rechazó el Handshake.");
         return EXIT_FAILURE;
     } 
     else {
         log_error(logger, "Recibí un código inesperado");
         return EXIT_FAILURE;
     }
+    
+    log_info(logger, "## Conectado a Kernel Scheduler");
 
     return EXIT_SUCCESS;
 }
@@ -57,13 +58,9 @@ void obtener_config(){
     puerto = config_get_int_value(config, "PUERTO_IO");
     ip = config_get_string_value(config, "IP_IO");
 }
-void terminar_programa(t_log* logger, t_config* config){
-    log_destroy(logger);
-    config_destroy(config);
-}
 int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
     if (bytes_recibidos <= 0){
-        log_error(logger, "El Kernel no respondio o se desconecto");
+        log_error(logger, "El Kernel scheduler no respondio o se desconecto");
         return -1;
     }
     log_info(logger, "recibi el mensaje");

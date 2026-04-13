@@ -1,28 +1,36 @@
-#include <../include/utils.h>
+#include "../include/utils.h"
 
 void saludar(char* quien) {
     printf("Hola desde %s!!\n", quien);
 }
 
-int iniciar_servidor(int puerto) {
+extern t_log* logger;
+
+int iniciar_servidor(char* puerto) {
 
 	int socket_servidor;
 
-	struct addrinfo hints, *servinfo, *p;
+	struct addrinfo hints, *servinfo;
 
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
 
-	getaddrinfo(NULL, PUERTO, &hints, &servinfo);
+	int err = getaddrinfo(NULL, puerto, &hints, &servinfo);
+
+    if(err != 0) {
+        // Si no reconoce 'logger', usá fprintf para ver el error
+        fprintf(stderr, "Error en getaddrinfo: %s\n", gai_strerror(err));
+        return -1;
+    }
 
 	// Creamos el socket de escucha del servidor
 	socket_servidor = socket(servinfo->ai_family,servinfo->ai_socktype,servinfo->ai_protocol);
 
 
 	//Esto lo agregue porque esta en la guia, pero no ejecute el servidor con esto, fijarse si funciona.
-	if (setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(int)) == -1) { log_error(logger, "Error en setsockopt"); exit(1);}
+	if (setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &(int){1}, sizeof(int)) == -1) { log_error(logger, "Error en setsockopt"); exit(1);}
 
 	// Asociamos el socket a un puerto
 	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
@@ -54,8 +62,8 @@ int esperar_conexion(int socket_servidor) {
 }
 
 
-int crear_conexion(char *ip, int puerto){
-    
+int crear_conexion(char *ip, char* puerto)
+{
 	struct addrinfo hints;
 	struct addrinfo *server_info;
 
@@ -64,18 +72,29 @@ int crear_conexion(char *ip, int puerto){
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
 
-	getaddrinfo(ip, puerto, &hints, &server_info);
+	int err = getaddrinfo(ip, puerto, &hints, &server_info); //Esto es para verificar que no me devuelva un 0 que pueda romper.
 
-	// Ahora vamos a crear el socket.
+	if (err != 0) {
+        // gai_strerror convierte el código de error en un mensaje que podés leer
+        fprintf(stderr, "Error en getaddrinfo: %s\n", gai_strerror(err));
+        return -1;
+    }
+
 	int socket_cliente = socket(server_info->ai_family, server_info->ai_socktype,server_info->ai_protocol);
 
+	if (socket_cliente == -1) {
+        freeaddrinfo(server_info);
+        return -1;
+    }
 
-	// Ahora que tenemos el socket, vamos a conectarlo
 	if(connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen) == -1){
 		printf("Error al conectar al servidor.\n");
+		freeaddrinfo(server_info);
+        close(socket_cliente);
+		return -1;
 	}
 
 	freeaddrinfo(server_info);
 
 	return socket_cliente;
-};
+}
