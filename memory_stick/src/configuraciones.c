@@ -8,9 +8,9 @@ int socket_kernel_memory;
 /**
  * @brief Lee el archivo e inicializa las configraciones.
  */
-void obtener_config()
+void obtener_config(char* config_path)
 {
-    config = config_create("memory_stick.config");
+    config = config_create(config_path);
     if (config == NULL)
     {
         printf("No se pudo leer el archivo de configuracion\n");
