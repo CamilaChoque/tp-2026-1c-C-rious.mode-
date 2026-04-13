@@ -18,4 +18,6 @@ void iniciar_servidor_memory_stick()
 void atender_cpu(int *socket_cpu)
 {
     // TODO implementar
+
+    free(socket_cpu);
 }
