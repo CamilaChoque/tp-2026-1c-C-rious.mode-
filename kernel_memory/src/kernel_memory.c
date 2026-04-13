@@ -6,7 +6,7 @@ int socket_kernel_scheduler;
 int socket_swap;
 char* puerto;
 t_config* config;
-t_log* logger;
+t_log* logger_;
 t_log_level log_level;
 
 
@@ -18,15 +18,15 @@ int main(int argc, char* argv[]) {
 
     /*archivos de configuracion*/
     obtener_config();
-    logger=iniciar_logger();
-    if(logger==NULL){
+    logger_=iniciar_logger();
+    if(logger_==NULL){
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
 
     
     socket_servidor=iniciar_servidor(puerto);
-    log_info(logger,"Servidor listo para recibir cliente");
+    log_info(logger_,"Servidor listo para recibir cliente");
 
      /*comunicacion-monohilo*/
     /*socket_cpu=esperar_conexion(socket_servidor,logger);
@@ -59,11 +59,11 @@ int main(int argc, char* argv[]) {
 
     //desturir logger y config
     config_destroy(config);
-    log_destroy(logger);
+    log_destroy(logger_);
 
     //desturir logger y config
     config_destroy(config);
-    log_destroy(logger);
+    log_destroy(logger_);
     return 0;
 }
 
@@ -73,11 +73,11 @@ void atender_cliente(void* arg){
     while(1){ //handshake
         int cod_op = recibir_operacion(socket_cliente);
         switch (cod_op){
-            case CPU: log_info(logger,"## CPU <ID> Conectada");break;
-            case MEMORY_STICK: log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
-            case KERNEL_SCHEDULER: log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");break;
-            case -1: log_error(logger,"El cliente se desconecto");break;
-            default: log_error(logger,"Operacion desconocida");
+            case CPU: log_info(logger_,"## CPU <ID> Conectada");break;
+            case MEMORY_STICK: log_info(logger_,"## Memory Stick de <TAMANIO> Conectada");break;
+            case KERNEL_SCHEDULER: log_info(logger_,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");break;
+            case -1: log_error(logger_,"El cliente se desconecto");break;
+            default: log_error(logger_,"Operacion desconocida");
         }
     }
         close(socket_cliente);
@@ -92,7 +92,7 @@ t_log* iniciar_logger(void){
     return nuevo_log;
 }
 
-void obtener_config(){
+t_config* obtener_config(){
     config=config_create("kernel_memory.config");
     puerto=config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
     //log_level=log_level_from_string(config,"LOG_LEVEL"); - NO ME FUNCIONA probar luego
