@@ -35,18 +35,17 @@ int main(int argc, char* argv[]) {
 
     logger = log_create("kernel.log","KERNEL",true,log_level);
     socket_servidor = iniciar_servidor(puerto_escucha);
-
-    int socket_cliente = esperar_conexion(socket_servidor);
-
-    int cod_op = recibir_operacion(socket_cliente);
+    socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
 
     while (1) {
-        int* socket_ptr = malloc(sizeof(int));   // 👈 CAMBIO
+        int socket_cliente = esperar_conexion(socket_servidor);
+        int cod_op = recibir_operacion(socket_cliente);
+        int* socket_ptr = malloc(sizeof(int)); 
+
         *socket_ptr = socket_cliente;
 
         switch(cod_op) {
-            case CPU:
-                socket_cpu = socket_cliente;
+            case CPU: // aca saque la linea del socket_cpu para evitar que un 2do cpu sobreescriba la conexion con el primer cpu.
                 pthread_create(&hilo_cpu, NULL, atender_cpu, socket_ptr);
                 break;
 
@@ -64,6 +63,9 @@ int main(int argc, char* argv[]) {
                 socket_swap = socket_cliente;
                 pthread_create(&hilo_swap, NULL, atender_swap, socket_ptr);
                 break;
+            default:
+                free(socket_ptr); 
+                break;    
         }
     }
 
@@ -92,6 +94,7 @@ void* atender_cpu(void* arg) {
 
     log_info(logger, "Se conecto cpu al kernel.");
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
+    close(socket);
     return NULL;
 }
 
@@ -102,6 +105,7 @@ void* atender_memory_stick(void* arg) {
 
     log_info(logger, "Se conecto memory stick al kernel.");
     log_info(logger, "Se conecto memory stick al kernel en socket %d", socket);
+    close(socket);
     return NULL;
 }
 
@@ -111,6 +115,7 @@ void* atender_swap(void* arg) {
 
     log_info(logger, "Se conecto swap al kernel.");
     log_info(logger, "Se conecto swap al kernel en socket %d", socket);
+    close(socket);
     return NULL;
 }
 
@@ -120,6 +125,7 @@ void* atender_io(void* arg) {
 
     log_info(logger, "Se conecto io al kernel.");
     log_info(logger, "Se conecto io al kernel en socket %d", socket);
+    close(socket);
     return NULL;
 }
 
@@ -130,8 +136,6 @@ void* atender_io(void* arg) {
 
 
 
-
-    // socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
 
     // socket_cpu = esperar_conexion(socket_servidor);
     // log_info(logger,"Se conecto cpu al kernel.");
