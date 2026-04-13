@@ -1,6 +1,6 @@
 #include "../include/memory_stick.h"
 
-int main(int argc, char *argv[])
+int main(int argc, char **argv[])
 {
     signal(SIGINT, sign_handler);
     saludar("memory_stick");
@@ -9,7 +9,7 @@ int main(int argc, char *argv[])
     iniciar_log();
 
     // Conecto con el kernel memory
-    conectar_kernel_memory();
+    conectar_kernel_memory(argv[0]);
 
     // Inicio servidor para esperara a los cpus
     iniciar_servidor_memory_stick();
