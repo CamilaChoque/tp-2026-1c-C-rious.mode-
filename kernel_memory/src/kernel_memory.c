@@ -25,7 +25,7 @@ int main(int argc, char* argv[]) {
     }
 
     
-    socket_servidor=iniciar_servidor(puerto,logger);
+    socket_servidor=iniciar_servidor(puerto);
     log_info(logger,"Servidor listo para recibir cliente");
 
      /*comunicacion-monohilo*/
@@ -39,7 +39,7 @@ int main(int argc, char* argv[]) {
     log_info(logger,"## Swap Conectada");*/
 
     while(1){
-        int socket_cliente=esperar_conexion(socket_servidor,logger);
+        int socket_cliente=esperar_conexion(socket_servidor);
         if(socket_cliente!=-1){
             pthread_t hilo_cliente; //crea un hilo generico
             int* socket_cliente_hilo=malloc(sizeof(int));
@@ -48,7 +48,7 @@ int main(int argc, char* argv[]) {
             int result = pthread_create(&hilo_cliente,NULL,(void*)atender_cliente,socket_cliente_hilo);
             pthread_detach(hilo_cliente); //manejamos a los hilos de forma independiente y que cuando terminen su trabajo se liberen sus recursos
             if(result!=0){
-                perror("Error creando hilo %d",id_hilo);
+                perror("Error creando hilo");
                 return EXIT_FAILURE;
             }
             id_hilo++;
@@ -69,13 +69,13 @@ int main(int argc, char* argv[]) {
 
 void atender_cliente(void* arg){
     int socket_cliente = *(int*)arg;
-    free(arg) //xq no lo usaremos mas
-    while(1){
+    free(arg); //xq no lo usaremos mas
+    while(1){ //handshake
         int cod_op = recibir_operacion(socket_cliente);
         switch (cod_op){
-            case HS_CPU: log_info(logger,"## CPU <ID> Conectada");break;
-            case HS_MEMORY_STICK: log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
-            case HS_KS: log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");break;
+            case CPU: log_info(logger,"## CPU <ID> Conectada");break;
+            case MEMORY_STICK: log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
+            case KERNEL_SCHEDULER: log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");break;
             case -1: log_error(logger,"El cliente se desconecto");break;
             default: log_error(logger,"Operacion desconocida");
         }
