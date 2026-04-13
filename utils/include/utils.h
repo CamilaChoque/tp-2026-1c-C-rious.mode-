@@ -4,6 +4,7 @@
 
 #include<stdio.h>
 #include<stdlib.h>
+#include<sys/types.h>
 #include<sys/socket.h>
 #include<unistd.h>
 #include<netdb.h>
@@ -12,14 +13,21 @@
 #include<commons/config.h>
 #include<string.h>
 #include<assert.h>
+#include <commons/config.h>
+#include <pthread.h>
+
 #include<protocolo.h>
 
+typedef struct {
+    int thread_id;
+    int iterations;
+    char* message;
+} thread_args_t;
 
 void saludar(char* quien);
-int iniciar_servidor(int puerto);
+int iniciar_servidor(char* puerto);
 int esperar_conexion(int socket_servidor);
-int crear_conexion(char *ip, int puerto);
-
+int crear_conexion(char *ip, char* puerto);
 
 
 #endif
