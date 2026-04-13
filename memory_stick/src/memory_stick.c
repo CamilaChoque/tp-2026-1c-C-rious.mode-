@@ -1,15 +1,21 @@
 #include "../include/memory_stick.h"
 
-int main(int argc, char **argv[])
+void *g_memory;
+
+int main(int argc, char *argv[])
 {
     signal(SIGINT, sign_handler);
     saludar("memory_stick");
+    // Obengo el tamaño y reservo memoria.
+    int memory_stick_size = atoi(argv[2])
+    g_memory = malloc(memory_stick_size);
+    
     // Obtengo config e incializo el log
-    obtener_config();
+    obtener_config(argv[1]);  
     iniciar_log();
 
     // Conecto con el kernel memory
-    conectar_kernel_memory(argv[0]);
+    conectar_kernel_memory();
 
     // Inicio servidor para esperara a los cpus
     iniciar_servidor_memory_stick();
