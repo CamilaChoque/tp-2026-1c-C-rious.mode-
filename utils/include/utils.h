@@ -13,16 +13,18 @@
 #include<commons/config.h>
 #include<string.h>
 #include<assert.h>
-#include <commons/config.h>
-#include <pthread.h>
+#include<commons/config.h>
+#include<pthread.h>
 
-#include<protocolo.h>
+#include "protocolo.h"
 
-typedef struct {
-    int thread_id;
-    int iterations;
-    char* message;
-} thread_args_t;
+typedef struct
+{
+	op_code codigo_operacion;
+	t_buffer* buffer;
+} t_paquete;
+
+
 
 void saludar(char* quien);
 int iniciar_servidor(char* puerto);

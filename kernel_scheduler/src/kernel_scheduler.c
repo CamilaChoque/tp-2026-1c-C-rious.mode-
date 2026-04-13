@@ -1,5 +1,7 @@
 #include "../include/kernel_scheduler.h"
 
+void obtener_config(void);
+
 t_log* logger;
 int socket_servidor;
 int socket_kernel_memory;
@@ -10,10 +12,11 @@ int socket_io;
 
 t_config* config;
 t_log_level log_level;
-int puerto_escucha;
+
+char* puerto_escucha;
 char* ip_kernel_memory;
-int puerto_kernel_memory;
-int puerto_cpu;
+char* puerto_kernel_memory;
+char* puerto_cpu;
 
 
 int main(int argc, char* argv[]) {
@@ -23,31 +26,133 @@ int main(int argc, char* argv[]) {
     logger = log_create("kernel.log","KERNEL",true,log_level);
     socket_servidor = iniciar_servidor(puerto_escucha);
 
-    socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
 
-    socket_cpu = esperar_conexion(socket_servidor);
-    log_info(logger,"Se conecto cpu al kernel.")
-    socket_memory_stick = esperar_conexion(socket_servidor);
-    log_info(logger,"Se conecto memory stick al kernel.")
-    socket_swap = esperar_conexion(socket_servidor);
-    log_info(logger,"Se conecto swap al kernel.")
-    socket_io = esperar_conexion(socket_servidor);
-    log_info(logger,"Se conecto io al kernel.")
+    pthread_t hilo_cpu;
+    pthread_t hilo_memory_stick;
+    pthread_t hilo_swap;
+    pthread_t hilo_io;
+
+
+
+    pthread_create(&hilo_cpu, NULL, atender_cpu, NULL);
+    pthread_create(&hilo_memory_stick, NULL, atender_memory_stick, NULL);
+    pthread_create(&hilo_swap,NULL,atender_swap,NULL);
+    pthread_create(&hilo_io,NULL,atender_io,NULL);
+
+    pthread_join(hilo_cpu, NULL);
+    pthread_join(hilo_memory_stick, NULL);
+    pthread_join(hilo_swap, NULL);
+    pthread_join(hilo_io, NULL);
+
+
+
+//    Sirve pero podria salir un error si intentan conectarse, porque usan el mismo esperar_conexion
+
+
     
     return 0;
 }
 
+
+
+
 void obtener_config(){
     config = config_create("kernel_scheduler.config");
-    puerto_escucha = config_get_int_value(config,"PUERTO_ESCUCHA");
-    log_level = log_level_from_string(config,"LOG_LEVEL");
+    puerto_escucha = config_get_string_value(config,"PUERTO_ESCUCHA");
+    log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
-    puerto_kernel_memory = config_get_int_value(config,"PUERTO_KERNEL_MEMORY");
+    puerto_kernel_memory = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
 
 	if (config == NULL ){
 		perror("No se pudo cargar el config.");
 		exit(EXIT_FAILURE);
 	}
-
-    return config;
 }
+
+void* atender_cpu(void* arg) {
+    int socket = esperar_conexion(socket_servidor);
+    log_info(logger, "Se conecto cpu al kernel.");
+    return NULL;
+}
+
+
+void* atender_memory_stick(void* arg) {
+    int socket = esperar_conexion(socket_servidor);
+    log_info(logger, "Se conecto memory stick al kernel.");
+    return NULL;
+}
+
+void* atender_swap(void* arg) {
+    int socket = esperar_conexion(socket_servidor);
+    log_info(logger, "Se conecto swap al kernel.");
+    return NULL;
+}
+
+void* atender_io(void* arg) {
+    int socket = esperar_conexion(socket_servidor);
+    log_info(logger, "Se conecto io al kernel.");
+    return NULL;
+}
+
+
+
+
+
+
+
+
+
+    // socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
+
+    // socket_cpu = esperar_conexion(socket_servidor);
+    // log_info(logger,"Se conecto cpu al kernel.");
+    // socket_memory_stick = esperar_conexion(socket_servidor);
+    // log_info(logger,"Se conecto memory stick al kernel.");
+    // socket_swap = esperar_conexion(socket_servidor);
+    // log_info(logger,"Se conecto swap al kernel.");
+    // socket_io = esperar_conexion(socket_servidor);
+    // log_info(logger,"Se conecto io al kernel.");
+
+
+    //Este es un monohilo que compila, lo guardo como alternativa en caso de que no consiga hacer los multihilos.
+
+
+
+
+
+
+
+
+
+
+// void* aceptar_conexiones(void* arg) {
+//     while(1) {
+//         int socket_cliente = esperar_conexion(socket_servidor);
+
+//         int tipo = recibir_tipo(socket_cliente); // tenés que implementarlo
+
+//         switch(tipo) {
+//             case CPU:
+//                 socket_cpu = socket_cliente;
+//                 log_info(logger, "Se conecto CPU");
+//                 break;
+//             case MEMORY_STICK:
+//                 socket_memory_stick = socket_cliente;
+//                 log_info(logger, "Se conecto Memory Stick");
+//                 break;
+//             case SWAP:
+//                 socket_swap = socket_cliente;
+//                 log_info(logger, "Se conecto Swap");
+//                 break;
+//             case IO:
+//                 socket_io = socket_cliente;
+//                 log_info(logger, "Se conecto IO");
+//                 break;
+//         }
+//     }
+// }
+
+
+
+// No sirve, necesito el handshake para saber el tipo, usando el enum de protocolo.h,
+// ya con eso seria hasta mejor que los hilos actuales, ya que no se pisarian ni usarian a la par el esperar_servidor

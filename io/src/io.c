@@ -61,7 +61,7 @@ void terminar_programa(t_log* logger, t_config* config){
     log_destroy(logger);
     config_destroy(config);
 }
-int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
+int chequeo_respuesta_recv(size_t bytes_recibidos, t_log* logger){
     if (bytes_recibidos <= 0){
         log_error(logger, "El Kernel no respondio o se desconecto");
         return -1;
