@@ -2,6 +2,11 @@
 
 void obtener_config(void);
 
+void* atender_cpu(void* arg);
+void* atender_memory_stick(void* arg);
+void* atender_swap(void* arg);
+void* atender_io(void* arg);
+
 t_log* logger;
 int socket_servidor;
 int socket_kernel_memory;
@@ -18,6 +23,11 @@ char* ip_kernel_memory;
 char* puerto_kernel_memory;
 char* puerto_cpu;
 
+pthread_t hilo_cpu;
+pthread_t hilo_memory_stick;
+pthread_t hilo_swap;
+pthread_t hilo_io;
+
 
 int main(int argc, char* argv[]) {
     saludar("kernel_scheduler");
@@ -26,33 +36,39 @@ int main(int argc, char* argv[]) {
     logger = log_create("kernel.log","KERNEL",true,log_level);
     socket_servidor = iniciar_servidor(puerto_escucha);
 
+    int socket_cliente = esperar_conexion(socket_servidor);
 
-    pthread_t hilo_cpu;
-    pthread_t hilo_memory_stick;
-    pthread_t hilo_swap;
-    pthread_t hilo_io;
+    int cod_op = recibir_operacion(socket_cliente);
 
+    while (1) {
+        int* socket_ptr = malloc(sizeof(int));   // 👈 CAMBIO
+        *socket_ptr = socket_cliente;
 
+        switch(cod_op) {
+            case CPU:
+                socket_cpu = socket_cliente;
+                pthread_create(&hilo_cpu, NULL, atender_cpu, socket_ptr);
+                break;
 
-    pthread_create(&hilo_cpu, NULL, atender_cpu, NULL);
-    pthread_create(&hilo_memory_stick, NULL, atender_memory_stick, NULL);
-    pthread_create(&hilo_swap,NULL,atender_swap,NULL);
-    pthread_create(&hilo_io,NULL,atender_io,NULL);
+            case IO:
+                socket_io = socket_cliente;
+                pthread_create(&hilo_io, NULL, atender_io, socket_ptr);
+                break;
 
-    pthread_join(hilo_cpu, NULL);
-    pthread_join(hilo_memory_stick, NULL);
-    pthread_join(hilo_swap, NULL);
-    pthread_join(hilo_io, NULL);
+            case MEMORY_STICK:
+                socket_memory_stick = socket_cliente;
+                pthread_create(&hilo_memory_stick, NULL, atender_memory_stick, socket_ptr);
+                break;
 
+            case SWAP:
+                socket_swap = socket_cliente;
+                pthread_create(&hilo_swap, NULL, atender_swap, socket_ptr);
+                break;
+        }
+    }
 
-
-//    Sirve pero podria salir un error si intentan conectarse, porque usan el mismo esperar_conexion
-
-
-    
     return 0;
 }
-
 
 
 
@@ -69,28 +85,41 @@ void obtener_config(){
 	}
 }
 
+
 void* atender_cpu(void* arg) {
-    int socket = esperar_conexion(socket_servidor);
+    int socket = *(int*)arg;
+    free(arg);
+
     log_info(logger, "Se conecto cpu al kernel.");
+    log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
     return NULL;
 }
 
 
 void* atender_memory_stick(void* arg) {
-    int socket = esperar_conexion(socket_servidor);
+    int socket = *(int*)arg;
+    free(arg);
+
     log_info(logger, "Se conecto memory stick al kernel.");
+    log_info(logger, "Se conecto memory stick al kernel en socket %d", socket);
     return NULL;
 }
 
 void* atender_swap(void* arg) {
-    int socket = esperar_conexion(socket_servidor);
+    int socket = *(int*)arg;
+    free(arg);
+
     log_info(logger, "Se conecto swap al kernel.");
+    log_info(logger, "Se conecto swap al kernel en socket %d", socket);
     return NULL;
 }
 
 void* atender_io(void* arg) {
-    int socket = esperar_conexion(socket_servidor);
+    int socket = *(int*)arg;
+    free(arg);
+
     log_info(logger, "Se conecto io al kernel.");
+    log_info(logger, "Se conecto io al kernel en socket %d", socket);
     return NULL;
 }
 
@@ -115,13 +144,6 @@ void* atender_io(void* arg) {
 
 
     //Este es un monohilo que compila, lo guardo como alternativa en caso de que no consiga hacer los multihilos.
-
-
-
-
-
-
-
 
 
 
