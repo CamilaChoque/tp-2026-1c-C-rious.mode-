@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
 
     logger = log_create("kernel.log","KERNEL",true,log_level);
     socket_servidor = iniciar_servidor(puerto_escucha);
-    socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
+    // socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
 
     while (1) {
         int socket_cliente = esperar_conexion(socket_servidor);
@@ -46,6 +46,7 @@ int main(int argc, char* argv[]) {
 
         switch(cod_op) {
             case CPU: // aca saque la linea del socket_cpu para evitar que un 2do cpu sobreescriba la conexion con el primer cpu.
+                      // Aun no entiendo como arreglarlo, porque si saco esta linea, entonces puedo conectar multiples cpu sin pisarse, pero pierdo la capacidad de mandar un mensaje a los cpu, creo que la solucion es usar un recv, pero me falta confirmar.
                 pthread_create(&hilo_cpu, NULL, atender_cpu, socket_ptr);
                 break;
 
