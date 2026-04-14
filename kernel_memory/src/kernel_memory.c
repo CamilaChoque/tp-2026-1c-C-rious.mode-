@@ -12,7 +12,7 @@ t_log_level log_level;
 
 int main(int argc, char* argv[]) {
     /*declaraciones*/
-    int id_hilo=0;
+    
     
 
 
@@ -29,16 +29,17 @@ int main(int argc, char* argv[]) {
     socket_servidor=iniciar_servidor(puerto,logger);
     log_info(logger,"Servidor listo para recibir cliente");
 
-     /*comunicacion-monohilo*/
-    /*socket_cpu=esperar_conexion(socket_servidor,logger);
-    log_info(logger,"## CPU <ID> Conectada");
-    socket_memory_stick=esperar_conexion(socket_servidor,logger);
-    log_info(logger,"## Memory Stick de <TAMANIO> Conectada");
-    socket_kernel_scheduler=esperar_conexion(socket_servidor,logger);
-    log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");
-    socket_swap=esperar_conexion(socket_servidor,logger);
-    log_info(logger,"## Swap Conectada");*/
+    esperar_clientes(socket_servidor, logger);
+    
 
+    //destruir logger y config - no lo pondre aqui xq no saldra mas de esperar_clientes
+    //config_destroy(config);
+    //log_destroy(logger);
+    return 0;
+}
+
+void esperar_clientes(int socket_servidor, t_log* logger){
+    int id_hilo=0;
     while(1){
         int socket_cliente=esperar_conexion(socket_servidor,logger);
         if(socket_cliente!=-1){
@@ -55,14 +56,7 @@ int main(int argc, char* argv[]) {
             id_hilo++;
         }
     }
-
-
-    //desturir logger y config
-    config_destroy(config);
-    log_destroy(logger);
-    return 0;
 }
-
 void atender_cliente(void* arg){
     int socket_cliente = *(int*)arg;
     free(arg); //xq no lo usaremos mas
@@ -76,22 +70,11 @@ void atender_cliente(void* arg){
             default: log_error(logger,"Operacion desconocida");
         }
     }
+        config_destroy(config);
+        log_destroy(logger);
         close(socket_cliente);
 }
 
-op_code recibir_operacion(int socket_cliente)
-{
-	//aca se recibe el mensaje y se interpreta que envio antes de procesarla
-	op_code cod_op;
-	if(recv(socket_cliente, &cod_op, sizeof(int), MSG_WAITALL) > 0)
-	//MSG_WAITALL es el que PIDE QUE SE SI O SI SE ENVIE EL MENSAJE COMPLETO
-		return cod_op;
-	else
-	{
-		//close(socket_cliente);
-		return HANDSHAKE_ERROR;
-	}
-}
 
 t_log* iniciar_logger(void){
     t_log* nuevo_log;
