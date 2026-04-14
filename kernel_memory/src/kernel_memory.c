@@ -66,6 +66,7 @@ void atender_cliente(void* arg){
             case CPU: log_info(logger,"## CPU <ID> Conectada");break;
             case MEMORY_STICK: log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
             case KERNEL_SCHEDULER: log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");break;
+            case SWAP: log_info(logger,"## Swap conectado");break;
             case -1: log_error(logger,"El cliente se desconecto");close(socket_cliente);return;
             default: log_error(logger,"Operacion desconocida");
         }
