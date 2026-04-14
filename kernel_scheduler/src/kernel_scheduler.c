@@ -1,13 +1,5 @@
 #include "../include/kernel_scheduler.h"
 
-void obtener_config(void);
-
-void* atender_cpu(void* arg);
-void* atender_memory_stick(void* arg);
-void* atender_swap(void* arg);
-void* atender_io(void* arg);
-
-t_log* logger;
 int socket_servidor;
 int socket_kernel_memory;
 int socket_cpu;
@@ -16,113 +8,129 @@ int socket_swap;
 int socket_io;
 
 t_config* config;
+t_log* logger;
 t_log_level log_level;
 
-char* puerto_escucha;
+char* puerto;
 char* ip_kernel_memory;
 char* puerto_kernel_memory;
 char* puerto_cpu;
 
-pthread_t hilo_cpu;
-pthread_t hilo_memory_stick;
-pthread_t hilo_swap;
-pthread_t hilo_io;
 
 
 int main(int argc, char* argv[]) {
+
+    int id_hilo = 0;
+
     saludar("kernel_scheduler");
-    obtener_config();
-
-    logger = log_create("kernel.log","KERNEL",true,log_level);
-    socket_servidor = iniciar_servidor(puerto_escucha);
-    // socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
-
-    while (1) {
-        int socket_cliente = esperar_conexion(socket_servidor);
-        int cod_op = recibir_operacion(socket_cliente);
-        int* socket_ptr = malloc(sizeof(int)); 
-
-        *socket_ptr = socket_cliente;
-
-        switch(cod_op) {
-            case CPU: // aca saque la linea del socket_cpu para evitar que un 2do cpu sobreescriba la conexion con el primer cpu.
-                      // Aun no entiendo como arreglarlo, porque si saco esta linea, entonces puedo conectar multiples cpu sin pisarse, pero pierdo la capacidad de mandar un mensaje a los cpu, creo que la solucion es usar un recv, pero me falta confirmar.
-                pthread_create(&hilo_cpu, NULL, atender_cpu, socket_ptr);
-                break;
-
-            case IO:
-                socket_io = socket_cliente;
-                pthread_create(&hilo_io, NULL, atender_io, socket_ptr);
-                break;
-
-            case MEMORY_STICK:
-                socket_memory_stick = socket_cliente;
-                pthread_create(&hilo_memory_stick, NULL, atender_memory_stick, socket_ptr);
-                break;
-
-            case SWAP:
-                socket_swap = socket_cliente;
-                pthread_create(&hilo_swap, NULL, atender_swap, socket_ptr);
-                break;
-            default:
-                free(socket_ptr); 
-                break;    
-        }
+    
+    obtener_config(); // el config obtiene el log_level que usa el logger y el puerto que se usa en socket_servidor.
+    logger = iniciar_logger();
+    if(logger==NULL){
+        perror("No se puede crear el logger");
+        return EXIT_FAILURE;
     }
+    
+    socket_servidor = iniciar_servidor(puerto);
+    socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
+    log_info(logger,"Servidor listo para recibir cliente");
 
-    return 0;
+
+        while (1) {
+            int socket_cliente = esperar_conexion(socket_servidor);
+
+            if(socket_cliente!=-1){
+                pthread_t hilo_cliente; //crea un hilo generico
+
+                int* socket_cliente_hilo=malloc(sizeof(int)); // creo que seria mejor llamarlo socket_hilo_cliente
+                *socket_cliente_hilo=socket_cliente;
+
+                int result = pthread_create(&hilo_cliente,NULL,atender_cliente,socket_cliente_hilo);
+                pthread_detach(hilo_cliente); //manejamos a los hilos de forma independiente y que cuando terminen su trabajo se liberen sus recursos
+                if(result!=0){
+                    perror("Error creando hilo");
+                    return EXIT_FAILURE;
+                }
+                id_hilo++;
+            }
+    }
+        config_destroy(config);
+        log_destroy(logger);
+        return 0;
 }
 
-
-
-void obtener_config(){
+t_config* obtener_config(){
     config = config_create("kernel_scheduler.config");
-    puerto_escucha = config_get_string_value(config,"PUERTO_ESCUCHA");
+
+    if (config == NULL ){
+        printf("CONFIG NULL\n");
+        perror("No se pudo cargar el config.");
+        exit(EXIT_FAILURE);
+    }
+
+    puerto = config_get_string_value(config,"PUERTO_ESCUCHA");
     log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config,"IP_KERNEL_MEMORY");
     puerto_kernel_memory = config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
 
-	if (config == NULL ){
-		perror("No se pudo cargar el config.");
-		exit(EXIT_FAILURE);
-	}
+    printf("Config cargado correctamente.\n");
+
+    return config;
 }
 
 
-void* atender_cpu(void* arg) {
+
+void* atender_cliente(void* arg){
+    int socket_cliente = *(int*)arg;
+    free(arg); //xq no lo usaremos mas
+
+    int cod_op = recibir_operacion(socket_cliente);
+
+    while(cod_op != -1){ //handshake
+
+        switch (cod_op){
+                case CPU:{
+                    pthread_t hilo_cpu;
+                    int* socket_cpu_hilo = malloc(sizeof(int));
+                    *socket_cpu_hilo = socket_cliente;
+
+                    pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
+                    pthread_detach(hilo_cpu);
+
+                    log_info(logger,"## CPU <ID> Conectada");
+                    break;
+                }
+
+                case MEMORY_STICK:{
+                    pthread_t hilo_io;
+                    int* socket_io_hilo = malloc(sizeof(int));
+                    *socket_io_hilo = socket_cliente;
+
+                    pthread_create(&hilo_io, NULL, atender_io, socket_io_hilo);
+                    pthread_detach(hilo_io);
+
+                    log_info(logger,"## Memory Stick de <TAMANIO> Conectada");
+                    break;
+                }
+
+            }
+        cod_op = recibir_operacion(socket_cliente);
+    }
+    return NULL;
+}
+
+void* atender_cpu(void* arg){
     int socket = *(int*)arg;
-    free(arg);
 
     log_info(logger, "Se conecto cpu al kernel.");
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
-    close(socket);
     return NULL;
 }
 
 
-void* atender_memory_stick(void* arg) {
+
+void* atender_io(void* arg){
     int socket = *(int*)arg;
-    free(arg);
-
-    log_info(logger, "Se conecto memory stick al kernel.");
-    log_info(logger, "Se conecto memory stick al kernel en socket %d", socket);
-    close(socket);
-    return NULL;
-}
-
-void* atender_swap(void* arg) {
-    int socket = *(int*)arg;
-    free(arg);
-
-    log_info(logger, "Se conecto swap al kernel.");
-    log_info(logger, "Se conecto swap al kernel en socket %d", socket);
-    close(socket);
-    return NULL;
-}
-
-void* atender_io(void* arg) {
-    int socket = *(int*)arg;
-    free(arg);
 
     log_info(logger, "Se conecto io al kernel.");
     log_info(logger, "Se conecto io al kernel en socket %d", socket);
@@ -130,8 +138,20 @@ void* atender_io(void* arg) {
     return NULL;
 }
 
+t_log* iniciar_logger(void){
+    t_log* nuevo_log;
 
+    nuevo_log = log_create("./kernel.log","KERNEL",true,log_level);
 
+    if(nuevo_log == NULL){
+        printf("ERROR creando logger.\n");
+        exit(EXIT_FAILURE);
+    }
+
+    printf("Logger conectado correctamente.\n");
+
+    return nuevo_log;
+}
 
 
 
@@ -183,3 +203,93 @@ void* atender_io(void* arg) {
 
 // No sirve, necesito el handshake para saber el tipo, usando el enum de protocolo.h,
 // ya con eso seria hasta mejor que los hilos actuales, ya que no se pisarian ni usarian a la par el esperar_servidor
+
+
+
+
+
+    //     int* socket_cliente_hilo = malloc(sizeof(int)); 
+    //     *socket_cliente_hilo = socket_cliente;
+
+    //     switch(cod_op) {
+    //         case CPU: // aca saque la linea del socket_cpu para evitar que un 2do cpu sobreescriba la conexion con el primer cpu.
+    //                   // Aun no entiendo como arreglarlo, porque si saco esta linea, entonces puedo conectar multiples cpu sin pisarse, pero pierdo la capacidad de mandar un mensaje a los cpu, creo que la solucion es usar un recv, pero me falta confirmar.
+    //             pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cliente_hilo);
+    //             pthread_detach(hilo_cpu);
+    //             break;
+
+    //         case IO:
+    //             socket_io = socket_cliente;
+    //             pthread_create(&hilo_io, NULL, atender_io, socket_cliente_hilo);
+    //             pthread_detach(hilo_io);
+    //             break;
+
+    //         case MEMORY_STICK:
+    //             socket_memory_stick = socket_cliente;
+    //             pthread_create(&hilo_memory_stick, NULL, atender_memory_stick, socket_cliente_hilo);
+    //             pthread_detach(hilo_memory_stick);
+    //             break;
+
+    //         case SWAP:
+    //             socket_swap = socket_cliente;
+    //             pthread_create(&hilo_swap, NULL, atender_swap, socket_cliente_hilo);
+    //             pthread_detach(hilo_swap);
+    //             break;
+    //         default:
+    //             free(socket_cliente_hilo); 
+    //             break;    
+    //     }
+    // }  
+
+
+
+
+
+// void* atender_memory_stick(void* arg) {
+//     int socket = *(int*)arg;
+
+//     log_info(logger, "Se conecto memory stick al kernel.");
+//     log_info(logger, "Se conecto memory stick al kernel en socket %d", socket);
+//     close(socket);
+//     return NULL;
+// }
+
+// void* atender_swap(void* arg) {
+//     int socket = *(int*)arg;
+
+//     log_info(logger, "Se conecto swap al kernel.");
+//     log_info(logger, "Se conecto swap al kernel en socket %d", socket);
+//     close(socket);
+//     return NULL;
+// }
+
+
+// SON LOS ATENDER DE LOS MODULOS QUE NO TIENEN RELACION DIRECTA CON EL KERNEL_SCHEDULER, EN CASO DE QUE SI TENGAN RELACION PODES SUBIRLOS CON LOS DEMAS Y AJUSTAR EL ATENDER_CLIENTE PARA QUE LOS TOME.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        //     case CPU:
+        //         atender_cpu(&socket_cliente); 
+        //         log_info(logger,"## CPU <ID> Conectada");break;
+        //     case MEMORY_STICK:
+        //         atender_io(&socket_cliente);
+        //         log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
+        //     case -1:
+        //         log_error(logger,"El cliente se desconecto");break;
+        //     default:
+        //         log_error(logger,"Operacion desconocida");
+        //         close(socket_cliente);
+        //         return NULL;
+        //      }
+        // }

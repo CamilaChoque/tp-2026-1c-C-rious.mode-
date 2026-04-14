@@ -31,6 +31,7 @@ typedef struct
 	t_buffer* buffer;
 } t_paquete;
 
+extern t_log* logger;
 
 
 void saludar(char* quien);
