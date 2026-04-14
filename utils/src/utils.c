@@ -3,8 +3,7 @@
 void saludar(char* quien) {
     printf("Hola desde %s!!\n", quien);
 }
-
-extern t_log* logger;
+t_log* logger_util;
 
 int iniciar_servidor(char* puerto) {
 
@@ -17,6 +16,7 @@ int iniciar_servidor(char* puerto) {
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
 
+
 	int err = getaddrinfo(NULL, puerto, &hints, &servinfo);
 
     if(err != 0) {
@@ -25,12 +25,13 @@ int iniciar_servidor(char* puerto) {
         return -1;
     }
 
+
 	// Creamos el socket de escucha del servidor
 	socket_servidor = socket(servinfo->ai_family,servinfo->ai_socktype,servinfo->ai_protocol);
 
 
 	//Esto lo agregue porque esta en la guia, pero no ejecute el servidor con esto, fijarse si funciona.
-	if (setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &(int){1}, sizeof(int)) == -1) { log_error(logger, "Error en setsockopt"); exit(1);}
+	if (setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEADDR, &(int){1}, sizeof(int)) == -1) { log_error(logger_util, "Error en setsockopt"); exit(1);}
 
 	// Asociamos el socket a un puerto
 	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
@@ -39,7 +40,7 @@ int iniciar_servidor(char* puerto) {
 	listen(socket_servidor, SOMAXCONN);
 
 	freeaddrinfo(servinfo);
-	log_trace(logger, "Listo para escuchar a mi cliente");
+	log_trace(logger_util, "Listo para escuchar a mi cliente");
 
 	return socket_servidor;
 }
@@ -51,16 +52,15 @@ int esperar_conexion(int socket_servidor) {
 	int socket_cliente = accept(socket_servidor, NULL, NULL);
 
 	if (socket_cliente != -1){
-	log_info(logger, "Se conecto un cliente!");	
+	log_info(logger_util, "Se conecto un cliente!");	
 	} else{
-		log_info(logger, "Error al aceptar al cliente.");
+		log_info(logger_util, "Error al aceptar al cliente.");
 	}
 
 
 
 	return socket_cliente;
 }
-
 
 int crear_conexion(char *ip, char* puerto)
 {

@@ -1,8 +1,12 @@
-#ifndef KERNEL_MEMORY_H
-#define KERNEL_MEMORY_H
+#ifndef KERNEL_H
+#define KERNEL_H
 
 #include "../../utils/include/utils.h"
+#include <pthread.h>
 
-void ObtenerConfig();
+//t_config* iniciar_config();
+t_config* obtener_config();
+t_log* iniciar_logger();
+void* int_message(void* ptr);
 
 #endif
