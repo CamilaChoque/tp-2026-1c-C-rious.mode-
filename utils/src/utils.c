@@ -134,15 +134,15 @@ void eliminar_paquete(t_paquete* paquete)
 	free(paquete);
 }
 
-int recibir_operacion(int socket_cliente)
+op_code recibir_operacion(int socket_cliente)
 {
-	int cod_op;
+	op_code cod_op;
 	if(recv(socket_cliente, &cod_op, sizeof(int), MSG_WAITALL) > 0)
 		return cod_op;
 	else
 	{
 		close(socket_cliente);
-		return -1;
+		return HANDSHAKE_ERROR;
 	}
 }
 
