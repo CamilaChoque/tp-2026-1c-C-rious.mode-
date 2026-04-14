@@ -15,7 +15,7 @@
 #include<string.h>
 #include<assert.h>
 #include <pthread.h>
-#include<protocolo.h>
+#include "protocolo.h"
 
 
 typedef struct {
@@ -25,8 +25,8 @@ typedef struct {
 } thread_args_t;
 
 void saludar(char* quien);
-int iniciar_servidor(char* puerto);
-int esperar_conexion(int socket_servidor);
+int iniciar_servidor(char* puerto,t_log* logger);
+int esperar_conexion(int socket_servidor,t_log* logger);
 int crear_conexion(char *ip, char* puerto);
 
 

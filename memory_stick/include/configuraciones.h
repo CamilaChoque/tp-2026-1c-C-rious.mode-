@@ -10,7 +10,7 @@
 typedef struct
 {
     char *ip_kernel_memory;
-    int puerto_kernel_memory;
+    char *puerto_kernel_memory;
     t_log_level log_level;
     int memory_delay;
 } t_configuraciones;

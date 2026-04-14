@@ -19,7 +19,8 @@ void obtener_config()
 
     configuraciones = malloc(sizeof(t_configuraciones));
     configuraciones->ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
-    configuraciones->puerto_kernel_memory = config_get_int_value(config, "PUERTO_KERNEL_MEMORY");
+    configuraciones->puerto_kernel_memory = strdup(config_get_string_value(config, "PUERTO_KERNEL_MEMORY"));
+    //configuraciones->puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY"); //cambiado
     configuraciones->log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     configuraciones->memory_delay = config_get_int_value(config, "MEMORY_DELAY");
 }
@@ -53,6 +54,12 @@ void conectar_kernel_memory()
         exit(1);
     }
     log_info(logger, "Conectado con el kernel memory");
+    op_code mi_codigo = MEMORY_STICK;
+    if (send(socket_kernel_memory, &mi_codigo, sizeof(op_code), 0) == -1) {
+        log_error(logger, "Error al enviar el código de operación");
+        finalizar();
+        return EXIT_FAILURE;
+    }
 }
 
 /**

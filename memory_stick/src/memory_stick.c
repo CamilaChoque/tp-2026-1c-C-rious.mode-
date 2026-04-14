@@ -11,6 +11,8 @@ int main(int argc, char *argv[])
     // Conecto con el kernel memory
     conectar_kernel_memory();
 
+    
+
     // Finalizo
     finalizar();
     return 0;

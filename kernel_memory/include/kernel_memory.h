@@ -8,5 +8,7 @@
 t_config* obtener_config();
 t_log* iniciar_logger();
 void* int_message(void* ptr);
+int recibir_operacion(int socket_cliente);
+void atender_cliente(void* arg);
 
 #endif
