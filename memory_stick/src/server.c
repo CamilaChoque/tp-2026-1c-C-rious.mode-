@@ -7,8 +7,8 @@ int socket_server_memory_stick;
  */
 void iniciar_servidor_memory_stick()
 {
-    socket_server_memory_stick = iniciar_servidor(config->puerto_kernel_memory);
-    log_info(logger, "Servidor Memory Stick iniciado en puerto %s", config->puerto_kernel_memory);
+    socket_server_memory_stick = iniciar_servidor(config->puerto_memory_stick);
+    log_info(logger, "Servidor Memory Stick iniciado en puerto %d", config->puerto_memory_stick);
 }
 
 /**

@@ -13,6 +13,7 @@ typedef struct
     char *puerto_kernel_memory;
     t_log_level log_level;
     int memory_delay;
+    int puerto_memory_stick;
 } t_configuraciones;
 
 extern t_log *logger;
