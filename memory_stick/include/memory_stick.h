@@ -2,8 +2,6 @@
 #define MEMORY_STICK_h
 
 #include "../../utils/include/utils.h"
-
-void obtener_config();
+#include "configuraciones.h"
 
 #endif
-
