@@ -39,7 +39,7 @@ int crear_conexion(char *ip, char* puerto);
 void crear_buffer(t_paquete* paquete);
 void* serializar_paquete(t_paquete* paquete, int bytes);
 void* recibir_buffer(int* size, int socket_cliente);
-int recibir_operacion(int socket);
+op_code recibir_operacion(int socket);
 
 
 #endif
