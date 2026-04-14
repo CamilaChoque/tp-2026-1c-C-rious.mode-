@@ -10,22 +10,36 @@
 #include<netdb.h>
 #include<commons/log.h>
 #include<commons/collections/list.h>
+#include<commons/config.h>
 #include<string.h>
 #include<assert.h>
-#include <commons/config.h>
-#include <pthread.h>
+#include<commons/config.h>
+#include<pthread.h>
+
+#include "protocolo.h"
+
+typedef struct
+{
+	int size;
+	void* stream;
+} t_buffer;
+
+typedef struct
+{
+	op_code codigo_operacion;
+	t_buffer* buffer;
+} t_paquete;
 
 
-typedef struct {
-    int thread_id;
-    int iterations;
-    char* message;
-} thread_args_t;
 
 void saludar(char* quien);
 int iniciar_servidor(char* puerto);
 int esperar_conexion(int socket_servidor);
 int crear_conexion(char *ip, char* puerto);
+void crear_buffer(t_paquete* paquete);
+void* serializar_paquete(t_paquete* paquete, int bytes);
+void* recibir_buffer(int* size, int socket_cliente);
+int recibir_operacion(int socket);
 
 
 #endif
