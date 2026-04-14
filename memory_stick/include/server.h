@@ -4,6 +4,7 @@
 #include <commons/collections/list.h>
 #include <commons/log.h>
 #include "../../utils/include/utils.h"
+#include "../../utils/include/protocolo.h"
 #include "configuraciones.h"
 
 extern int socket_server_memory_stick;

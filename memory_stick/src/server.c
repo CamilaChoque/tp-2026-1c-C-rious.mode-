@@ -17,7 +17,30 @@ void iniciar_servidor_memory_stick()
  */
 void atender_cpu(int *socket_cpu)
 {
-    // TODO implementar
+    int socket = *(int*)socket_cpu;
+    free(void_socket_cpu);
 
-    free(socket_cpu);
+    op_code codigo_operacion;
+
+    while (true){
+        codigo_operacion = recibir_operacion(socket);
+        // En caso de handshake fallido, salgo del buvcle y cierro la conexión con el CPU
+        if (codigo_operacion == HANDSHAKE_ERROR) {
+            log_info(logger, "CPU desconectada del socket %d", socket);
+            break;
+        }
+        switch (codigo_operacion)
+        {
+        case MEMORY_STICK:
+                log_info(logger, "CPU conectado al Memory Stick");
+            break;
+        case HANDSHAKE_OK:
+            log_info(logger, "Handshake exitoso con CPU");
+            break;
+        default:
+            log_warning(logger, "Código de operación desconocido recibido: %d", codigo_operacion);
+            break;
+        }
+    }
+    close(socket);
 }
