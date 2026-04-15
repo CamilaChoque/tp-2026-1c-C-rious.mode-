@@ -54,8 +54,10 @@ int main(int argc, char* argv[]) {
                 id_hilo++;
             }
     }
-        config_destroy(config);
-        log_destroy(logger);
+        // config_destroy(config);
+        // log_destroy(logger);
+
+        // Por ahora estas lineas no sirven, podria implementar un apagado del sistema operativo, en ese caso si me servirian, pensarlo para mas adelante.
         return 0;
 }
 
