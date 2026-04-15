@@ -41,7 +41,11 @@ void obtener_config(){
     puerto = config_get_int_value(config, "PUERTO_IO");
     ip = config_get_string_value(config, "IP_IO");
 }
-int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
+void terminar_programa(t_log* logger, t_config* config){
+    log_destroy(logger);
+    config_destroy(config);
+}
+int chequeo_respuesta_recv(size_t bytes_recibidos, t_log* logger){
     if (bytes_recibidos <= 0){
         log_error(logger, "El Kernel scheduler no respondio o se desconecto");
         return -1;
