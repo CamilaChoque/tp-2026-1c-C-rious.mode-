@@ -26,7 +26,7 @@ int main(int argc, char* argv[]) {
     
 
     
-    socket_servidor=iniciar_servidor(puerto,logger);
+    socket_servidor=iniciar_servidor(puerto);
     log_info(logger,"Servidor listo para recibir cliente");
 
     esperar_clientes(socket_servidor, logger);

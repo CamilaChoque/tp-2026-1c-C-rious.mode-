@@ -7,7 +7,7 @@ int main(int argc, char *argv[])
     signal(SIGINT, sign_handler);
     saludar("memory_stick");
     // Obengo el tamaño y reservo memoria.
-    int memory_stick_size = atoi(argv[2])
+    int memory_stick_size = atoi(argv[2]);
     g_memory = malloc(memory_stick_size);
     
     // Obtengo config e incializo el log
