@@ -1,4 +1,4 @@
-#include <../include/io.h>
+#include<../include/io.h>
 
 t_config* config;
 t_log* logger;
@@ -26,27 +26,10 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    /*HANDSHAKE*/
-    
-    op_code presentacion = IO;
-    op_code respuesta;
-    send(socket_kernel_scheduler, &presentacion, sizeof(op_code), 0);
-    ssize_t bytes_recibidos = recv(socket_kernel_scheduler, &respuesta, sizeof(op_code), MSG_WAITALL);
-    if (chequeo_respuesta_recv(bytes_recibidos, logger)==-1){
-        return EXIT_FAILURE;
-    }
-    if (respuesta == HANDSHAKE_OK) {
-        log_info(logger, "¡Handshake exitoso!");
-    } 
-    else if (respuesta == HANDSHAKE_ERROR) {
-        log_error(logger, "El Kernel scheduler rechazó el Handshake.");
-        return EXIT_FAILURE;
-    } 
-    else {
-        log_error(logger, "Recibí un código inesperado");
-        return EXIT_FAILURE;
-    }
-    
+    if(handshake_con_kernel_scheduler(socket_kernel_scheduler, logger)==EXIT_FAILURE){
+        terminar_programa(logger, config);
+    }    
+
     log_info(logger, "## Conectado a Kernel Scheduler");
 
     return EXIT_SUCCESS;
@@ -65,4 +48,26 @@ int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
     }
     log_info(logger, "recibi el mensaje");
     return 0;
+}
+/*HANDSHAKE*/
+int handshake_con_kernel_scheduler(int socket_kernel_scheduler, t_log *logger){
+    op_code presentacion = IO;
+    op_code respuesta;
+    send(socket_kernel_scheduler, &presentacion, sizeof(op_code), 0);
+    ssize_t bytes_recibidos = recv(socket_kernel_scheduler, &respuesta, sizeof(op_code), MSG_WAITALL);
+    if (chequeo_respuesta_recv(bytes_recibidos, logger)==-1){
+        return EXIT_FAILURE;
+    }
+    if (respuesta == HANDSHAKE_OK) {
+        log_info(logger, "¡Handshake exitoso!");
+        return EXIT_SUCCESS;
+    } 
+    else if (respuesta == HANDSHAKE_ERROR) {
+        log_error(logger, "El Kernel scheduler rechazó el Handshake.");
+        return EXIT_FAILURE;
+    } 
+    else {
+        log_error(logger, "Recibí un código inesperado");
+        return EXIT_FAILURE;
+    }
 }

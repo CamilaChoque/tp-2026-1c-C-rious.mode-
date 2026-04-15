@@ -1,4 +1,4 @@
-#include <../include/swap.h>
+#include<../include/swap.h>
 
 t_config* config;
 t_log* logger;
@@ -22,29 +22,11 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    /*HANDSHAKE*/
-    
-    op_code presentacion = SWAP;
-    op_code respuesta;
-    send(socket_kernel_memory, &presentacion, sizeof(op_code), 0);
-    ssize_t bytes_recibidos = recv(socket_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
-    if (chequeo_respuesta_recv(bytes_recibidos, logger)==-1){
-        return EXIT_FAILURE;
+    if(handshake_con_kernel_memory(socket_kernel_memory, logger)==EXIT_FAILURE){
+        terminar_programa(logger, config);
     }
-    if (respuesta == HANDSHAKE_OK) {
-        log_info(logger, "¡Handshake exitoso!");
-    } 
-    else if (respuesta == HANDSHAKE_ERROR) {
-        log_error(logger, "El Kernel memory rechazó el Handshake.");
-        return EXIT_FAILURE;
-    } 
-    else {
-        log_error(logger, "Recibí un código inesperado");
-        return EXIT_FAILURE;
-    }
-
     log_info(logger, "## Conectado a Kernel Memory");
-
+    
     return EXIT_SUCCESS;
 }
 
@@ -62,4 +44,26 @@ int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
     }
     log_info(logger, "recibi el mensaje");
     return 0;
+}
+/*HANDSHAKE*/
+int handshake_con_kernel_memory(int socket_kernel_memory, t_log *logger){ 
+    op_code presentacion = SWAP;
+    op_code respuesta;
+    send(socket_kernel_memory, &presentacion, sizeof(op_code), 0);
+    ssize_t bytes_recibidos = recv(socket_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
+    if (chequeo_respuesta_recv(bytes_recibidos, logger)==-1){
+        return EXIT_FAILURE;
+    }
+    if (respuesta == HANDSHAKE_OK) {
+        log_info(logger, "¡Handshake exitoso!");
+        return EXIT_SUCCESS;
+    } 
+    else if (respuesta == HANDSHAKE_ERROR) {
+        log_error(logger, "El Kernel memory rechazó el Handshake.");
+        return EXIT_FAILURE;
+    } 
+    else {
+        log_error(logger, "Recibí un código inesperado");
+        return EXIT_FAILURE;
+    }
 }
