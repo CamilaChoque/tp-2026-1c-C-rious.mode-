@@ -5,7 +5,7 @@ void saludar(char* quien) {
 }
 
 
-int iniciar_servidor(char* puerto, t_log* logger) {
+int iniciar_servidor(char* puerto) {
 
 	int socket_servidor;
 
@@ -46,7 +46,7 @@ int iniciar_servidor(char* puerto, t_log* logger) {
 }
 
 
-int esperar_conexion(int socket_servidor,t_log* logger) {
+int esperar_conexion(int socket_servidor) {
 
 	// Aceptamos un nuevo cliente
 	int socket_cliente = accept(socket_servidor, NULL, NULL);

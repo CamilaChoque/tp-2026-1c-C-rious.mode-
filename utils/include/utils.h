@@ -30,8 +30,8 @@ typedef struct
 } t_paquete;
 
 void saludar(char* quien);
-int iniciar_servidor(char* puerto,t_log* logger);
-int esperar_conexion(int socket_servidor,t_log* logger);
+int iniciar_servidor(char* puerto);
+int esperar_conexion(int socket_servidor);
 int crear_conexion(char *ip, char* puerto);
 void crear_buffer(t_paquete* paquete);
 void* serializar_paquete(t_paquete* paquete, int bytes);
