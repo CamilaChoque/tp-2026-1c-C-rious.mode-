@@ -11,7 +11,6 @@
 #include<commons/log.h>
 #include<commons/config.h>
 #include<commons/collections/list.h>
-#include<commons/config.h>
 #include<string.h>
 #include<assert.h>
 #include <pthread.h>
@@ -37,7 +36,7 @@ int crear_conexion(char *ip, char* puerto);
 void crear_buffer(t_paquete* paquete);
 void* serializar_paquete(t_paquete* paquete, int bytes);
 void* recibir_buffer(int* size, int socket_cliente);
-int recibir_operacion(int socket);
+op_code recibir_operacion(int socket);
 
 
 #endif

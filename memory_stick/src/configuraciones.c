@@ -8,9 +8,9 @@ int socket_kernel_memory;
 /**
  * @brief Lee el archivo e inicializa las configraciones.
  */
-void obtener_config()
+void obtener_config(char *config_path)
 {
-    config = config_create("memory_stick.config");
+    config = config_create(config_path);
     if (config == NULL)
     {
         printf("No se pudo leer el archivo de configuracion\n");
@@ -19,9 +19,10 @@ void obtener_config()
 
     configuraciones = malloc(sizeof(t_configuraciones));
     configuraciones->ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
-    configuraciones->puerto_kernel_memory = config_get_int_value(config, "PUERTO_KERNEL_MEMORY");
+    configuraciones->puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     configuraciones->log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     configuraciones->memory_delay = config_get_int_value(config, "MEMORY_DELAY");
+    configuraciones->puerto_memory_stick = config_get_int_value(config, "PUERTO_MEMORY_STICK");
 }
 
 /**
@@ -52,6 +53,8 @@ void conectar_kernel_memory()
         log_error(logger, "No se pudo conectar con el kernel memory");
         exit(1);
     }
+    // Hago el handshake enviando el código del módulo al kernel memory
+    send(socket_kernel_memory, MEMORY_STICK, sizeof(op_code), 0);
     log_info(logger, "Conectado con el kernel memory");
 }
 
