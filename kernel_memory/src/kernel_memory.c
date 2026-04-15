@@ -12,23 +12,34 @@ t_log_level log_level;
 
 int main(int argc, char* argv[]) {
     /*declaraciones*/
-    int id_hilo=0;
     
-    saludar("kernel_memory");
+    
+
 
     /*archivos de configuracion*/
-    obtener_config();
     logger=iniciar_logger();
     if(logger==NULL){
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
+    obtener_config();
+    
 
     
-    socket_servidor=iniciar_servidor(puerto);
+    socket_servidor=iniciar_servidor(puerto,logger);
     log_info(logger,"Servidor listo para recibir cliente");
 
+    esperar_clientes(socket_servidor, logger);
+    
 
+    //destruir logger y config - no lo pondre aqui xq no saldra mas de esperar_clientes
+    //config_destroy(config);
+    //log_destroy(logger);
+    return 0;
+}
+
+void esperar_clientes(int socket_servidor, t_log* logger){
+    int id_hilo=0;
     while(1){
         int socket_cliente=esperar_conexion(socket_servidor);
 
@@ -47,34 +58,24 @@ int main(int argc, char* argv[]) {
             id_hilo++;
         }
     }
-
-    
-
-    //desturir logger y config
-    config_destroy(config);
-    log_destroy(logger);
-
-    //desturir logger y config
-    config_destroy(config);
-    log_destroy(logger);
-    return 0;
 }
-
-void* atender_cliente(void* arg){
+void atender_cliente(void* arg){
     int socket_cliente = *(int*)arg;
     free(arg); //xq no lo usaremos mas
     while(1){ //handshake
-        int cod_op = recibir_operacion(socket_cliente);
-        switch (cod_op){
+        op_code cod= recibir_operacion(socket_cliente);
+        switch (cod){
             case CPU: log_info(logger,"## CPU <ID> Conectada");break;
             case MEMORY_STICK: log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
             case KERNEL_SCHEDULER: log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");break;
-            case -1: log_error(logger,"El cliente se desconecto");close(socket_cliente);break;
+            case SWAP: log_info(logger,"## Swap conectado");break;
+            case HANDSHAKE_ERROR: log_error(logger,"El cliente se desconecto");close(socket_cliente);return;
             default: log_error(logger,"Operacion desconocida");
         }
-
     }
-    close(socket_cliente);
+        config_destroy(config);
+        log_destroy(logger);
+        close(socket_cliente);
 }
 
 

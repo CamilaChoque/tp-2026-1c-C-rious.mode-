@@ -13,10 +13,9 @@
 #include<commons/collections/list.h>
 #include<string.h>
 #include<assert.h>
-#include<commons/config.h>
-#include<pthread.h>
-
+#include <pthread.h>
 #include "protocolo.h"
+#include<commons/config.h>
 
 typedef struct
 {
