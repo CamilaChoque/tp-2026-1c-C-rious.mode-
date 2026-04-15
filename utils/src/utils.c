@@ -4,6 +4,7 @@ void saludar(char* quien) {
     printf("Hola desde %s!!\n", quien);
 }
 
+extern t_log* logger;
 
 int iniciar_servidor(char* puerto) {
 
@@ -16,7 +17,6 @@ int iniciar_servidor(char* puerto) {
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_flags = AI_PASSIVE;
 
-
 	int err = getaddrinfo(NULL, puerto, &hints, &servinfo);
 
     if(err != 0) {
@@ -24,7 +24,6 @@ int iniciar_servidor(char* puerto) {
         fprintf(stderr, "Error en getaddrinfo: %s\n", gai_strerror(err));
         return -1;
     }
-
 
 	// Creamos el socket de escucha del servidor
 	socket_servidor = socket(servinfo->ai_family,servinfo->ai_socktype,servinfo->ai_protocol);
@@ -61,6 +60,7 @@ int esperar_conexion(int socket_servidor) {
 
 	return socket_cliente;
 }
+
 
 int crear_conexion(char *ip, char* puerto)
 {
@@ -185,4 +185,18 @@ void* recibir_buffer(int* size, int socket_cliente)
 	recv(socket_cliente, buffer, *size, MSG_WAITALL);
 
 	return buffer;
+}
+
+
+void terminar_programa(int conexion, t_log* logger, t_config* config)
+{	
+	if (logger != NULL){
+		log_destroy(logger);
+	}
+
+	if (config != NULL){
+		config_destroy(config);
+	}
+	
+	close(conexion);
 }

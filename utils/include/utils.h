@@ -29,6 +29,9 @@ typedef struct
 	t_buffer* buffer;
 } t_paquete;
 
+extern t_log* logger;
+
+
 void saludar(char* quien);
 int iniciar_servidor(char* puerto);
 int esperar_conexion(int socket_servidor);

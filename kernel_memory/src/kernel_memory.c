@@ -26,7 +26,7 @@ int main(int argc, char* argv[]) {
     
 
     
-    socket_servidor=iniciar_servidor(puerto,logger);
+    socket_servidor=iniciar_servidor(puerto);
     log_info(logger,"Servidor listo para recibir cliente");
 
     esperar_clientes(socket_servidor, logger);
@@ -41,10 +41,12 @@ int main(int argc, char* argv[]) {
 void esperar_clientes(int socket_servidor, t_log* logger){
     int id_hilo=0;
     while(1){
-        int socket_cliente=esperar_conexion(socket_servidor,logger);
+        int socket_cliente=esperar_conexion(socket_servidor);
+
         if(socket_cliente!=-1){
             pthread_t hilo_cliente; //crea un hilo generico
-            int* socket_cliente_hilo=malloc(sizeof(int));
+            
+            int* socket_cliente_hilo=malloc(sizeof(int)); // YSAAC: aca no seria mejor una variable tipo socket en vez del int? para no llamar a una variable mas grande de lo que siempre tendras
             *socket_cliente_hilo=socket_cliente;
 
             int result = pthread_create(&hilo_cliente,NULL,(void*)atender_cliente,socket_cliente_hilo);
@@ -87,8 +89,35 @@ t_log* iniciar_logger(void){
 
 t_config* obtener_config(){
     config=config_create("kernel_memory.config");
+
+    if (config == NULL ){
+        printf("CONFIG NULL\n");
+        perror("No se pudo cargar el config.");
+        exit(EXIT_FAILURE);
+    }
+
+
     puerto=config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
     //log_level=log_level_from_string(config,"LOG_LEVEL"); - NO ME FUNCIONA probar luego
     log_level=log_level_from_string(config_get_string_value(config,"LOG_LEVEL")); 
     
+    printf("Config cargado correctamente.\n");
+
+    return config;
 }
+
+
+
+     /*comunicacion-monohilo*/
+    /*socket_cpu=esperar_conexion(socket_servidor,logger);
+    log_info(logger,"## CPU <ID> Conectada");
+    socket_memory_stick=esperar_conexion(socket_servidor,logger);
+    log_info(logger,"## Memory Stick de <TAMANIO> Conectada");
+    socket_kernel_scheduler=esperar_conexion(socket_servidor,logger);
+    log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");
+    socket_swap=esperar_conexion(socket_servidor,logger);
+    log_info(logger,"## Swap Conectada");*/
+
+
+
+    //Es el codigo de Cami, no tocar, solo lo movi para ver mejor lo de arriba.
