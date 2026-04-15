@@ -8,7 +8,7 @@ int socket_kernel_memory;
 /**
  * @brief Lee el archivo e inicializa las configraciones.
  */
-void obtener_config(char* config_path)
+void obtener_config(char *config_path)
 {
     config = config_create(config_path);
     if (config == NULL)
@@ -53,6 +53,8 @@ void conectar_kernel_memory()
         log_error(logger, "No se pudo conectar con el kernel memory");
         exit(1);
     }
+    // Hago el handshake enviando el código del módulo al kernel memory
+    send(socket_kernel_memory, MEMORY_STICK, sizeof(op_code), 0);
     log_info(logger, "Conectado con el kernel memory");
 }
 
