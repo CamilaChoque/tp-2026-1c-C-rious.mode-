@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
     /*declaraciones*/
     int id_hilo=0;
     
-    saludar("kernel_scheduler");
+    saludar("kernel_memory");
 
     /*archivos de configuracion*/
     obtener_config();
