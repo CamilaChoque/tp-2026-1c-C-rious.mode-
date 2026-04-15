@@ -9,13 +9,13 @@
 #include<unistd.h>
 #include<netdb.h>
 #include<commons/log.h>
+#include<commons/config.h>
 #include<commons/collections/list.h>
 #include<string.h>
 #include<assert.h>
-#include<commons/config.h>
-#include<pthread.h>
-
+#include <pthread.h>
 #include "protocolo.h"
+#include<commons/config.h>
 
 typedef struct
 {
@@ -28,8 +28,6 @@ typedef struct
 	op_code codigo_operacion;
 	t_buffer* buffer;
 } t_paquete;
-
-
 
 void saludar(char* quien);
 int iniciar_servidor(char* puerto);
