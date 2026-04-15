@@ -68,6 +68,9 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Conectado a Kernel Memory");
 
 
+    
+
+    log_info(logger, "CPU lista");
     return 0;
 }
 
