@@ -22,7 +22,7 @@ void obtener_config(char *config_path)
     configuraciones->puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     configuraciones->log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     configuraciones->memory_delay = config_get_int_value(config, "MEMORY_DELAY");
-    configuraciones->puerto_memory_stick = config_get_int_value(config, "PUERTO_MEMORY_STICK");
+    configuraciones->puerto_memory_stick = config_get_string_value(config, "PUERTO_MEMORY_STICK");
 }
 
 /**
