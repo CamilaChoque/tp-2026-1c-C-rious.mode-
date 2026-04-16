@@ -14,14 +14,13 @@ typedef struct{
 } t_io;
 //Esto es para hacer una lista con los modulos conectados, implementar mas adelante.
 
-extern int socket_kernel_memory;
 extern int socket_cpu;
 extern int socket_io;
 
 void* atender_cliente(void* arg);
 void* atender_cpu(void* arg);
 void* atender_io(void* arg);
-
+void aceptar_conexion(int socket_cliente);
 
 
 #endif
