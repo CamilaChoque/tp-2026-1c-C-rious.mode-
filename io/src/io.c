@@ -1,4 +1,4 @@
-#include<../include/io.h>
+#include"../include/io.h"
 
 t_config* config;
 t_log* logger;
@@ -9,7 +9,7 @@ t_log_level log_level;
 
 int socket_kernel_scheduler;
 char* ip;
-int puerto;
+char* puerto;
 
 
 int main(int argc, char* argv[]) {
@@ -22,15 +22,14 @@ int main(int argc, char* argv[]) {
     recorda que da -1 si no se conecta, chequeo eso*/
     if ((socket_kernel_scheduler = crear_conexion(ip, puerto))==-1){
         log_error(logger, "No se pudo establecer la conexion con el Kernel Scheduler. Abortando...");
-        terminar_programa(logger, config);
+        terminar_programa(socket_kernel_scheduler, logger, config);
         return EXIT_FAILURE;
     }
-
+    log_info(logger, "## Conectado a Kernel Scheduler");
     if(handshake_con_kernel_scheduler(socket_kernel_scheduler, logger)==EXIT_FAILURE){
-        terminar_programa(logger, config);
+        terminar_programa(socket_kernel_scheduler, logger, config);
     }    
 
-    log_info(logger, "## Conectado a Kernel Scheduler");
 
     return EXIT_SUCCESS;
 }
@@ -41,11 +40,7 @@ void obtener_config(){
     puerto = config_get_string_value(config, "PUERTO_IO");
     ip = config_get_string_value(config, "IP_IO");
 }
-void terminar_programa(t_log* logger, t_config* config){
-    log_destroy(logger);
-    config_destroy(config);
-}
-int chequeo_respuesta_recv(size_t bytes_recibidos, t_log* logger){
+int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
     if (bytes_recibidos <= 0){
         log_error(logger, "El Kernel scheduler no respondio o se desconecto");
         return -1;
