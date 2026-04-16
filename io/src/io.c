@@ -38,7 +38,7 @@ int main(int argc, char* argv[]) {
 void obtener_config(){
     config = config_create("io.config");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
-    puerto = config_get_int_value(config, "PUERTO_IO");
+    puerto = config_get_string_value(config, "PUERTO_IO");
     ip = config_get_string_value(config, "IP_IO");
 }
 void terminar_programa(t_log* logger, t_config* config){
