@@ -20,8 +20,6 @@ char* puerto_cpu;
 
 int main(int argc, char* argv[]) {
 
-    int id_hilo = 0;
-
     saludar("kernel_scheduler");
     
     obtener_config(); // el config obtiene el log_level que usa el logger y el puerto que se usa en socket_servidor.
@@ -33,6 +31,13 @@ int main(int argc, char* argv[]) {
     
     socket_servidor = iniciar_servidor(puerto);
     socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
+    if(socket_kernel_memory == -1){
+        log_error(logger, "No se pudo conectar a kernel_memory");
+        return EXIT_FAILURE;
+    }    
+    log_info(logger, "## Conectado a Kernel Memory");
+
+
     log_info(logger,"Servidor listo para recibir cliente");
 
 
@@ -49,9 +54,10 @@ int main(int argc, char* argv[]) {
                 pthread_detach(hilo_cliente); //manejamos a los hilos de forma independiente y que cuando terminen su trabajo se liberen sus recursos
                 if(result!=0){
                     perror("Error creando hilo");
+                    close(socket_cliente);
+                    free(socket_cliente_hilo);
                     return EXIT_FAILURE;
                 }
-                id_hilo++;
             }
     }
         // config_destroy(config);
@@ -84,41 +90,58 @@ t_config* obtener_config(){
 
 void* atender_cliente(void* arg){
     int socket_cliente = *(int*)arg;
-    free(arg); //xq no lo usaremos mas
+    free(arg);
 
     int cod_op = recibir_operacion(socket_cliente);
 
-    while(cod_op != -1){ //handshake
+    while(cod_op != HANDSHAKE_ERROR){
 
         switch (cod_op){
+
                 case CPU:{
+
+                    log_info(logger,"## CPU <ID> Conectada"); //aca esta harcodeado, deberia poner el ID REAL, luego se arreglara.
+
+                    t_paquete* respuesta = crear_paquete(HANDSHAKE_OK);
+                    enviar_paquete(respuesta, socket_cliente);
+                    eliminar_paquete(respuesta);
+
                     pthread_t hilo_cpu;
                     int* socket_cpu_hilo = malloc(sizeof(int));
-                    *socket_cpu_hilo = socket_cliente;
-
+                    *socket_cpu_hilo = socket_cliente;                    
                     pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
                     pthread_detach(hilo_cpu);
 
-                    log_info(logger,"## CPU <ID> Conectada");
                     break;
                 }
 
-                case MEMORY_STICK:{
+                case IO:{
+
+                    log_info(logger,"## IO <ID> Conectada");
+
+                    t_paquete* respuesta = crear_paquete(HANDSHAKE_OK);
+                    enviar_paquete(respuesta, socket_cliente);
+                    eliminar_paquete(respuesta);
+
                     pthread_t hilo_io;
                     int* socket_io_hilo = malloc(sizeof(int));
                     *socket_io_hilo = socket_cliente;
-
                     pthread_create(&hilo_io, NULL, atender_io, socket_io_hilo);
                     pthread_detach(hilo_io);
 
-                    log_info(logger,"## Memory Stick de <TAMANIO> Conectada");
                     break;
                 }
-
+                default:{
+                    log_error(logger,"Operacion desconocida.");
+                    break;
+                }
+   // falta agregar si te llegan codigos que fuera de los de tipo CPU o IO.
             }
-        cod_op = recibir_operacion(socket_cliente);
+            cod_op = recibir_operacion(socket_cliente);
     }
+    close(socket_cliente);
     return NULL;
+    // Revisar como atender todas los mensajes de los modulos, no sirve en las syscall, porque no llevan el cod_op.
 }
 
 void* atender_cpu(void* arg){
@@ -126,6 +149,8 @@ void* atender_cpu(void* arg){
 
     log_info(logger, "Se conecto cpu al kernel.");
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
+    free(arg);
+    close(socket);
     return NULL;
 }
 
@@ -136,6 +161,7 @@ void* atender_io(void* arg){
 
     log_info(logger, "Se conecto io al kernel.");
     log_info(logger, "Se conecto io al kernel en socket %d", socket);
+    free(arg);
     close(socket);
     return NULL;
 }

@@ -15,14 +15,14 @@ int main(int argc, char* argv[]) {
     
     
 
-
+    obtener_config();
     /*archivos de configuracion*/
     logger=iniciar_logger();
     if(logger==NULL){
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
-    obtener_config();
+
     
 
     
@@ -53,13 +53,13 @@ void esperar_clientes(int socket_servidor, t_log* logger){
             pthread_detach(hilo_cliente); //manejamos a los hilos de forma independiente y que cuando terminen su trabajo se liberen sus recursos
             if(result!=0){
                 perror("Error creando hilo");
-                return EXIT_FAILURE;
+                return;
             }
             id_hilo++;
         }
     }
 }
-void atender_cliente(void* arg){
+void* atender_cliente(void* arg){
     int socket_cliente = *(int*)arg;
     free(arg); //xq no lo usaremos mas
     while(1){ //handshake
@@ -67,15 +67,15 @@ void atender_cliente(void* arg){
         switch (cod){
             case CPU: log_info(logger,"## CPU <ID> Conectada");break;
             case MEMORY_STICK: log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
-            case KERNEL_SCHEDULER: log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");break;
+            case KERNEL_SCHEDULER: log_info(logger,"## Kernel Scheduler Conectado - FD del socket: %d",socket_cliente);break;
             case SWAP: log_info(logger,"## Swap conectado");break;
-            case HANDSHAKE_ERROR: log_error(logger,"El cliente se desconecto");close(socket_cliente);return;
+            case HANDSHAKE_ERROR: log_error(logger,"El cliente se desconecto");close(socket_cliente);return NULL;
             default: log_error(logger,"Operacion desconocida");
         }
     }
-        config_destroy(config);
-        log_destroy(logger);
-        close(socket_cliente);
+        // config_destroy(config);
+        // log_destroy(logger);
+        // close(socket_cliente);
 }
 
 
