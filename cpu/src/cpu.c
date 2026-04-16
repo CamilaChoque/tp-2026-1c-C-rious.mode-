@@ -1,9 +1,9 @@
-#include <../include/cpu.h>
+#include "../include/cpu.h"
 
 typedef struct {
     int socket;
     char* ip;
-    int puerto;} t_memory_stick;
+    char* puerto;} t_memory_stick;
    
 
 
@@ -17,9 +17,9 @@ t_config* config;
 t_log* logger;
 t_log_level log_level;
 char* ip_kernel_scheduler;
-int puerto_kernel_scheduler;
+char* puerto_kernel_scheduler;
 char* ip_kernel_memory;
-int puerto_kernel_memory;
+char* puerto_kernel_memory;
 
 
 
@@ -102,7 +102,7 @@ int main(int argc, char* argv[]) {
 
     //memory sticks
 
-    void conectar_memory_stick(char* ip, int puerto){
+    void conectar_memory_stick(char* ip, char* puerto){
         pthread_t identificador_hilo_ms; 
         t_memory_stick* memory_stick = malloc(sizeof(t_memory_stick));
         memory_stick->ip = ip;
@@ -120,7 +120,7 @@ int main(int argc, char* argv[]) {
             free(memory_stick); 
             return NULL; }
 
-        log_info(logger, "Conectado a Memory Stick %s:%d", memory_stick->ip, memory_stick->puerto);
+        log_info(logger, "Conectado a Memory Stick");
 
         //ahora creo el handshake
 
@@ -131,7 +131,6 @@ int main(int argc, char* argv[]) {
         if (bytes <= 0){
             log_error(logger, "Error recibiendo handshake");
             close(memory_stick->socket);  
-            free(memory_stick->ip);
             free(memory_stick);
             return NULL;}
         if (respuesta != HANDSHAKE_OK){
@@ -170,9 +169,9 @@ void ObtenerConfig(){
         exit(1);
     }
     ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
-    puerto_kernel_scheduler = config_get_int_value(config, "PUERTO_KERNEL_SCHEDULER");
+    puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
-    puerto_kernel_memory = config_get_int_value(config, "PUERTO_KERNEL_MEMORY");
+    puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config,"LOG_LEVEL"));
 
 }
