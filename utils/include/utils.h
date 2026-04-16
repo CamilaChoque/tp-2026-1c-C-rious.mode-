@@ -16,6 +16,7 @@
 #include <pthread.h>
 #include "protocolo.h"
 #include<commons/config.h>
+#include <semaphore.h>
 
 typedef struct
 {
