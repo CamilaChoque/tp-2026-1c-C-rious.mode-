@@ -1,49 +1,21 @@
 #include "../include/kernel_scheduler.h"
 
-int socket_servidor;
-
 int main(int argc, char* argv[]) {
     saludar("kernel_scheduler");    
-    obtener_config();
-    logger = iniciar_logger();
-    if(logger==NULL){
-        perror("No se puede crear el logger");
-        return EXIT_FAILURE;
-    }
-    
-    socket_servidor = iniciar_servidor(puerto);
-    socket_kernel_memory = crear_conexion(ip_kernel_memory,puerto_kernel_memory);
-    if(socket_kernel_memory == -1){
-        log_error(logger, "No se pudo conectar a kernel_memory");
-        return EXIT_FAILURE;
-    }    
 
-    log_info(logger, "## Conectado a Kernel Memory");
+    inicializar();
+
     log_info(logger,"Servidor listo para recibir cliente");
 
         while (1) {
             int socket_cliente = esperar_conexion(socket_servidor);
             if(socket_cliente!=-1){
-                pthread_t hilo_cliente;
-                int* socket_cliente_hilo=malloc(sizeof(int));
-                *socket_cliente_hilo=socket_cliente;
-                int result = pthread_create(&hilo_cliente,NULL,atender_cliente,socket_cliente_hilo);
-                pthread_detach(hilo_cliente);
-                if(result!=0){
-                    perror("Error creando hilo");
-                    close(socket_cliente);
-                    free(socket_cliente_hilo);
-                    return EXIT_FAILURE;
-                }
+                void aceptar_conexion(int socket_cliente);
             }
     }
-        return 0;
+    return 0;
 }
-
-t_config* obtener_config();
 void* atender_cliente();
-void* atender_cpu();
-void* atender_io();
 
     // socket_cpu = esperar_conexion(socket_servidor);
     // log_info(logger,"Se conecto cpu al kernel.");
@@ -184,20 +156,6 @@ void* atender_io();
 
 
 
-
-//         void conectar_kernel_memory()
-// {
-//     socket_kernel_memory = crear_conexion(configuraciones->ip_kernel_memory, configuraciones->puerto_kernel_memory);
-//     if (socket_kernel_memory == -1)
-//     {
-//         log_error(logger, "No se pudo conectar con el kernel memory");
-//         exit(1);
-//     }
-//     // Hago el handshake enviando el código del módulo al kernel memory
-//     op_code presentacion = MEMORY_STICK; // send no toma MEMORY_STICK, necesita un puntero, por eso cree esta variable para usarla en el send, vi que en IO hacian lo mismo, si se encuentra una mejor manera, se puede cambiar, tomar en cuenta si los demas lo hacen igual.
-//     send(socket_kernel_memory, &presentacion, sizeof(op_code), 0);
-//     log_info(logger, "Conectado con el kernel memory");
-// }
 
 
 

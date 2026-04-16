@@ -1,8 +1,7 @@
 #include <../include/comunicaciones.h>
 
-int socket_kernel_memory;
-int socket_io;
 int socket_cpu;
+int socket_io;
 
 void* atender_cliente(void* arg){
     int socket_cliente = *(int*)arg;
@@ -51,7 +50,6 @@ void* atender_cliente(void* arg){
                     log_error(logger,"Operacion desconocida.");
                     break;
                 }
-   // falta agregar si te llegan codigos que fuera de los de tipo CPU o IO.
             }
             cod_op = recibir_operacion(socket_cliente);
     }
@@ -80,5 +78,16 @@ void* atender_io(void* arg){
     return NULL;
 }
 
-t_log* iniciar_logger();
 
+void aceptar_conexion(int socket_cliente){
+    pthread_t hilo_cliente;
+    int* socket_cliente_hilo = malloc(sizeof(int));
+    *socket_cliente_hilo = socket_cliente;
+    int result = pthread_create(&hilo_cliente, NULL, atender_cliente, socket_cliente_hilo);
+    pthread_detach(hilo_cliente);
+    if(result != 0){
+        perror("Error creando hilo");
+        close(socket_cliente);
+        free(socket_cliente_hilo);
+    }
+}
