@@ -54,7 +54,8 @@ void conectar_kernel_memory()
         exit(1);
     }
     // Hago el handshake enviando el código del módulo al kernel memory
-    send(socket_kernel_memory, MEMORY_STICK, sizeof(op_code), 0);
+    op_code presentacion = MEMORY_STICK; // send no toma MEMORY_STICK, necesita un puntero, por eso cree esta variable para usarla en el send, vi que en IO hacian lo mismo, si se encuentra una mejor manera, se puede cambiar, tomar en cuenta si los demas lo hacen igual.
+    send(socket_kernel_memory, &presentacion, sizeof(op_code), 0);
     log_info(logger, "Conectado con el kernel memory");
 }
 
