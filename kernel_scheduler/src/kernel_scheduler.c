@@ -2,11 +2,8 @@
 
 int main(int argc, char* argv[]) {
     saludar("kernel_scheduler");    
-
     inicializar();
-
     log_info(logger,"Servidor listo para recibir cliente");
-
         while (1) {
             int socket_cliente = esperar_conexion(socket_servidor);
             if(socket_cliente!=-1){
