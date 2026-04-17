@@ -50,7 +50,7 @@ t_log *iniciar_logger(void)
 int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
 {
 
-    int fd_kernel_memory = crear_conexion(ip, puerto_kernel_memory);
+    int fd_kernel_memory = crear_conexion(ip, puerto_km);
     if (fd_kernel_memory == -1)
     {
         log_error(logger, "No se pudo conectar con el kernel memory");
