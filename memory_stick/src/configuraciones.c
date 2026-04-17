@@ -1,0 +1,82 @@
+#include <../include/configuraciones.h>
+
+t_configuraciones *configuraciones;
+t_config *config;
+t_log *logger;
+int socket_kernel_memory;
+
+/**
+ * @brief Lee el archivo e inicializa las configraciones.
+ */
+void obtener_config(char *config_path)
+{
+    config = config_create(config_path);
+    if (config == NULL)
+    {
+        printf("No se pudo leer el archivo de configuracion\n");
+        exit(1);
+    }
+
+    configuraciones = malloc(sizeof(t_configuraciones));
+    configuraciones->ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
+    configuraciones->puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+    configuraciones->log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
+    configuraciones->memory_delay = config_get_int_value(config, "MEMORY_DELAY");
+    configuraciones->puerto_memory_stick = config_get_string_value(config, "PUERTO_MEMORY_STICK");
+}
+
+/**
+ * @brief Inicializa el log.
+ */
+void iniciar_log()
+{
+    logger = log_create("memory_stick.log", "MEMORY_STICK", true, configuraciones->log_level);
+    if (logger == NULL)
+    {
+        printf("No se pudo crear el log\n");
+        exit(1);
+    }
+    else
+    {
+        log_info(logger, "Log inicializado correctamente");
+    }
+}
+
+/**
+ * @brief Conecta con el kernel memory.
+ */
+void conectar_kernel_memory()
+{
+    socket_kernel_memory = crear_conexion(configuraciones->ip_kernel_memory, configuraciones->puerto_kernel_memory);
+    if (socket_kernel_memory == -1)
+    {
+        log_error(logger, "No se pudo conectar con el kernel memory");
+        exit(1);
+    }
+    // Hago el handshake enviando el código del módulo al kernel memory
+    op_code presentacion = MEMORY_STICK; // send no toma MEMORY_STICK, necesita un puntero, por eso cree esta variable para usarla en el send, vi que en IO hacian lo mismo, si se encuentra una mejor manera, se puede cambiar, tomar en cuenta si los demas lo hacen igual.
+    send(socket_kernel_memory, &presentacion, sizeof(op_code), 0);
+    log_info(logger, "Conectado con el kernel memory");
+}
+
+/**
+ * @brief Libera los recursos utilizados.
+ * @param[in] logger El logger a destruir.
+ */
+void finalizar()
+{
+    config_destroy(config);
+    log_destroy(logger);
+    free(configuraciones);
+}
+
+/**
+ * @brief Maneja la señal SIGINT para finalizar el programa de forma ordenada.
+ * @param[in] signum El número de la señal recibida.
+ */
+void sign_handler(int signum)
+{
+    log_info(logger, "Finalizando memory stick...");
+    finalizar();
+    exit(0);
+}
