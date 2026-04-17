@@ -60,29 +60,29 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     op_code presentacion = KERNEL_SCHEDULER;
     send(fd_kernel_memory, &presentacion, sizeof(op_code), 0);
 
-    op_code respuesta;
-    ssize_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
-    if (bytes_recibidos <= 0)
-    {
-        log_error(logger, "Kernel Memory no respondio o se desconecto.");
-        return -1; // Es mejor EXIT FAILURE? buscar luego cual es mejor en este caso.
-    }
+    // op_code respuesta;
+    // ssize_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
+    // if (bytes_recibidos <= 0)
+    // {
+    //     log_error(logger, "Kernel Memory no respondio o se desconecto.");
+    //     return -1; // Es mejor EXIT FAILURE? buscar luego cual es mejor en este caso.
+    // }
 
-    if (respuesta == HANDSHAKE_OK)
-    {
-        log_info(logger, "Conectado con Kernel Memory");
-        return fd_kernel_memory;
-    }
-    else if (respuesta == HANDSHAKE_ERROR)
-    {
-        log_error(logger, "Kernel Memory rechazo la conexion.");
-        return -1;
-    }
-    else
-    {
-        log_error(logger, "Respuesta inesperada en handshake");
-        return -1;
-    }
+    // if (respuesta == HANDSHAKE_OK)
+    // {
+    //     log_info(logger, "Conectado con Kernel Memory");
+    return fd_kernel_memory;
+    // }
+    // else if (respuesta == HANDSHAKE_ERROR)
+    // {
+    //     log_error(logger, "Kernel Memory rechazo la conexion.");
+    //     return -1;
+    // }
+    // else
+    // {
+    //     log_error(logger, "Respuesta inesperada en handshake");
+    //     return -1;
+    // }
 }
 
 void inicializar()
