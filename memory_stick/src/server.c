@@ -7,8 +7,8 @@ int socket_server_memory_stick;
  */
 void iniciar_servidor_memory_stick()
 {
-    socket_server_memory_stick = iniciar_servidor(config->puerto_memory_stick);
-    log_info(logger, "Servidor Memory Stick iniciado en puerto %d", config->puerto_memory_stick);
+    socket_server_memory_stick = iniciar_servidor(configuraciones->puerto_kernel_memory); // YSAAC: Aca cambie config->puerto_kernel_memory por este. Creo que por eso no encontraba el puerto.
+    log_info(logger, "Servidor Memory Stick iniciado en puerto %s", configuraciones->puerto_memory_stick); // YSAAC: aca lo mismo, los dos estaban usando config en vez de configuraciones, fue la solucion que encontre.
 }
 
 /**

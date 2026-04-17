@@ -1,11 +1,11 @@
-#include<../include/swap.h>
+#include"../include/swap.h"
 
 t_config* config;
 t_log* logger;
 t_log_level log_level;
 int socket_kernel_memory;
 char* ip;
-int puerto;
+char* puerto;
 
 
 int main(int argc, char* argv[]) {
@@ -18,14 +18,13 @@ int main(int argc, char* argv[]) {
     recorda que da -1 si no se conecta, chequeo eso*/
     if ((socket_kernel_memory = crear_conexion(ip, puerto))==-1){
         log_error(logger, "No se pudo establecer la conexion con el Kernel Memory. Abortando...");
-        terminar_programa(logger, config);
+        terminar_programa(socket_kernel_memory, logger, config);
         return EXIT_FAILURE;
     }
-
-    if(handshake_con_kernel_memory(socket_kernel_memory, logger)==EXIT_FAILURE){
-        terminar_programa(logger, config);
-    }
     log_info(logger, "## Conectado a Kernel Memory");
+    if(handshake_con_kernel_memory(socket_kernel_memory, logger)==EXIT_FAILURE){
+        terminar_programa(socket_kernel_memory, logger, config);
+    }
     
     return EXIT_SUCCESS;
 }
@@ -34,7 +33,7 @@ int main(int argc, char* argv[]) {
 void obtener_config(){
     config = config_create("swap.config");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
-    puerto = config_get_int_value(config, "PUERTO_SWAP");
+    puerto = config_get_string_value(config, "PUERTO_SWAP");
     ip = config_get_string_value(config, "IP_SWAP");
 }
 int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
