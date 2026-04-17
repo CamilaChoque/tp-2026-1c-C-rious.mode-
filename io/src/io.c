@@ -7,9 +7,10 @@ t_log_level log_level;
 //se llama socket_kernel_scheduler porque representa al fd que se debe usar 
 //para hablar con el kernel scheduler
 
+char* puerto_io;
 int socket_kernel_scheduler;
-char* ip;
-char* puerto;
+char* puerto_kernel_scheduler;
+char* ip_kernel_scheduler;
 
 
 int main(int argc, char* argv[]) {
@@ -20,7 +21,7 @@ int main(int argc, char* argv[]) {
 
     /*establezco la conexion con el kernel scheduler (ks)
     recorda que da -1 si no se conecta, chequeo eso*/
-    if ((socket_kernel_scheduler = crear_conexion(ip, puerto))==-1){
+    if ((socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler))==-1){
         log_error(logger, "No se pudo establecer la conexion con el Kernel Scheduler. Abortando...");
         terminar_programa(socket_kernel_scheduler, logger, config);
         return EXIT_FAILURE;
@@ -37,8 +38,8 @@ int main(int argc, char* argv[]) {
 void obtener_config(){
     config = config_create("io.config");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
-    puerto = config_get_string_value(config, "PUERTO_IO");
-    ip = config_get_string_value(config, "IP_IO");
+    puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
+    ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
 }
 int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
     if (bytes_recibidos <= 0){

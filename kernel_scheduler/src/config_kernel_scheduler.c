@@ -43,7 +43,7 @@ t_log* iniciar_logger(void){
     return nuevo_log;
 }
 
-int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km){
+int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_kernel_memory){ // Probablemente en un futuro sea mejor usar un puerto local, ahora uso un puerto global porque el handshake es especifico para el kernel_memory.
 
     socket_kernel_memory = crear_conexion(ip, puerto_kernel_memory);
     if (socket_kernel_memory == -1)
@@ -90,3 +90,5 @@ void inicializar(){
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");    
 }
+
+// Deberia unificar el manejo de errores, a veces finaliza con un return y en otras con un
