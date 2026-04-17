@@ -62,7 +62,7 @@ int esperar_conexion(int socket_servidor) {
 }
 
 
-int crear_conexion(char *ip, int puerto)
+int crear_conexion(char *ip, char* puerto)
 {
 	struct addrinfo hints;
 	struct addrinfo *server_info;
