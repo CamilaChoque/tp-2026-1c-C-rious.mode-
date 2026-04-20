@@ -1,5 +1,6 @@
 #include "../include/cpu.h"
 
+uint8_t cpu_id;
 int socket_kernel_scheduler;
 int socket_kernel_memory;
 t_list *lista_memory_sticks;
@@ -14,9 +15,23 @@ char *puerto_kernel_memory;
 
 int main(int argc, char *argv[])
 {
+    // Verificar que se hayan proporcionado los argumentos necesarios
+    if (argc < 3) {
+        error_show("Uso: %s <Archivo Config> <Identificador>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    // Obtener la ruta del archivo de configuración desde los argumentos
     char* config_path = argv[1];
     if (config_path == NULL) {  
         error_show("No se proporcionó la ruta del archivo de configuración\n");
+        return EXIT_FAILURE;
+    }
+
+    // Convertir el segundo argumento a un número entero para obtener el ID de la CPU
+    cpu_id = atoi(argv[2]);
+    if (cpu_id < 0) {
+        error_show("El ID de la CPU debe ser un número entero positivo\n");
         return EXIT_FAILURE;
     }
 
