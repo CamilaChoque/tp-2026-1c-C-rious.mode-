@@ -2,12 +2,8 @@
 #define CPU_H
 
 #include "../../utils/include/utils.h"
+#include "../include/configuraciones.h"
 
-void obtener_config();
-void conectar_kernel_scheduler();
-void conectar_kernel_memory();
 
-void conectar_memory_stick(char* ip, char* puerto);
-void* hilo_de_conexiones_memory_stick(void* argumento);
 
 #endif
