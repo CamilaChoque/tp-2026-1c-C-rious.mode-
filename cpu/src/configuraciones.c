@@ -52,7 +52,7 @@ int conectar_kernel_memory(void)
 
 // memory sticks
 
-int conectar_memory_stick(char *ip, char *puerto)
+void conectar_memory_stick(char *ip, char *puerto)
 {
     pthread_t identificador_hilo_ms;
     t_memory_stick *memory_stick = malloc(sizeof(t_memory_stick));
