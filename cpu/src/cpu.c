@@ -22,7 +22,7 @@ char *puerto_kernel_memory;
 int main(int argc, char *argv[])
 {
     saludar("cpu");
-    ObtenerConfig();
+    obtener_config();
 
     logger = log_create("cpu.log", "CPU", true, log_level);
 
@@ -161,7 +161,7 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
     }
 }
 
-void ObtenerConfig()
+void obtener_config()
 {
     config = config_create("cpu.config");
     if (config == NULL)
