@@ -1,10 +1,10 @@
 #include "../include/configuraciones.h"
 
 // conexion al kernel scheduler
-void conectar_kernel_scheduler()
+int conectar_kernel_scheduler(void)
 {
-    socket_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
-    if (socket_kernel_scheduler == -1)
+    int fd_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
+    if (fd_kernel_scheduler == -1)
     {
         log_error(logger, "No se pudo conectar al Kernel Scheduler");
         exit(1);
@@ -12,23 +12,24 @@ void conectar_kernel_scheduler()
     log_info(logger, "Conectado a Kernel Scheduler");
 
     op_code saludo = CPU;
-    send(socket_kernel_scheduler, &saludo, sizeof(op_code), 0);
+    send(fd_kernel_scheduler, &saludo, sizeof(op_code), 0);
 
     op_code respuesta;
-    respuesta = recibir_operacion(socket_kernel_scheduler);
+    respuesta = recibir_operacion(fd_kernel_scheduler);
     if (respuesta == HANDSHAKE_ERROR)
     {
         log_error(logger, "Error en handshake con Kernel Scheduler");
         exit(1);
     }
     log_info(logger, "Handshake exitoso con Kernel Scheduler");
+    return fd_kernel_scheduler;
 }
 
 // conexion al kernel memory
-void conectar_kernel_memory()
+int conectar_kernel_memory(void)
 {
-    socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
-    if (socket_kernel_memory == -1)
+    int fd_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
+    if (fd_kernel_memory == -1)
     {
         log_error(logger, "No se pudo conectar al Kernel Memory");
         exit(1);
@@ -36,21 +37,22 @@ void conectar_kernel_memory()
     log_info(logger, "Conectado a Kernel Memory");
 
     op_code saludo = CPU;
-    send(socket_kernel_memory, &saludo, sizeof(op_code), 0);
+    send(fd_kernel_memory, &saludo, sizeof(op_code), 0);
 
     op_code respuesta;
-    respuesta = recibir_operacion(socket_kernel_memory);
+    respuesta = recibir_operacion(fd_kernel_memory);
     if (respuesta == HANDSHAKE_ERROR)
     {
         log_error(logger, "Error en handshake con Kernel Memory");
         exit(1);
     }
     log_info(logger, "Handshake exitoso con Kernel Memory");
+    return fd_kernel_memory;
 }
 
 // memory sticks
 
-void conectar_memory_stick(char *ip, char *puerto)
+int conectar_memory_stick(char *ip, char *puerto)
 {
     pthread_t identificador_hilo_ms;
     t_memory_stick *memory_stick = malloc(sizeof(t_memory_stick));
@@ -118,7 +120,7 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
     }
 }
 
-void obtener_config(char* ruta_config)
+void obtener_config(char *ruta_config)
 {
     config = config_create(ruta_config);
     if (config == NULL)
@@ -126,7 +128,7 @@ void obtener_config(char* ruta_config)
         error_show("No se pudo leer el archivo de configuración\n");
         exit(1);
     }
-    
+
     ip_kernel_scheduler = config_get_string_value(config, "IP_KERNEL_SCHEDULER");
     puerto_kernel_scheduler = config_get_string_value(config, "PUERTO_KERNEL_SCHEDULER");
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");

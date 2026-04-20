@@ -23,10 +23,10 @@ extern char *puerto_kernel_scheduler;
 extern char *ip_kernel_memory;
 extern char *puerto_kernel_memory;
 
-void obtener_config(char* ruta_config);
-void conectar_kernel_scheduler();
-void conectar_kernel_memory();
-void conectar_memory_stick(char* ip, char* puerto);
-void* hilo_de_conexiones_memory_stick(void* argumento);
+void obtener_config(char *ruta_config);
+int conectar_kernel_scheduler(void);
+int conectar_kernel_memory(void);
+void conectar_memory_stick(char *ip, char *puerto);
+void *hilo_de_conexiones_memory_stick(void *argumento);
 
 #endif /* CONFIGURACIONES_H_ */
