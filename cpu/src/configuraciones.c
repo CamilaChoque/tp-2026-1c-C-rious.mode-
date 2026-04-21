@@ -1,56 +1,75 @@
 #include "../include/configuraciones.h"
+#include "../include/kernel_memory_handler.h"
 
-// conexion al kernel scheduler
-int conectar_kernel_scheduler(void)
+/**
+ * @brief Conecta al Kernel Scheduler.
+ * @param cpu_id ID de la CPU.
+ * @return int Socket de conexión con el Kernel Scheduler.
+ */
+int conectar_kernel_scheduler(uint32_t cpu_id)
 {
     int fd_kernel_scheduler = crear_conexion(ip_kernel_scheduler, puerto_kernel_scheduler);
     if (fd_kernel_scheduler == -1)
     {
         log_error(logger, "No se pudo conectar al Kernel Scheduler");
-        exit(1);
+        exit(EXIT_FAILURE);
     }
     log_info(logger, "Conectado a Kernel Scheduler");
 
-    op_code saludo = CPU;
-    send(fd_kernel_scheduler, &saludo, sizeof(op_code), 0);
+    // Enviar el handshake al Kernel Scheduler y enviar el ID de la CPU
+    op_code operacion = CPU;
+    t_paquete *paquete = crear_paquete(operacion);
+    agregar_uint32_a_buffer(paquete->buffer, cpu_id);
+    enviar_paquete(paquete, fd_kernel_scheduler);
+    eliminar_paquete(paquete);
 
     op_code respuesta;
     respuesta = recibir_operacion(fd_kernel_scheduler);
-    if (respuesta == HANDSHAKE_ERROR)
+    if (respuesta != HANDSHAKE_OK)
     {
         log_error(logger, "Error en handshake con Kernel Scheduler");
-        exit(1);
+        close(fd_kernel_scheduler);
+        exit(EXIT_FAILURE);
     }
+
     log_info(logger, "Handshake exitoso con Kernel Scheduler");
     return fd_kernel_scheduler;
 }
 
-// conexion al kernel memory
-int conectar_kernel_memory(void)
+/**
+ * @brief Conecta al Kernel Memory y envía el ID de la CPU.
+ * @param cpu_id ID de la CPU.
+ * @return int Socket de conexión con el Kernel Memory.
+ */
+int conectar_kernel_memory(uint32_t cpu_id)
 {
     int fd_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     if (fd_kernel_memory == -1)
     {
         log_error(logger, "No se pudo conectar al Kernel Memory");
-        exit(1);
+        exit(EXIT_FAILURE);
     }
     log_info(logger, "Conectado a Kernel Memory");
 
-    op_code saludo = CPU;
-    send(fd_kernel_memory, &saludo, sizeof(op_code), 0);
+    // Enviar el handshake al Kernel Memory y enviar el ID de la CPU
+    op_code operacion = CPU;
+    t_paquete *paquete = crear_paquete(operacion);
+    agregar_uint32_a_buffer(paquete->buffer, cpu_id);
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
 
     op_code respuesta;
     respuesta = recibir_operacion(fd_kernel_memory);
-    if (respuesta == HANDSHAKE_ERROR)
+    if (respuesta != HANDSHAKE_OK)
     {
         log_error(logger, "Error en handshake con Kernel Memory");
-        exit(1);
+        close(fd_kernel_memory);
+        exit(EXIT_FAILURE);
     }
+
     log_info(logger, "Handshake exitoso con Kernel Memory");
     return fd_kernel_memory;
 }
-
-// memory sticks
 
 void conectar_memory_stick(char *ip, char *puerto)
 {

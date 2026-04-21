@@ -3,7 +3,7 @@
 
 #include "../../utils/include/utils.h"
 #include "../include/configuraciones.h"
-
-
+#include "kernel_memory_handler.h"
+#include "kernel_scheduler_handler.h"
 
 #endif

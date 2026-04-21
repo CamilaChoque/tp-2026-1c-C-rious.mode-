@@ -45,19 +45,25 @@ int main(int argc, char *argv[])
 
     if (logger == NULL)
     {
-        perror("No se pudo loggear\n");
+        error_show("No se pudo loggear\n");
         exit(1);
     }
 
     log_info(logger, "Logger iniciado");
 
     // Me conecto al Kernel Scheduler y al Kernel Memory
-    socket_kernel_scheduler = conectar_kernel_scheduler();
-    socket_kernel_memory = conectar_kernel_memory();
+    socket_kernel_scheduler = conectar_kernel_scheduler(cpu_id);
+    socket_kernel_memory = conectar_kernel_memory(cpu_id);
 
     lista_memory_sticks = list_create();
-
     sem_init(&sem_lista_memory_sticks, 0, 1);
+
+    pthread_t thread_kernel_scheduler, thread_kernel_memory;
+
+    pthread_create(&thread_kernel_memory, NULL, (void *)kernel_memory_handler, (void *)&socket_kernel_memory);
+    pthread_create(&thread_kernel_scheduler, NULL, (void *)kernel_scheduler_handler, (void *)&socket_kernel_scheduler);
+    pthread_detach(thread_kernel_memory);
+    pthread_detach(thread_kernel_scheduler);
 
     log_info(logger, "CPU lista");
     return 0;
