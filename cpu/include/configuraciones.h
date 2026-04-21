@@ -3,13 +3,7 @@
 
 #include <commons/error.h>
 #include "../../utils/include/utils.h"
-
-typedef struct
-{
-    int socket;
-    char *ip;
-    char *puerto;
-} t_memory_stick;
+#include "../../utils/include/serializacion.h"
 
 extern int socket_kernel_scheduler;
 extern int socket_kernel_memory;
@@ -24,8 +18,8 @@ extern char *ip_kernel_memory;
 extern char *puerto_kernel_memory;
 
 void obtener_config(char *ruta_config);
-int conectar_kernel_scheduler(void);
-int conectar_kernel_memory(void);
+int conectar_kernel_scheduler(uint32_t cpu_id);
+int conectar_kernel_memory(uint32_t cpu_id);
 void conectar_memory_stick(char *ip, char *puerto);
 void *hilo_de_conexiones_memory_stick(void *argumento);
 
