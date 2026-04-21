@@ -2,6 +2,10 @@
 
 int main(int argc, char *argv[])
 {
+    //declaraciones
+    char* path=argv[2];
+    
+    //comunicacion
     saludar("kernel_scheduler");
     inicializar();
     log_info(logger, "Servidor listo para recibir cliente");
@@ -14,5 +18,12 @@ int main(int argc, char *argv[])
             aceptar_conexion(socket_cliente);
         }
     }
+
+    //primer proceso
+    crear_primer_proceso(path);
     return 0;
+}
+
+void crear_primer_proceso(char* path){
+    //op_code CREAR_PROCESO
 }
