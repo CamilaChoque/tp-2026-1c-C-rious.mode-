@@ -5,7 +5,7 @@
  *
  * @param fd_kernel_memory Socket de conexión con el kernel memory.
  */
-void *kernel_memory_handler(void *fd_kernel_memory)
+void kernel_memory_handler(void *fd_kernel_memory)
 {
     int socket_kernel_memory = *((int *)fd_kernel_memory);
 
@@ -22,7 +22,6 @@ void *kernel_memory_handler(void *fd_kernel_memory)
         }
     }
     close(socket_kernel_memory);
-    return NULL;
 }
 
 /**

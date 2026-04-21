@@ -20,7 +20,7 @@ typedef struct
 extern t_list *lista_memory_sticks;
 extern sem_t sem_lista_memory_sticks;
 
-void *kernel_memory_handler(void *argumento);
+void kernel_memory_handler(void *argumento);
 void recibir_memory_stick(int socket_kernel_memory);
 void ts_agregar_memory_stick(t_memory_stick *memory_stick);
 void ts_eliminar_memory_stick(t_memory_stick *memory_stick);
