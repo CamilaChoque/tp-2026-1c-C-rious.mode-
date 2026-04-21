@@ -30,6 +30,13 @@ typedef struct
 	t_buffer* buffer;
 } t_paquete;
 
+typedef struct{
+	int pid;
+	estados_t estado;
+	int prioridad;
+
+}pcb_t
+
 extern t_log* logger;
 
 
