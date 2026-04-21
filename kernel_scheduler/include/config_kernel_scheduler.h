@@ -25,6 +25,9 @@ extern t_queue* cola_block;
 extern t_list*  lista_procesos;
 extern int      proximo_pid;
 
+extern pthread_mutex_t mtx_ready;
+extern pthread_mutex_t mtx_lista_procesos;
+
 extern t_list* cpus_conectadas;
 
 extern pthread_mutex_t mtx_ready;

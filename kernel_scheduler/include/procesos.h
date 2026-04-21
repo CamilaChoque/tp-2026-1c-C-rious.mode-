@@ -1,6 +1,7 @@
 #ifndef PROCESOS_H_
 #define PROCESOS_H_
 
+#include <../include/config_kernel_scheduler.h>
 #include "../../utils/include/utils.h"
 
 typedef enum {
