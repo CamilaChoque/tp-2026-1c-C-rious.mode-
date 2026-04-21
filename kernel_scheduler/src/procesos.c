@@ -23,5 +23,17 @@ void enviar_procesos_a_km(t_pcb* pcb, char* path_instrucciones){
     t_paquete* paquete = crear_paquete(crear_proceso);
 
     agregar_a_paquete(paquete, &pcb->pid, sizeof(int));
-    
+    agregar_a_paquete(paquete, path_instrucciones, strlen(path_instrucciones) + 1); // Creo que esto funciona, chequear
+
+    enviar_paquete(paquete, socket_kernel_memory);
+    eliminar_paquete(paquete);
+
+    op_code respuesta = recibir_operacion(socket_kernel_memory);
+    if (respuesta != HANDSHAKE_ERROR){
+        log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
+        exit(EXIT_FAILURE);
+    }
+
 }
+
+
