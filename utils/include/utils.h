@@ -11,6 +11,7 @@
 #include<commons/log.h>
 #include<commons/config.h>
 #include<commons/collections/list.h>
+#include <commons/collections/queue.h>
 #include<string.h>
 #include<assert.h>
 #include <pthread.h>
@@ -35,7 +36,7 @@ typedef struct{
 	estados_t estado;
 	int prioridad;
 
-}pcb_t
+}pcb_t;
 
 extern t_log* logger;
 
