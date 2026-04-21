@@ -3,6 +3,6 @@
 
 #include "../../utils/include/utils.h"
 
-void pasar_a_ready(pcb_t proceso);
+void push_a_ready(,pcb_t proceso);
 
 #endif
