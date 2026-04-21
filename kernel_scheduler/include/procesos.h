@@ -1,0 +1,17 @@
+#ifndef PROCESOS_H_
+#define PROCESOS_H_
+
+#include "../../utils/include/utils.h"
+
+typedef enum {
+    NEW, READY, EXEC, BLOCK,
+    SUSP_READY, SUSP_BLOCK, EXIT_STATE
+} t_estado;
+
+// Revisar si es mejor poner el PCB aca, mi duda es si tener el PCB de manera global puede crashear por si 2 procesos lo llaman a la vez.
+// Y si es mejor mas bien crear pcb alojados en cada modulo
+
+t_pcb* crear_proceso(int pid,int prioridad);
+void pasar_a_ready(t_pcb* pcb);
+
+#endif

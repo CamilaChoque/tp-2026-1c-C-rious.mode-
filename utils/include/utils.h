@@ -4,6 +4,7 @@
 
 #include<stdio.h>
 #include<stdlib.h>
+#include <stdint.h>
 #include<sys/types.h>
 #include<sys/socket.h>
 #include<unistd.h>
@@ -17,6 +18,8 @@
 #include "protocolo.h"
 #include<commons/config.h>
 #include <semaphore.h>
+#include "commons/collections/queue.h"
+#include "commons/collections/list.h"
 
 typedef struct
 {
@@ -34,8 +37,18 @@ typedef struct{
 	int pid;
 	estados_t estado;
 	int prioridad;
+    uint32_t pc;
+    uint8_t  ax, bx, cx, dx;
+    uint32_t eax, ebx, ecx, edx;
+    uint32_t si, di;	
+} t_pcb;
 
-}pcb_t
+
+typedef struct {
+    int    socket;
+    int    id;
+    t_pcb* proceso_actual; // Si es NULL es porque esta libre
+} t_cpu_info;
 
 extern t_log* logger;
 
