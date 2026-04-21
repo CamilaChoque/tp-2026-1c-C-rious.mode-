@@ -5,7 +5,6 @@
 #include "../../utils/include/utils.h"
 #include "../../utils/include/protocolo.h"
 #include "../../utils/include/serializacion.h"
-#include "configuraciones.h"
 
 /**
  * @brief Estructura del memory stick.
