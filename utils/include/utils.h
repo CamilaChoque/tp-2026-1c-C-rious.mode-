@@ -17,6 +17,7 @@
 #include "protocolo.h"
 #include <commons/config.h>
 #include <semaphore.h>
+#include <stdbool.h>
 
 typedef struct
 {

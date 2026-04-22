@@ -13,10 +13,20 @@ void pasar_a_ready(pcb_t* proceso){
     queue_push(q_ready,proceso);
 }
 
-void pasar_a_exec(){
+void pasar_a_exec(pcb_t* proceso){
     //pcb_t* elegido = queue_pop(q_ready);
+    t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
+    if(cpu_disponible!=NULL){
+        proceso->estado=EXECUTE;
 
+        //t_paquete* paquete = crear_paquete(EJE)
+    }
+    
 
+}
+
+bool esta_disponible(t_cpu cpu){
+    return cpu.estado==LIBRE;
 }
 /*KS elige la 1er cpu disponible
 hay disponible
