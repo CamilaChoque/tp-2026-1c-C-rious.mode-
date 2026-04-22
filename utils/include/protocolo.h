@@ -16,15 +16,7 @@ MEMORY_STICK = 5000,
 SWAP = 6000
 }op_code;
 
-typedef enum{
-    NEW,
-    READY,
-    EXECUTE,
-    BLOCK,
-    SUSP_BLOCK,
-    SUSP_READY,
-    EXIT
-}estados_t;
+
 
 
 #endif
