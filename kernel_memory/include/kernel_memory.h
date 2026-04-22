@@ -2,6 +2,7 @@
 #define KERNEL_H
 
 #include "../../utils/include/utils.h"
+#include "procesos.h"
 
 //t_config* iniciar_config();
 t_config* obtener_config(void);
