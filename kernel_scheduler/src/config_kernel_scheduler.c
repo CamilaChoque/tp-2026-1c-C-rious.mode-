@@ -10,6 +10,21 @@ char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
 
+t_queue* cola_new;
+t_queue* cola_ready;
+t_queue* cola_block;
+t_list* lista_procesos;
+int proximo_pid;
+
+t_list* cpus_conectadas;
+
+pthread_mutex_t mtx_ready;
+pthread_mutex_t mtx_lista_procesos;
+pthread_mutex_t mtx_cpus;
+sem_t sem_hay_cpu_libre;
+sem_t sem_hay_proceso_ready;
+
+
 t_config *obtener_config()
 {
     config = config_create("kernel_scheduler.config");
@@ -85,9 +100,24 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     // }
 }
 
-void inicializar()
+void inicializar(char* path_proceso_inicial)
 {
+    cola_new       = queue_create();
+    cola_ready     = queue_create();
+    cola_block     = queue_create();
+    lista_procesos = list_create();
+    proximo_pid    = 0;
+
+    cpus_conectadas = list_create();
+
+    pthread_mutex_init(&mtx_ready, NULL);
+    pthread_mutex_init(&mtx_lista_procesos, NULL);
+    pthread_mutex_init(&mtx_cpus, NULL);
+    sem_init(&sem_hay_cpu_libre,      0, 0);
+    sem_init(&sem_hay_proceso_ready,  0, 0);
+
     obtener_config();
+    
     logger = iniciar_logger();
     if (logger == NULL)
     {
@@ -101,4 +131,9 @@ void inicializar()
     }
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
+
+    t_pcb* proceso_inicial = crear_proceso(0, 0);
+    enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+    pasar_a_ready(proceso_inicial);    
+
 }

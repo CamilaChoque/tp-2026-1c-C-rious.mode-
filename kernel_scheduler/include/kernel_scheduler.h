@@ -10,6 +10,7 @@
 // extern int fd_kernel_memory;
 
 // Esto es para hacer una lista con los modulos conectados;
+void crear_primer_proceso(char* path);
 
 #endif
 
