@@ -100,7 +100,7 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     // }
 }
 
-void inicializar()
+void inicializar(char* path_proceso_inicial)
 {
     cola_new       = queue_create();
     cola_ready     = queue_create();
@@ -131,4 +131,9 @@ void inicializar()
     }
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
+
+    t_pcb* proceso_inicial = crear_proceso(0, 0);
+    enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+    pasar_a_ready(proceso_inicial);    
+
 }

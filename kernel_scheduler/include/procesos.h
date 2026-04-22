@@ -13,6 +13,8 @@ typedef enum {
 // Y si es mejor mas bien crear pcb alojados en cada modulo
 
 t_pcb* crear_proceso(int pid,int prioridad);
+void enviar_procesos_a_km(t_pcb* pcb, char* path_instrucciones);
 void pasar_a_ready(t_pcb* pcb);
+// Falta enlistar las CPU en la lista y poner el tipo LIBRE/OCUPADO.
 
 #endif

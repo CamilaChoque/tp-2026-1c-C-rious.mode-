@@ -7,7 +7,7 @@ int main(int argc, char *argv[])
     
     //comunicacion
     saludar("kernel_scheduler");
-    inicializar();
+    inicializar(argv[2]);
     log_info(logger, "Servidor listo para recibir cliente");
     while (1)
     {
