@@ -92,6 +92,7 @@ void *atender_cpu(void *arg)
     log_info(logger, "Se conecto cpu al kernel.");
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
     free(arg);
+    close(socket);
     return NULL;
 }
 
@@ -102,10 +103,9 @@ void *atender_io(void *arg)
     log_info(logger, "Se conecto io al kernel.");
     log_info(logger, "Se conecto io al kernel en socket %d", socket);
     free(arg);
+    close(socket);
     return NULL;
 }
-//implementar while para mantener la conexion de los atender_modulo.
-
 
 void aceptar_conexion(int socket_cliente)
 {
