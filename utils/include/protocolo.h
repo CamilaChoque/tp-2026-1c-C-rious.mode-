@@ -11,7 +11,12 @@ typedef enum
     KERNEL_MEMORY = 1000,
     PLUG = 1010,
     KERNEL_SCHEDULER = 2000,
+
+    /*------PROTOCOLO CPU */
     CPU = 3000,
+    EJECUTAR_PROCESO = 3001,
+    DESALOJAR_PROCESO = 3002,
+
     IO = 4000,
     MEMORY_STICK = 5000,
     SWAP = 6000

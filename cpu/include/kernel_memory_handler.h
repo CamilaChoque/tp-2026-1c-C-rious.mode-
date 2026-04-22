@@ -2,6 +2,7 @@
 #define KERNEL_MEMORY_HANDLER_H_
 
 #include <commons/string.h>
+#include <commons/collections/list.h>
 #include "../../utils/include/utils.h"
 #include "../../utils/include/protocolo.h"
 #include "../../utils/include/serializacion.h"

@@ -3,6 +3,10 @@
 
 #include <stdlib.h>
 #include <unistd.h>
+#include <pthread.h>
+#include "ciclo_instruccion.h"
+
+extern t_log *logger;
 
 void kernel_scheduler_handler(void *argumento);
 
