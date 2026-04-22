@@ -4,14 +4,10 @@ int socket_cpu;
 int socket_io;
 
 
-
-t_list* cpus_conectadas;
-
-pthread_mutex_t mtx_ready;
-pthread_mutex_t mtx_lista_procesos;
 pthread_mutex_t mtx_cpus;
 sem_t sem_hay_cpu_libre;
-sem_t sem_hay_proceso_ready;
+t_list* cpus_conectadas;
+
 
 void *atender_cliente(void *arg)
 {
@@ -34,8 +30,8 @@ void *atender_cliente(void *arg)
 
             t_cpu_info* cpu = malloc(sizeof(t_cpu_info));
             cpu->socket = socket_cliente;
-            cpu->idid = id_cpu;
-            cpu->proceso_actualproceso_actual = NULL;
+            cpu->id = id_cpu;
+            cpu->proceso_actual = NULL;
 
             pthread_mutex_lock(&mtx_cpus);
             list_add(cpus_conectadas, cpu);

@@ -42,7 +42,9 @@ void pasar_a_ready(t_pcb* pcb){
     if (estado_anterior == NEW){
         queue_pop(cola_new);
     } else if (estado_anterior == BLOCK){
-
+        pthread_mutex_lock(&mtx_block);
+        queue_pop(cola_block);
+        pthread_mutex_unlock(&mtx_block);
     }
 
     pcb->estado = READY;

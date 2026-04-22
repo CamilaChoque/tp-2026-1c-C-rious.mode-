@@ -3,11 +3,11 @@
 int main(int argc, char *argv[])
 {
     //declaraciones
-    char* path=argv[2];
+    // char* path=argv[2];
     
     //comunicacion
     saludar("kernel_scheduler");
-    inicializar();
+    inicializar(argv[2]);
     while (1)
     {
         int socket_cliente = esperar_conexion(socket_servidor);
@@ -21,8 +21,4 @@ int main(int argc, char *argv[])
     //primer proceso
     crear_primer_proceso(path);
     return 0;
-}
-
-void crear_primer_proceso(char* path){
-    //op_code CREAR_PROCESO
 }
