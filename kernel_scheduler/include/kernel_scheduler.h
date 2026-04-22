@@ -11,5 +11,10 @@
 
 // Esto es para hacer una lista con los modulos conectados;
 
+t_list* cpus_conectadas;
+
+
+
+
 #endif
 

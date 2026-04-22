@@ -2,10 +2,14 @@
 #define COMUNICACIONES_H_
 
 #include "../../utils/include/utils.h"
-
+typedef enum{
+    LIBRE,
+    OCUPADO
+}disponibilidad;
 typedef struct{
-    int fd;
-    int id;
+    int cpu_id;
+    disponibilidad estado;
+    int socket_fd;
 } t_cpu;
 
 typedef struct{
