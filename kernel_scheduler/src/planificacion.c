@@ -18,15 +18,21 @@ void pasar_a_exec(pcb_t* proceso){
     t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
     if(cpu_disponible!=NULL){
         proceso->estado=EXECUTE;
-
-        //t_paquete* paquete = crear_paquete(EJE)
+        enviar_pid(cpu_disponible,proceso);
+    }else{
+        log_info(logger,"no hay cpu's disponibles");
     }
-    
-
 }
 
 bool esta_disponible(t_cpu cpu){
     return cpu.estado==LIBRE;
+}
+
+void enviar_pid(t_cpu* cpu_disponible, pcb_t* proceso){
+    t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
+    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
+    enviar_paquete(paquete,cpu_disponible->socket_fd);
+    eliminar_paquete(paquete);
 }
 /*KS elige la 1er cpu disponible
 hay disponible
