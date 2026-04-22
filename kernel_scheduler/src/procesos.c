@@ -18,18 +18,18 @@ t_pcb* crear_proceso(int pid, int prioridad){
     return pcb;
 }
 
-void enviar_procesos_a_km(t_pcb* pcb, char* path_instrucciones){
+void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
 
-    t_paquete* paquete = crear_paquete(crear_proceso);
+    t_paquete* paquete = crear_paquete(CREAR_PROCESO);
 
-    agregar_a_paquete(paquete, &pcb->pid, strlen(&pcb->pid) + 1); 
+    agregar_a_paquete(paquete, &pcb->pid, sizeof(int)); 
     agregar_a_paquete(paquete, path_instrucciones, strlen(path_instrucciones) + 1); // Creo que esto funciona, chequear
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
     op_code respuesta = recibir_operacion(socket_kernel_memory);
-    if (respuesta != HANDSHAKE_ERROR){
+    if (respuesta != HANDSHAKE_OK){
         log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
         exit(EXIT_FAILURE);
     }
@@ -38,6 +38,13 @@ void enviar_procesos_a_km(t_pcb* pcb, char* path_instrucciones){
 void pasar_a_ready(t_pcb* pcb){
 
     t_estado estado_anterior = pcb->estado;
+
+    if (estado_anterior == NEW){
+        queue_pop(cola_new);
+    } else if (estado_anterior == BLOCK){
+
+    }
+
     pcb->estado = READY;
 
     pthread_mutex_lock(&mtx_ready);
@@ -47,6 +54,7 @@ void pasar_a_ready(t_pcb* pcb){
     sem_post(&sem_hay_proceso_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY",
-    pcb->pid, estado_anterior == NEW ? "NEW" : "BLOCK"); // Aca el signo de pregunta es un condicional en el log, si el estado anterior era new, entonces imprime NEW, si no BLOCK.
+    pcb->pid, estado_anterior == NEW ? "NEW" : "BLOCK");
+    // Aca el signo de pregunta es un condicional en el log, si el estado anterior era new, entonces imprime NEW, si no BLOCK.
 
 }
