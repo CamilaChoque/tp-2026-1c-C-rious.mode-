@@ -61,10 +61,12 @@ void *atender_cliente(void *arg)
         {
 
             log_info(logger, "## IO <ID> Conectada");
+            op_code respuesta = HANDSHAKE_OK;
+            send(socket_cliente,&respuesta, sizeof(op_code), 0);
 
-            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            enviar_paquete(respuesta, socket_cliente);
-            eliminar_paquete(respuesta);
+            // t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+            // enviar_paquete(respuesta, socket_cliente);
+            // eliminar_paquete(respuesta);
 
             pthread_t hilo_io;
             int *socket_io_hilo = malloc(sizeof(int));

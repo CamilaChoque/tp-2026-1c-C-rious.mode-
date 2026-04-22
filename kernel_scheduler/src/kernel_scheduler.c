@@ -7,8 +7,7 @@ int main(int argc, char *argv[])
     
     //comunicacion
     saludar("kernel_scheduler");
-    inicializar(argv[2]);
-    log_info(logger, "Servidor listo para recibir cliente");
+    inicializar();
     while (1)
     {
         int socket_cliente = esperar_conexion(socket_servidor);

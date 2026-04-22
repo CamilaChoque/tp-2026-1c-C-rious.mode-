@@ -21,14 +21,15 @@
 
 typedef struct
 {
-	int size;
-	void* stream;
+	uint32_t size;
+	uint32_t offset;
+	void *stream;
 } t_buffer;
 
 typedef struct
 {
 	op_code codigo_operacion;
-	t_buffer* buffer;
+	t_buffer *buffer;
 } t_paquete;
 
 typedef struct{
