@@ -25,6 +25,11 @@ typedef struct
     void *tabla_segmentos;
 } t_pcb_memoria;
 
+typedef struct
+{
+    uint32_t pid;
+    t_registros *registros;
+} t_contexto;
 
 
 extern t_list* lista_procesos;
