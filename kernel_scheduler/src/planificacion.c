@@ -1,3 +1,4 @@
+
 #include <../include/planificacion.h>
 
 t_queue* q_new; //implementarlo en una funcion con queue_create();
@@ -7,6 +8,7 @@ t_queue* q_block;
 t_queue* q_susp_block;
 t_queue* q_ready;
 t_queue* q_exit;
+char* algoritmos;
 
 void pasar_a_ready(t_pcb* proceso){
     proceso->estado=READY;
@@ -34,21 +36,11 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
     enviar_paquete(paquete,cpu_disponible->socket_fd);
     eliminar_paquete(paquete);
 }
-/*KS elige la 1er cpu disponible
-hay disponible
-cambiar estado pcb a EXEC
-KS le manda el PID a cpu
-no hay disponible → no cambia y hace un log
 
-pasar_a_exit
-cambiar estado pcb a EXIT
-mandar a KM el op_code FINALIZAR_PROCESO
-hacer free al pcb*/
+t_pcb* ejecutar_algoritmo(){
+    char* algoritmos_string;
+    algoritmos_string = config_get_string_value(config, "QUEUES_ALGORITHMS");
+    algoritmos = string_get_string_as_array(algoritmos_string);
 
-//ejeuctar_proceso va a procesos.c
-void* ejecutar_proceso(){
-    t_pcb* elegido = ejecutar_algoritmo();
-    pasar_a_exec(elegido);
 }
-
 
