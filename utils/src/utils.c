@@ -198,6 +198,25 @@ void *recibir_buffer(int *size, int socket_cliente)
 	return buffer;
 }
 
+
+/**
+ * @brief obtiene un int32 de un recv, da 0 si falla
+ * 
+ * @param socket_cliente 
+ * @return uint32_t 
+ */
+uint32_t recibir_uint32(int socket_cliente)
+{
+	uint32_t int_a_recibir;
+		if (recv(socket_cliente, &int_a_recibir, sizeof(uint32_t), MSG_WAITALL) == sizeof(uint32_t)){
+		return int_a_recibir;
+		}
+		else {
+        close(socket_cliente);
+        return 0;
+    }
+}
+
 void terminar_programa(int conexion, t_log *logger, t_config *config)
 {
 	if (logger != NULL)
