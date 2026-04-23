@@ -11,12 +11,13 @@
 #include<commons/config.h>
 #include<commons/collections/list.h>
 #include <commons/collections/queue.h>
-#include<string.h>
+#include<commons/string.h>
 #include<assert.h>
 #include <pthread.h>
 #include "protocolo.h"
 #include <commons/config.h>
 #include <semaphore.h>
+#include <stdbool.h>
 
 typedef struct
 {
