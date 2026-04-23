@@ -13,3 +13,28 @@ void desalojar_proceso(void *args)
     log_info(logger, "## Interrupción recibida");
     log_trace(logger, "Desalojando proceso con PID: %d", pid);
 }
+
+void fetch()
+{
+    log_info(logger, "## PID: <PID> - Ejecutando: <INSTRUCCION> - <PARAMETROS>");
+}
+
+void decode()
+{
+    sleep(1000);
+}
+
+void execute()
+{
+    sleep(1000);
+}
+
+void chequear_interrupciones()
+{
+    if (g_interrupciones_pendientes)
+    {
+        log_info(logger, "##Interrupción recibida");
+        // TODO guardar contexto y desalojar proceso
+        g_interrupciones_pendientes = false;
+    }
+}
