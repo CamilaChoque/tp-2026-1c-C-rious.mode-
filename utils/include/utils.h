@@ -37,7 +37,7 @@ typedef struct{
 	estados_t estado;
 	int prioridad;
 
-}pcb_t;
+}t_pcb;
 
 extern t_log *logger;
 
