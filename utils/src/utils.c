@@ -217,6 +217,27 @@ uint32_t recibir_uint32(int socket_cliente)
     }
 }
 
+/**
+ * @brief arma un paquete y obtiene sus campos
+ * 
+ * @param socket_cliente del que se recibe el mensaje
+ * @return t_paquete* completo con op_code y buffer
+ */
+t_paquete *llenar_paquete_para_deserializar (int socket_cliente)
+{
+t_paquete *paquete_a_deserializar = crear_paquete(recibir_operacion(socket_cliente));
+
+//faltaria hacer algun control
+uint32_t size_payload = recibir_uint32(socket_cliente);
+
+//crea y llena el buffer
+paquete_a_deserializar -> buffer = crear_buffer(size_payload);
+paquete_a_deserializar -> buffer -> stream = recibir_buffer(size_payload, socket_cliente);
+
+//debo cambiar recibir buffer o implementar una nueva, porque esta haciendo un doble malloc
+return paquete_a_deserializar;
+}
+
 void terminar_programa(int conexion, t_log *logger, t_config *config)
 {
 	if (logger != NULL)

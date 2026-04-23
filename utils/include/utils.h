@@ -47,6 +47,7 @@ void *serializar_paquete(t_paquete *paquete, int bytes);
 void *recibir_buffer(int *size, int socket_cliente);
 op_code recibir_operacion(int socket);
 uint32_t recibir_uint32(int socket_cliente);
+t_paquete *llenar_paquete_para_deserializar (int socket_cliente);
 void terminar_programa(int conexion, t_log *logger, t_config *config);
 
 #endif
