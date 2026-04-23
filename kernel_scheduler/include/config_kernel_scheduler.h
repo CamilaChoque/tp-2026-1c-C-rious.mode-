@@ -41,6 +41,6 @@ extern sem_t sem_hay_proceso_ready;
 t_config* obtener_config();
 t_log* iniciar_logger();
 int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_kernel_memory);
-void inicializar();
+void inicializar(argv[2]);
 
 #endif

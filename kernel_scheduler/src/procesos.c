@@ -1,5 +1,8 @@
 #include "../include/procesos.h"
 
+
+
+
 t_pcb* crear_proceso(int pid, int prioridad){
     t_pcb* pcb = malloc(sizeof(t_pcb));
     memset(pcb, 0, sizeof(t_pcb)); // memset sirve para inicializar bloques de memoria en 0, en este caso lo use para llenar los registros de la pcb.
@@ -40,6 +43,7 @@ void pasar_a_ready(t_pcb* pcb){
     t_estado estado_anterior = pcb->estado;
 
     if (estado_anterior == NEW){
+        
         queue_pop(cola_new);
     } else if (estado_anterior == BLOCK){
         pthread_mutex_lock(&mtx_block);
