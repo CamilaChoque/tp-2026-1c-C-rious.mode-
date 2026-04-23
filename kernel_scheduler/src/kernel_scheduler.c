@@ -3,7 +3,7 @@
 int main(int argc, char *argv[])
 {
     saludar("kernel_scheduler");
-    inicializar(argv[2]);
+    inicializar();
     while (1)
     {
         int socket_cliente = esperar_conexion(socket_servidor);
@@ -14,8 +14,6 @@ int main(int argc, char *argv[])
     }
     return 0;
 }
-<<<<<<< HEAD
-=======
 
 // socket_cpu = esperar_conexion(socket_servidor);
 // log_info(logger,"Se conecto cpu al kernel.");
@@ -127,4 +125,3 @@ int main(int argc, char *argv[])
 // }
 
 // Usar esto como referencia para usar el handshake con el kernel_memory, es lo que usa memory_stick para hacer el handshake
->>>>>>> kernel_scheduler
