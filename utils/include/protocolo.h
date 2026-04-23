@@ -14,7 +14,7 @@ CPU = 3000,
 IO = 4000,
 MEMORY_STICK = 5000,
 SWAP = 6000,
-CREAR_PROCESO = 7000
+NUEVO_PROCESO = 7000
 }op_code;
 
 typedef enum{

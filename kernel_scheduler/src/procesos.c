@@ -23,7 +23,7 @@ t_pcb* crear_proceso(int pid, int prioridad){
 
 void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
 
-    t_paquete* paquete = crear_paquete(CREAR_PROCESO);
+    t_paquete* paquete = crear_paquete(NUEVO_PROCESO);
 
     agregar_a_paquete(paquete, &pcb->pid, sizeof(int)); 
     agregar_a_paquete(paquete, path_instrucciones, strlen(path_instrucciones) + 1); // Creo que esto funciona, chequear
@@ -43,9 +43,9 @@ void pasar_a_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
 
     if (estado_anterior == NEW){
-
+        pthread_mutex_lock(&mtx_new);
         queue_pop(cola_new);
-        
+        pthread_mutex_unlock(&mtx_new);
     } else if (estado_anterior == BLOCK){
         pthread_mutex_lock(&mtx_block);
         queue_pop(cola_block);

@@ -30,6 +30,7 @@ extern int proximo_pid;
 
 extern t_list* cpus_conectadas;
 
+extern pthread_mutex_t mtx_new;
 extern pthread_mutex_t mtx_ready;
 extern pthread_mutex_t mtx_block;
 extern pthread_mutex_t mtx_lista_procesos;
