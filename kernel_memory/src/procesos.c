@@ -23,6 +23,7 @@ switch (paquete->codigo_operacion) {
     break;    
     }
     default: 
+    break;
 }
 }
 
@@ -32,13 +33,14 @@ t_list* obtener_instrucciones (char* path_relativo, char* basepath)
     char* path_completo = (path_relativo, basepath);
     FILE* archivo = validar_y_abrir_archivo(path_completo);
     if (archivo != NULL){
-    t_list* lista_instrucciones = list_create();
-
-    }
-
-
+    t_list* lista_instrucciones = agregar_a_lista_con_archivo (archivo);
     free(path_completo);
-    
+    }
+    else{
+    free(path_completo);
+    fclose(archivo);    
+    return NULL;
+    }
 }
 
 
@@ -69,6 +71,13 @@ FILE* validar_y_abrir_archivo(char *path_completo) {
     return archivo;
 }
 
+/**
+ * @brief agarra dos paths y los une
+ * 
+ * @param path_relativo primer path en orden
+ * @param basepath segundo path
+ * @return char* 
+ */
 char* concatenar_paths(char* path_relativo, char* basepath){
     size_t size_path_completo = strlen(basepath) + strlen(path_relativo) + 2;
 
@@ -81,17 +90,41 @@ char* concatenar_paths(char* path_relativo, char* basepath){
     return path_completo;
 }
 
-t_list* agregar_a_lista_con_archivo (){
+/**
+ * @brief arma una lista con lineas sacadas de un archivo de texto
+ * 
+ * @param archivo el archivo, que debe estar abierto
+ * @return t_list* lista completa
+ */
+t_list* agregar_a_lista_con_archivo (FILE *archivo){
+    int MAX_LONGITUD_LINEA = 256;
+    char buffer_linea [MAX_LONGITUD_LINEA];
+    t_list* lista_instrucciones = list_create();
 
-    
+    //fgets lee el archivo hasta un /n, devuelve NULL cuando termina de leer el archivo
+    while (fgets(buffer_linea, sizeof(buffer_linea), archivo) != NULL) {
+        //strcspn lee el buffer_linea hasta que encuentra el /n, el = /0 hace que lo pise
+        buffer_linea[ strcspn(buffer_linea, "\n") ] = '\0';
+
+        //podria hacer un if por si la instruccion que leyo esta vacia
+
+        //hace el duplicate para que no se pisen los punteros al iterar el while
+        char *linea_para_lista = strdup(buffer_linea);
+        list_add(lista_instrucciones, linea_para_lista);
+    }
+    return lista_instrucciones;    
 }
 
+/**
+ * @brief responde a la instruccion del opcode con ese nombre
+ * 
+ * @param buffer del paquete, debe estar completo
+ * @param basepath para concatenarlo y acceder
+ */
 void obtener_path_handler (t_buffer *buffer, char* basepath){
     uint32_t len_path;
     char* path = leer_string_de_buffer(buffer, &len_path);
     uint32_t pid = leer_uint32_de_buffer(buffer);
     t_list* lista_instrucciones = obtener_instrucciones(path, basepath); 
-
-
 
 }

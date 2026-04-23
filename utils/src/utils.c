@@ -187,12 +187,12 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 	return magic;
 }
 
-void *recibir_buffer(uint32_t *size, int socket_cliente)
+void *recibir_buffer(uint32_t size, int socket_cliente)
 {
 	void *buffer;
 	//recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
 	//buffer = malloc(*size);
-	recv(socket_cliente, buffer, *size, MSG_WAITALL);
+	recv(socket_cliente, buffer, size, MSG_WAITALL);
 	return buffer;
 }
 
@@ -232,7 +232,6 @@ uint32_t size_payload = recibir_uint32(socket_cliente);
 paquete_a_deserializar -> buffer = crear_buffer(size_payload);
 paquete_a_deserializar -> buffer -> stream = recibir_buffer(size_payload, socket_cliente);
 
-//debo cambiar recibir buffer o implementar una nueva, porque esta haciendo un doble malloc
 return paquete_a_deserializar;
 }
 
