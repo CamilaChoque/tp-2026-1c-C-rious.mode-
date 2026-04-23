@@ -15,7 +15,7 @@ typedef enum
     /*------PROTOCOLO CPU */
     CPU = 3000,
     EJECUTAR_PROCESO = 3001,
-    DESALOJAR_PROCESO = 3002,
+    INTERRUPCION = 3002,
 
     IO = 4000,
     MEMORY_STICK = 5000,

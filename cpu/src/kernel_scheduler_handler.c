@@ -10,14 +10,34 @@ void kernel_scheduler_handler(void *argumento)
         switch (operacion)
         {
         case EJECUTAR_PROCESO:
-            pthread_t atender_ejecucion;
-            pthread_create(&atender_ejecucion, NULL, (void *)ejecutar_proceso, NULL);
-            pthread_detach(atender_ejecucion);
+            uint32_t pid_recibido = 123; // TODO recibir el PID del proceso a ejecutar
+            pthread_mutex_lock(&g_mx_estado_cpu);
+            if (g_cpu_ocupada)
+            {
+                pthread_mutex_unlock(&g_mx_estado_cpu);
+                log_warning(logger, "CPU ocupada, no se puede ejecutar el proceso");
+                // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
+                break;
+            }
+            else
+            {
+                g_cpu_ocupada = true;
+                pthread_mutex_unlock(&g_mx_estado_cpu);
+                g_pid_en_ejecucion = pid_recibido;
+
+                pthread_mutex_lock(&g_mx_interrupciones);
+                g_interrupciones_pendientes = false;
+                pthread_mutex_unlock(&g_mx_interrupciones);
+
+                pthread_t atender_ejecucion;
+                pthread_create(&atender_ejecucion, NULL, (void *)ejecutar_proceso, (void *)(uintptr_t)pid_recibido);
+                pthread_detach(atender_ejecucion);
+            }
             break;
-        case DESALOJAR_PROCESO:
-            pthread_t atender_desalojo;
-            pthread_create(&atender_desalojo, NULL, (void *)desalojar_proceso, NULL);
-            pthread_detach(atender_desalojo);
+        case INTERRUPCION:
+            pthread_mutex_lock(&g_mx_interrupciones);
+            g_interrupciones_pendientes = true;
+            pthread_mutex_unlock(&g_mx_interrupciones);
             break;
         default:
             log_error(logger, "Operación no reconocida");

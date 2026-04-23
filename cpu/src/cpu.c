@@ -13,6 +13,14 @@ char *puerto_kernel_scheduler;
 char *ip_kernel_memory;
 char *puerto_kernel_memory;
 
+// Contexto de ejecución
+bool g_cpu_ocupada;
+t_registros g_registros;
+uint32_t g_pid_en_ejecucion;
+bool g_interrupciones_pendientes;
+pthread_mutex_t g_mx_estado_cpu;
+pthread_mutex_t g_mx_interrupciones;
+
 int main(int argc, char *argv[])
 {
     // Verificar que se hayan proporcionado los argumentos necesarios
@@ -49,14 +57,17 @@ int main(int argc, char *argv[])
         exit(1);
     }
 
-    log_info(logger, "Logger iniciado");
+    log_debug(logger, "Logger iniciado");
+
+    lista_memory_sticks = list_create();
+    sem_init(&sem_lista_memory_sticks, 0, 1);
+
+    pthread_mutex_init(&g_mx_estado_cpu, NULL);
+    pthread_mutex_init(&g_mx_interrupciones, NULL);
 
     // Me conecto al Kernel Scheduler y al Kernel Memory
     socket_kernel_scheduler = conectar_kernel_scheduler(cpu_id);
     socket_kernel_memory = conectar_kernel_memory(cpu_id);
-
-    lista_memory_sticks = list_create();
-    sem_init(&sem_lista_memory_sticks, 0, 1);
 
     pthread_t thread_kernel_scheduler, thread_kernel_memory;
 
@@ -65,6 +76,6 @@ int main(int argc, char *argv[])
     pthread_detach(thread_kernel_memory);
     pthread_detach(thread_kernel_scheduler);
 
-    log_info(logger, "CPU lista");
+    log_debug(logger, "CPU lista");
     return 0;
 }
