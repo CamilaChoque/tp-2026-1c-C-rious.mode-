@@ -38,6 +38,8 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     }
 }
 
+
+
 void pasar_a_ready(t_pcb* pcb){
 
     estados_t estado_anterior = pcb->estado;
