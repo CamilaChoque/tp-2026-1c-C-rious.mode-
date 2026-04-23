@@ -3,6 +3,8 @@
 
 #include "../../utils/include/utils.h"
 #include "../../utils/include/contexto.h"
+#include <sys/stat.h>
+//deberia estar en utils
 
 //el struct de registros esta en contexto.h
 
@@ -20,7 +22,9 @@ typedef struct {
 } t_pcb_kernel_memory;
 
 void obtener_path_handler(t_buffer *buffer, char* basepath);
-t_list* obtener_instrucciones(char* path, char* basepath);
+t_list* obtener_instrucciones(char* path_relativo, char* basepath);
+FILE* validar_y_abrir_archivo(char *path_completo);
+char* concatenar_paths(char* path_relativo, char* basepath);
 //tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
 void atender_recepcion_paquetes(int socket_cliente, char* basepath);
 

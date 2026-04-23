@@ -1,45 +1,19 @@
-//aca desarrollaremos las funciones para recibir y leer las instrucciones del proceso
 #include "procesos.h"
-/*hacer una funcion que haga recv para obtener el string y 
-número del pid del path serializado, deserializar lo obtenido y retornarlo
-*/
 
+//tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
+void atender_recepcion_paquetes(int socket_cliente, char* basepath)
+{
+ t_paquete *paquete = llenar_paquete_para_deserializar(socket_cliente);
 
-//funcion recibir mensaje
-//recibir opcode...esta
-//chequear si esta bien...esta
-//switch con opcode que tenga un case que sea sobre recibir path y pid 0
-//
-/*
-t_buffer respuesta;
-respuesta.size = TAMANIO_CONTEXTO_ACORDADO;
-respuesta.stream = malloc(respuesta.size);
-
-// 3. Recibimos el payload directo al stream
-recv(socket_kernel_scheduler, respuesta.stream, respuesta.size, MSG_WAITALL);
-deserializar pid y path
-free(respuesta.stream);
-*/
-
-
-
-t_paquete *paquete_a_deserializar = crear_paquete(recibir_operacion(socket_cliente));
-uint32_t size_payload = recibir_uint32(socket_cliente);
-paquete_a_deserializar -> buffer = crear_buffer(size_payload);
-paquete_a_deserializar -> buffer -> stream = recibir_buffer(size_payload, socket_cliente);
-//debo cambiar recibir buffer o implementar una nueva, porque esta haciendo un doble malloc
-
-switch(paquete_a_deserializar->codigo_operacion) {
+switch (paquete->codigo_operacion) {
 
     case OBTENER_PATH: {
-        uint32_t len_path;
-        char* path = leer_string_de_buffer(paquete_a_deserializar->buffer, len_path);
-        uint32_t pid = leer_uint32_de_buffer(paquete_a_deserializar->buffer);
+        obtener_path_handler(paquete->buffer, basepath);
+        eliminar_paquete(paquete);
     break;    
     }
 
     case OBTENER_CONTEXTO: {
-
 
     break;
     }
@@ -50,4 +24,74 @@ switch(paquete_a_deserializar->codigo_operacion) {
     }
     default: 
 }
+}
 
+//fijate que tenga añadido el string.h
+t_list* obtener_instrucciones (char* path_relativo, char* basepath)
+{
+    char* path_completo = (path_relativo, basepath);
+    FILE* archivo = validar_y_abrir_archivo(path_completo);
+    if (archivo != NULL){
+    t_list* lista_instrucciones = list_create();
+
+    }
+
+
+    free(path_completo);
+    
+}
+
+
+/**
+ * @brief valida archivo con stat
+ * 
+ * @param path_completo 
+ * @return FILE* te devuelve el archivo abierto o NULL
+ */
+FILE* validar_y_abrir_archivo(char *path_completo) {
+    struct stat info_archivo;
+    //comprueba existencia de la ruta
+    if (stat(path_completo, &info_archivo) == -1) {
+        perror("Error: La ruta no existe o es inválida");
+        return NULL;
+    }
+    //comprueba si es un archivo
+    if (!S_ISREG(info_archivo.st_mode)) {
+        printf("Error: La ruta existe, pero no es un archivo (es un directorio u otro tipo).\n");
+        return NULL;
+    }
+    //abre el archivo
+    FILE *archivo = fopen(path_completo, "r");
+    if (archivo == NULL) {
+        perror("Error: El archivo es válido pero no hay permisos de lectura");
+        return NULL;
+    }
+    return archivo;
+}
+
+char* concatenar_paths(char* path_relativo, char* basepath){
+    size_t size_path_completo = strlen(basepath) + strlen(path_relativo) + 2;
+
+    char *path_completo = malloc(size_path_completo);
+    if (path_completo == NULL) {
+        perror("Error de memoria al crear la ruta");
+        return NULL;
+    }
+    snprintf(path_completo, size_path_completo, "%s/%s", basepath, path_relativo);
+    return path_completo;
+}
+
+t_list* agregar_a_lista_con_archivo (){
+
+    
+}
+
+void obtener_path_handler (t_buffer *buffer, char* basepath){
+    uint32_t len_path;
+    char* path = leer_string_de_buffer(buffer, &len_path);
+    uint32_t pid = leer_uint32_de_buffer(buffer);
+    t_list* lista_instrucciones = obtener_instrucciones(path, basepath); 
+
+
+
+}
