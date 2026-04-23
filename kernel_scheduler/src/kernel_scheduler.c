@@ -4,7 +4,8 @@ int main(int argc, char *argv[])
 {
 
     saludar("kernel_scheduler");
-    inicializar();
+    inicializar(argv[2]);
+    log_info(logger, "Servidor listo para recibir cliente");
 
     //
     pthread_t h_planificador;
@@ -16,7 +17,8 @@ int main(int argc, char *argv[])
         int socket_cliente = esperar_conexion(socket_servidor);
         if (socket_cliente != -1)
         {
-            void aceptar_conexion(int socket_cliente);
+            log_info(logger, "Nueva conexión recibida en socket: %d", socket_cliente);
+            aceptar_conexion(socket_cliente);
         }
     }
     return 0;
