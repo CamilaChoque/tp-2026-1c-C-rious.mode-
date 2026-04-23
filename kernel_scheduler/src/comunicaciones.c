@@ -3,6 +3,12 @@
 int socket_cpu;
 int socket_io;
 
+
+pthread_mutex_t mtx_cpus;
+sem_t sem_hay_cpu_libre;
+t_list* cpus_conectadas;
+
+
 void *atender_cliente(void *arg)
 {
     int socket_cliente = *(int *)arg;
@@ -18,22 +24,32 @@ void *atender_cliente(void *arg)
 
         case CPU:
         {
+            int id_cpu;
 
-            log_info(logger, "## CPU <ID> Conectada"); // aca esta harcodeado, deberia poner el ID REAL, luego se arreglara.
-            op_code respuesta = HANDSHAKE_OK;
-            send(socket_cliente, &respuesta, sizeof(op_code),0);
-            
+            recv(socket_cliente,&id_cpu,sizeof(int), MSG_WAITALL);
 
-            // t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            // enviar_paquete(respuesta, socket_cliente);
-            // eliminar_paquete(respuesta);
+            t_cpu_info* cpu = malloc(sizeof(t_cpu_info));
+            cpu->socket = socket_cliente;
+            cpu->id = id_cpu;
+            cpu->proceso_actual = NULL;
 
-            pthread_t hilo_cpu;
+            pthread_mutex_lock(&mtx_cpus);
+            list_add(cpus_conectadas, cpu);
+            pthread_mutex_unlock(&mtx_cpus);
+
+            log_info(logger, "## CPU %d Conectada",id_cpu);
+
+            sem_post(&sem_hay_cpu_libre);
+
+            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+            enviar_paquete(respuesta, socket_cliente);
+            eliminar_paquete(respuesta);
+
             int *socket_cpu_hilo = malloc(sizeof(int));
             *socket_cpu_hilo = socket_cliente;
+            pthread_t hilo_cpu;
             pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
             pthread_detach(hilo_cpu);
-
             break;
         }
 
@@ -70,7 +86,7 @@ void *atender_cliente(void *arg)
 }
 
 void *atender_cpu(void *arg)
-{
+{   
     int socket = *(int *)arg;
 
     log_info(logger, "Se conecto cpu al kernel.");

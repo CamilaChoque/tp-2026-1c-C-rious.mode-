@@ -13,10 +13,19 @@ KERNEL_SCHEDULER = 2000,
 CPU = 3000,
 IO = 4000,
 MEMORY_STICK = 5000,
-SWAP = 6000
+SWAP = 6000,
+CREAR_PROCESO = 7000
 }op_code;
 
-
+typedef enum{
+    NEW,
+    READY,
+    EXECUTE,
+    BLOCK,
+    SUSP_BLOCK,
+    SUSP_READY,
+    EXIT
+}estados_t;
 
 
 #endif
