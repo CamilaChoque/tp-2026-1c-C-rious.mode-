@@ -15,6 +15,7 @@ extern t_registros g_registros;
 extern uint32_t g_pid_en_ejecucion;
 extern bool g_interrupciones_pendientes;
 extern pthread_mutex_t g_mx_estado_cpu;
+extern pthread_mutex_t g_mx_interrupciones;
 
 void kernel_scheduler_handler(void *argumento);
 

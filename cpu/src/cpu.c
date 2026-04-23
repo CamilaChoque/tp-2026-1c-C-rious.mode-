@@ -64,6 +64,8 @@ int main(int argc, char *argv[])
 
     pthread_mutex_init(&g_mx_estado_cpu, NULL);
     pthread_mutex_init(&g_mx_interrupciones, NULL);
+    g_cpu_ocupada = false;
+    g_interrupciones_pendientes = false;
 
     // Me conecto al Kernel Scheduler y al Kernel Memory
     socket_kernel_scheduler = conectar_kernel_scheduler(cpu_id);

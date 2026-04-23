@@ -16,6 +16,7 @@ typedef enum
     CPU = 3000,
     EJECUTAR_PROCESO = 3001,
     INTERRUPCION = 3002,
+    OBTENER_CONTEXTO = 3003,
 
     IO = 4000,
     MEMORY_STICK = 5000,

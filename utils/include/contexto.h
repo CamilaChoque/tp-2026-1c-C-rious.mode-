@@ -1,7 +1,13 @@
 #ifndef CONTEXTO_H_
 #define CONTEXTO_H_
 
-typedef struct {
+#include <stdint.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include "utils.h"
+
+typedef struct
+{
     uint32_t pc;
     uint8_t AX, BX, CX, DX;
     uint32_t EAX, EBX, ECX, EDX, SI, DI;
