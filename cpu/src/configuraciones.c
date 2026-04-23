@@ -119,9 +119,9 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
 
     // elegi usar semaforo ya que me parecio mas facil de entender que el mutex, (igual ver de entender mutex ya que tambien es una opcion)
 
-    sem_wait(&sem_lista_memory_sticks);          // aqui bloqueo para que otro hilo no use la lista (asi evito problemas ya que los hilos comparten recursos),
-    list_add(lista_memory_sticks, memory_stick); // aqui agrego mi puntero memory_stick a la lista (no va a copiar mi estructura, solo guarda la direccion)
-    sem_post(&sem_lista_memory_sticks);          // aqui quito el bloqueo para que lo puedan utilizar (visto en la parte de hilos de SO)
+    pthread_mutex_lock(&g_mx_lista_memory_sticks);   // aqui bloqueo para que otro hilo no use la lista (asi evito problemas ya que los hilos comparten recursos),
+    list_add(lista_memory_sticks, memory_stick);     // aqui agrego mi puntero memory_stick a la lista (no va a copiar mi estructura, solo guarda la direccion)
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks); // aqui quito el bloqueo para que lo puedan utilizar (visto en la parte de hilos de SO)
 
     while (1)
     {
@@ -129,9 +129,9 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
         if (operacion == HANDSHAKE_ERROR)
         {
             log_info(logger, "Memory Stick desconectado");
-            sem_wait(&sem_lista_memory_sticks);
+            pthread_mutex_lock(&g_mx_lista_memory_sticks);
             list_remove_element(lista_memory_sticks, memory_stick);
-            sem_post(&sem_lista_memory_sticks);
+            pthread_mutex_unlock(&g_mx_lista_memory_sticks);
             close(memory_stick->socket);
             free(memory_stick);
             return NULL;

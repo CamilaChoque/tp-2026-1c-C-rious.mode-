@@ -8,7 +8,7 @@
 extern int socket_kernel_scheduler;
 extern int socket_kernel_memory;
 extern t_list *lista_memory_sticks;
-extern sem_t sem_lista_memory_sticks;
+extern pthread_mutex_t g_mx_lista_memory_sticks;
 extern t_config *config;
 extern t_log *logger;
 extern t_log_level log_level;

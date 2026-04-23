@@ -19,7 +19,7 @@ typedef struct
 } t_memory_stick;
 
 extern t_list *lista_memory_sticks;
-extern sem_t sem_lista_memory_sticks;
+extern pthread_mutex_t g_mx_lista_memory_sticks;
 
 void kernel_memory_handler(void *argumento);
 void recibir_memory_stick(int socket_kernel_memory);

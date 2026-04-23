@@ -11,6 +11,7 @@ extern t_log *logger;
 extern bool g_interrupciones_pendientes;
 extern int socket_kernel_memory;
 extern t_registros g_registros;
+extern pthread_mutex_t g_mx_interrupciones;
 
 void ejecutar_proceso(void *argumento);
 void desalojar_proceso(void *argumento);

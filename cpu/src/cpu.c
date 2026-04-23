@@ -4,7 +4,7 @@ uint8_t cpu_id;
 int socket_kernel_scheduler;
 int socket_kernel_memory;
 t_list *lista_memory_sticks;
-sem_t sem_lista_memory_sticks;
+pthread_mutex_t g_mx_lista_memory_sticks;
 t_config *config;
 t_log *logger;
 t_log_level log_level;
@@ -60,10 +60,11 @@ int main(int argc, char *argv[])
     log_debug(logger, "Logger iniciado");
 
     lista_memory_sticks = list_create();
-    sem_init(&sem_lista_memory_sticks, 0, 1);
 
+    pthread_mutex_init(&g_mx_lista_memory_sticks, NULL);
     pthread_mutex_init(&g_mx_estado_cpu, NULL);
     pthread_mutex_init(&g_mx_interrupciones, NULL);
+
     g_cpu_ocupada = false;
     g_interrupciones_pendientes = false;
 
@@ -75,9 +76,16 @@ int main(int argc, char *argv[])
 
     pthread_create(&thread_kernel_memory, NULL, (void *)kernel_memory_handler, (void *)&socket_kernel_memory);
     pthread_create(&thread_kernel_scheduler, NULL, (void *)kernel_scheduler_handler, (void *)&socket_kernel_scheduler);
-    pthread_detach(thread_kernel_memory);
-    pthread_detach(thread_kernel_scheduler);
+    pthread_join(thread_kernel_memory, NULL);
+    pthread_join(thread_kernel_scheduler, NULL);
 
     log_debug(logger, "CPU lista");
+
+    log_destroy(logger);
+    config_destroy(config);
+
+    pthread_mutex_destroy(&g_mx_lista_memory_sticks);
+    pthread_mutex_destroy(&g_mx_estado_cpu);
+    pthread_mutex_destroy(&g_mx_interrupciones);
     return 0;
 }

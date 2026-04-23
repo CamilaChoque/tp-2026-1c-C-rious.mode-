@@ -2,16 +2,16 @@
 
 void ejecutar_proceso(void *args)
 {
-    uint32_t pid = *(uintptr_t *)args;
+    uint32_t pid = (uint32_t)(uintptr_t)args;
 
     t_contexto *contexto = obtener_contexto_de_ejecucion(pid);
 
-    g_registros = *(contexto->registros);
+    t_registros registros = *(contexto->registros);
 
     free(contexto->registros);
     free(contexto);
 
-    uint32_t pc = g_registros.pc;
+    uint32_t pc = registros.pc;
 
     bool continuar_ejecutando = true;
     char *instruccion;
@@ -57,13 +57,17 @@ void execute()
 
 void chequear_interrupciones()
 {
+    bool hay_interrupciones = false;
     // TODO verificar si hay interrupciones pendientes
-    if (g_interrupciones_pendientes)
+    pthread_mutex_lock(&g_mx_interrupciones);
+    hay_interrupciones = g_interrupciones_pendientes;
+    if (hay_interrupciones)
     {
         log_info(logger, "##Interrupción recibida");
         // TODO guardar contexto y desalojar proceso
         g_interrupciones_pendientes = false;
     }
+    pthread_mutex_unlock(&g_mx_interrupciones);
 }
 
 t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)
@@ -77,7 +81,6 @@ t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)
     op_code operacion = recibir_operacion(socket_kernel_memory);
     if (operacion != HANDSHAKE_ERROR)
     {
-
         log_error(logger, "Error al obtener contexto de ejecución");
         return NULL;
     }
