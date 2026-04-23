@@ -2,6 +2,7 @@
 #define COMUNICACIONES_H_
 
 #include "../../utils/include/utils.h"
+#include "procesos.h"
 
 typedef struct{
     int fd;

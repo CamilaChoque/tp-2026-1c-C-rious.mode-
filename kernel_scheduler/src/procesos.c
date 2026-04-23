@@ -40,11 +40,12 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
 
 void pasar_a_ready(t_pcb* pcb){
 
-    t_estado estado_anterior = pcb->estado;
+    estados_t estado_anterior = pcb->estado;
 
     if (estado_anterior == NEW){
-        
+
         queue_pop(cola_new);
+        
     } else if (estado_anterior == BLOCK){
         pthread_mutex_lock(&mtx_block);
         queue_pop(cola_block);

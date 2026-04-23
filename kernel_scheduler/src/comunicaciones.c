@@ -1,4 +1,4 @@
-#include <../include/comunicaciones.h>
+#include "../include/comunicaciones.h"
 
 int socket_cpu;
 int socket_io;
@@ -64,6 +64,8 @@ void *atender_cliente(void *arg)
             // enviar_paquete(respuesta, socket_cliente);
             // eliminar_paquete(respuesta);
 
+            // Aca habria que implementar lo mismo que en CPU para enlistar los IO.
+
             pthread_t hilo_io;
             int *socket_io_hilo = malloc(sizeof(int));
             *socket_io_hilo = socket_cliente;
@@ -104,6 +106,8 @@ void *atender_io(void *arg)
     free(arg);
     return NULL;
 }
+
+//implementar while para mantener la conexion de los atender_modulo.
 
 void aceptar_conexion(int socket_cliente)
 {
