@@ -18,7 +18,7 @@ void *atender_cliente(void *arg)
 
     while (cod_op != HANDSHAKE_ERROR)
     {
-
+        
         switch (cod_op)
         {
 
@@ -90,23 +90,51 @@ void *atender_cliente(void *arg)
 void *atender_cpu(void *arg)
 {   
     int socket = *(int *)arg;
-
-    log_info(logger, "Se conecto cpu al kernel.");
-    log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
     free(arg);
 
-    
-     
+    log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
+
+    op_code cod_op = recibir_operacion(socket);
+    while(cod_op != HANDSHAKE_ERROR)
+    {
+        switch(cod_op)
+        {
+            default:
+            {
+                log_error(logger,"Operacion desconocida desde CPU socket %d", socket);
+                break;
+            }
+        }
+        cod_op = recibir_operacion(socket);
+    }
+    log_info(logger,"CPU desconectada, socket %d", socket);
+    close(socket);
     return NULL;
 }
 
 void *atender_io(void *arg)
 {
     int socket = *(int *)arg;
-
-    log_info(logger, "Se conecto io al kernel.");
-    log_info(logger, "Se conecto io al kernel en socket %d", socket);
     free(arg);
+
+    log_info(logger, "Se conecto io al kernel en socket %d", socket);
+
+    op_code cod_op = recibir_operacion(socket);
+    while (cod_op != HANDSHAKE_ERROR)
+    {
+        switch (cod_op)
+        {
+            default:
+            {
+                log_error(logger, "Operacion desconocida desde IO socket %d", socket);
+                break;
+            }
+        }
+        cod_op = recibir_operacion(socket);
+    }
+
+    log_info(logger, "IO desconectada, socket %d", socket);
+    close(socket);
     return NULL;
 }
 
