@@ -2,7 +2,10 @@
 #define COMUNICACIONES_H_
 
 #include "../../utils/include/utils.h"
+//#include "config_kernel_scheduler.h"
+#include "planificacion.h"
 #include "procesos.h"
+
 typedef enum{
     LIBRE,
     OCUPADO
@@ -14,8 +17,9 @@ typedef struct{
 } t_cpu;
 
 typedef struct{
-    int fd;
-    char* tipo;
+    int io_id;
+    disponibilidad estado;
+    int socket_fd;
 } t_io;
 //Esto es para hacer una lista con los modulos conectados, implementar mas adelante.
 

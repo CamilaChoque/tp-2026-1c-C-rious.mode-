@@ -13,6 +13,7 @@ extern char* puerto_kernel_scheduler;
 extern char* ip_kernel_memory;
 extern char* puerto_kernel_memory;
 extern int socket_servidor;
+extern char* algoritmo;
 
 extern t_log *logger;
 extern t_config *config;

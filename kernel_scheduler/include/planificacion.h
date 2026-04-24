@@ -10,15 +10,17 @@ typedef struct{
     t_pcb proceso_exec;
 }t_cpu_aux; //creado xq necesito del timer la cpu y el proceso en ejecucion
 
-t_list* cpus_conectadas;
+
 
 
 void push_a_ready(t_pcb* proceso);
 
-bool esta_disponible(t_cpu cpu);
+bool esta_disponible_cpu(void* arg);
+bool esta_disponible_io(void* arg);
+
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
 
-t_cpu* pasar_a_exec(t_pcb* proceso){
+void pasar_a_exec(t_pcb* proceso);
 void pasar_a_exit(t_pcb* proceso);
 void pasar_a_block(op_code cod,t_pcb* proceso);
 t_pcb* ejecutar_algoritmo();
