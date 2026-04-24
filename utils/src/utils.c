@@ -187,15 +187,52 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 	return magic;
 }
 
-void *recibir_buffer(int *size, int socket_cliente)
+void *recibir_buffer(uint32_t size, int socket_cliente)
 {
 	void *buffer;
-
-	recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
-	buffer = malloc(*size);
-	recv(socket_cliente, buffer, *size, MSG_WAITALL);
-
+	//recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
+	//buffer = malloc(*size);
+	recv(socket_cliente, buffer, size, MSG_WAITALL);
 	return buffer;
+}
+
+
+/**
+ * @brief obtiene un int32 de un recv, da 0 si falla
+ * 
+ * @param socket_cliente 
+ * @return uint32_t 
+ */
+uint32_t recibir_uint32(int socket_cliente)
+{
+	uint32_t int_a_recibir;
+		if (recv(socket_cliente, &int_a_recibir, sizeof(uint32_t), MSG_WAITALL) == sizeof(uint32_t)){
+		return int_a_recibir;
+		}
+		else {
+        close(socket_cliente);
+        return 0;
+    }
+}
+
+/**
+ * @brief arma un paquete y obtiene sus campos
+ * 
+ * @param socket_cliente del que se recibe el mensaje
+ * @return t_paquete* completo con op_code y buffer
+ */
+t_paquete *llenar_paquete_para_deserializar (int socket_cliente)
+{
+t_paquete *paquete_a_deserializar = crear_paquete(recibir_operacion(socket_cliente));
+
+//faltaria hacer algun control
+uint32_t size_payload = recibir_uint32(socket_cliente);
+
+//crea y llena el buffer
+paquete_a_deserializar -> buffer = crear_buffer(size_payload);
+paquete_a_deserializar -> buffer -> stream = recibir_buffer(size_payload, socket_cliente);
+
+return paquete_a_deserializar;
 }
 
 void terminar_programa(int conexion, t_log *logger, t_config *config)

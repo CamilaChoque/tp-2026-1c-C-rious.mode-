@@ -8,6 +8,7 @@ char* puerto;
 t_config* config;
 t_log* logger;
 t_log_level log_level;
+char* basepath; //este es el directorio
 
 
 int main(int argc, char* argv[]) {
@@ -98,9 +99,9 @@ t_config* obtener_config(){
 
 
     puerto=config_get_string_value(config,"PUERTO_KERNEL_MEMORY");
-    //log_level=log_level_from_string(config,"LOG_LEVEL"); - NO ME FUNCIONA probar luego
     log_level=log_level_from_string(config_get_string_value(config,"LOG_LEVEL")); 
-    
+    basepath=config_get_string_value(config, "SCRIPTS_BASEPATH");
+
     printf("Config cargado correctamente.\n");
 
     return config;
