@@ -1,0 +1,24 @@
+#ifndef CICLO_INSTRUCCION_H_
+#define CICLO_INSTRUCCION_H_
+
+#include <commons/string.h>
+#include "../../utils/include/utils.h"
+#include "../../utils/include/serializacion.h"
+#include "../../utils/include/contexto.h"
+#include "../../utils/include/protocolo.h"
+
+extern t_log *logger;
+extern bool g_interrupciones_pendientes;
+extern int socket_kernel_memory;
+extern t_registros g_registros;
+extern pthread_mutex_t g_mx_interrupciones;
+
+void ejecutar_proceso(void *argumento);
+void desalojar_proceso(void *argumento);
+char *fetch(uint32_t pid, uint32_t pc);
+void decode();
+void execute();
+void chequear_interrupciones();
+t_contexto *obtener_contexto_de_ejecucion(uint32_t pid);
+
+#endif /* CICLO_INSTRUCCION_H_ */
