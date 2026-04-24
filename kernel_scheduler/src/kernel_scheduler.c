@@ -1,5 +1,7 @@
 #include "../include/kernel_scheduler.h"
 
+t_list* cpus_conectadas;
+t_list* ios_conectadas;
 int main(int argc, char *argv[])
 {
 

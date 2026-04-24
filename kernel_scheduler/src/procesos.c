@@ -38,30 +38,3 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     }
 }
 
-void pasar_a_ready(t_pcb* pcb){
-
-    estados_t estado_anterior = pcb->estado;
-
-    if (estado_anterior == NEW){
-        pthread_mutex_lock(&mtx_new);
-        queue_pop(cola_new);
-        pthread_mutex_unlock(&mtx_new);
-    } else if (estado_anterior == BLOCK){
-        pthread_mutex_lock(&mtx_block);
-        queue_pop(cola_block);
-        pthread_mutex_unlock(&mtx_block);
-    }
-
-    pcb->estado = READY;
-
-    pthread_mutex_lock(&mtx_ready);
-    queue_push(cola_ready,pcb);
-    pthread_mutex_unlock(&mtx_ready);
-
-    sem_post(&sem_hay_proceso_ready);
-
-    log_info(logger, "## (%d) Pasa del estado %s al estado READY",
-    pcb->pid, estado_anterior == NEW ? "NEW" : "BLOCK");
-    // Aca el signo de pregunta es un condicional en el log, si el estado anterior era new, entonces imprime NEW, si no BLOCK.
-
-}
