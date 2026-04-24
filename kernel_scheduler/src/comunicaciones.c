@@ -94,6 +94,8 @@ void *atender_cpu(void *arg)
     log_info(logger, "Se conecto cpu al kernel.");
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
     free(arg);
+
+    
     return NULL;
 }
 

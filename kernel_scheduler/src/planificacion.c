@@ -43,13 +43,13 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
     eliminar_paquete(paquete);
 }
 
-t_pcb* ejecutar_algoritmo(){
+/*t_pcb* ejecutar_algoritmo(){ //cuando sea multinivel
     char* algoritmos_string;
     algoritmos_string = config_get_string_value(config, "QUEUES_ALGORITHMS");
     algoritmos = string_get_string_as_array(algoritmos_string);
     //la idea es elegir RR o FIFO
 
-}
+}*/
 
 
 t_pcb* ejecutar_RR(){
@@ -59,6 +59,8 @@ t_pcb* ejecutar_RR(){
     cpu_trabajando.cpu = cpu_elegido;
     cpu_trabajando.proceso_exec = proc_elegido;
     pthread_create(&hilo_quantum,NULL,contador_tiempo,(void*)cpu_trabajando);
+    //creo otro hilo xq al ser un algoritmo que puede o no elegirse entonces no voy a tocar el atender_cpu + esta bueno abstraerse y separar logicas y tareas propia de un algoritmo
+    pthread_create(&rta_cpu)
 
 }
 

@@ -9,6 +9,7 @@ char *ip_kernel_memory;
 char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
+char* algoritmo;
 
 t_config *obtener_config()
 {
@@ -25,7 +26,7 @@ t_config *obtener_config()
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-
+    algoritmo = config_get_string_value(config,"ALGORITHM");
     printf("Config cargado correctamente.\n");
     return config;
 }
