@@ -43,7 +43,7 @@ void pasar_a_ready(t_pcb* pcb){
 }
 
 void pasar_a_exec(t_pcb* proceso){
-    //pcb_t* elegido = queue_pop(q_ready);
+    pcb_t* elegido = queue_pop(q_ready);
     t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
     if(cpu_disponible!=NULL){
         estados_t estado_anterior = proc_elegido->estado;
@@ -78,7 +78,7 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
 
 t_pcb* ejecutar_proceso(){
     //falta semaforo contador
-    
+
     pthread_mutex_lock(&mtx_ready);
     t_pcb* proc_elegido = queue_pop(q_ready);
     pthread_mutex_unlock(&mtx_ready);
