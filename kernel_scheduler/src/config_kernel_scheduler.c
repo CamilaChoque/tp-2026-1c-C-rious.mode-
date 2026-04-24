@@ -1,4 +1,4 @@
-#include <../include/config_kernel_scheduler.h>
+#include "../include/config_kernel_scheduler.h"
 
 t_config *config;
 t_log *logger;
@@ -9,6 +9,7 @@ char *ip_kernel_memory;
 char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
+char* algoritmo;
 
 t_config *obtener_config()
 {
@@ -25,7 +26,7 @@ t_config *obtener_config()
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-
+    algoritmo = config_get_string_value(config,"ALGORITHM");
     printf("Config cargado correctamente.\n");
     return config;
 }
@@ -85,8 +86,20 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     // }
 }
 
-void inicializar()
+void inicializar(char* path_proceso_inicial)
 {
+    cola_new       = queue_create();
+    cola_ready     = queue_create();
+    cola_block     = queue_create();
+    lista_procesos = list_create();
+    proximo_pid    = 0;
+    cpus_conectadas = list_create();
+    pthread_mutex_init(&mtx_ready, NULL);
+    pthread_mutex_init(&mtx_lista_procesos, NULL);
+    pthread_mutex_init(&mtx_cpus, NULL);
+    sem_init(&sem_hay_cpu_libre,      0, 0);
+    sem_init(&sem_hay_proceso_ready,  0, 0);
+
     obtener_config();
     logger = iniciar_logger();
     if (logger == NULL)
@@ -101,4 +114,9 @@ void inicializar()
     }
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
+
+    t_pcb* proceso_inicial = crear_proceso(0, 0);
+    enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+    pasar_a_ready(proceso_inicial);    
+
 }
