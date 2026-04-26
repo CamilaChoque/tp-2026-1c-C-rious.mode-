@@ -63,7 +63,7 @@ void esperar_clientes(int socket_servidor, t_log* logger){
 void* atender_cliente(void* arg){
     int socket_cliente = *(int*)arg;
     free(arg); //xq no lo usaremos mas
-    while(1){ //handshake
+   // while(1){ //handshake
   op_code cod = recibir_operacion(socket_cliente);
 
     switch (cod)

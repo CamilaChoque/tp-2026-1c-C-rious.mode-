@@ -1,7 +1,7 @@
 #include "procesos.h"
 
 //tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
-void atender_recepcion_paquetes(int socket_cliente, char* basepath)
+/*void atender_recepcion_paquetes(int socket_cliente, char* basepath)
 {
  t_paquete *paquete = llenar_paquete_para_deserializar(socket_cliente);
 
@@ -25,7 +25,7 @@ switch (paquete->codigo_operacion) {
     default: 
     break;
 }
-}
+}*/
 
 //fijate que tenga añadido el string.h
 t_list* obtener_instrucciones (char* path_relativo, char* basepath)

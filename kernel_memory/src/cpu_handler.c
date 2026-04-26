@@ -20,6 +20,7 @@ void atender_cpu(int socket_cpu)
         {
             case OBTENER_CONTEXTO:
                 recibir_solicitud_de_contexto();
+                
                 break;
 
             case ACTUALIZAR_CONTEXTO:
@@ -69,12 +70,9 @@ void recibir_solicitud_de_contexto(int socket_cpu)
 void enviar_contexto(int socket_cpu, t_contexto* contexto)
 {
     t_buffer* buffer = serializar_contexto(contexto);
-
-    op_code op = ENVIAR_CONTEXTO;
-    send(socket_cpu, &op, sizeof(op_code), 0);
-
-    send(socket_cpu, &(buffer->size), sizeof(uint32_t), 0);
-    send(socket_cpu, buffer->stream, buffer->size, 0);
-
+    t_paquete* paquete = crear_paquete(ENVIAR_CONTEXTO);
+    agregar_a_paquete(paquete, buffer->stream, buffer->size);
+    enviar_paquete(paquete, socket_cpu);
     liberar_buffer(buffer);
+    eliminar_paquete(paquete);
 }
