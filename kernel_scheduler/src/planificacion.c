@@ -43,15 +43,18 @@ void pasar_a_ready(t_pcb* pcb){
 }
 
 void pasar_a_exec(){
-    pcb_t* elegido = queue_pop(q_ready);
+    pcb_t* proc_elegido = queue_pop(q_ready);
     t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
     if(cpu_disponible!=NULL){
-        estados_t estado_anterior = elegido->estado;
-        elegido->estado=EXECUTE;
+        estados_t estado_anterior = proc_elegido->estado;
+        proc_elegido->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
-        log_info(logger,"##(%d) Pasa del estado %s al estado %s",elegido->pid,estado_anterior,elegido->estado);
+        log_info(logger,"##(%d) Pasa del estado %s al estado %s",proc_elegido->pid,estado_anterior,proc_elegido->estado);
         
         if(strcmp(algoritmo,"RR")==0){
+            t_cpu_aux cpu_trabajando;
+            cpu_trabajando.cpu = cpu_disponible;
+            cpu_trabajando.proceso_exec = proc_elegido;
             pthread_create(&hilo_quantum,NULL,contador_tiempo,(void*)cpu_trabajando);
         }
 
@@ -79,28 +82,11 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
     eliminar_paquete(paquete);
 }
 
-
-t_pcb* ejecutar_proceso(){ //nooo
-    //falta semaforo contador
-
-    pthread_mutex_lock(&mtx_ready);
-    t_pcb* proc_elegido = queue_pop(q_ready);
-    pthread_mutex_unlock(&mtx_ready);
-    pasar_a_exec(elegido);
-    t_cpu_aux cpu_trabajando;
-    cpu_trabajando.cpu = cpu_elegido;
-    cpu_trabajando.proceso_exec = proc_elegido;
-    if(strcmp(algoritmo,"RR")==0){
-        pthread_create(&hilo_quantum,NULL,contador_tiempo,(void*)cpu_trabajando);
-    }
-
-}
-
 void* contador_tiempo(void* arg){ //se creo t_cpu_aux xq el hilo solo puede recibir un parametro
     t_cpu_aux cpu_trabajando = (t_cpu_aux)arg
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
     usleep(tiempo_quantum*1000); //pregunta: microsegundos
-    if(cpu_trabajando.cpu.estado==) //si cpu esta coupado sigue con el proceso sino esta ocupado es xq esta trabajando la IO
+    //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando);
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
