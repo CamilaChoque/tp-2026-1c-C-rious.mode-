@@ -38,9 +38,35 @@ void desalojar_proceso(void *args)
 
 char *fetch(uint32_t pid, uint32_t pc)
 {
-    char *instruccion = string_new();
-    // TODO obtener instrucción de kernel memory
-    return instruccion;
+    // Aramo el buffer con el PID y el PC
+    t_paquete paquete = crear_paquete(PROXIMA_INSTRUCCION);
+    paquete->buffer = crear_buffer(sizeof(utin32_t) * 2);
+    agregar_uint32_a_buffer(paquete->buffer, pid);
+    agregar_uint32_a_buffer(pc);
+    enviar_paquete(paquete, socket_kernel_memory);
+    eliminar_paquete(paquete);
+
+    // Recibo la proxima instrucción
+    op_code operacion = recibir_operacion(socket_kernel_memory);
+    switch (operacion)
+    {
+    case HANDSHAKE_ERROR:
+        log_error(logger, "Error al recibir la proxima instrucción");
+        return NULL;
+    case HANDSHAKE_OK:
+        uint32_t payload_size;
+        recv(socket_kernel_memory, &payload_size, sizeof(uint32_t), MSG_WAITALL);
+        t_buffer buffer_instruccion = crear_buffer(payload_size);
+        recv(socket_kernel_memory, buffer_instruccion->stream, payload_size, MSG_WAITALL);
+
+        ui32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
+        char *instruccion = leer_string_de_buffer(buffer_instruccion, len_instruccion);
+        liberar_buffer(buffer_instruccion);
+        return instruccion;
+    default:
+        log_error(logger, "Mensaje recibi del KM no reconocido");
+        return NULL;
+    }
 }
 
 void decode()
