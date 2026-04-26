@@ -13,7 +13,13 @@ char* algoritmos;
 
 
 
-
+void planificador_corto_plazo(){
+    while(1){
+        pthread_t h_ejecucion;
+        pthread_create(&h_ejecucion,NULL,(void*)pasar_a_exec,NULL);
+        pthread_detach(h_ejecucion);
+    }
+}
 void pasar_a_ready(t_pcb* pcb){
 
     estados_t estado_anterior = pcb->estado;
@@ -43,9 +49,10 @@ void pasar_a_ready(t_pcb* pcb){
 }
 
 void pasar_a_exec(){
-    pcb_t* proc_elegido = queue_pop(q_ready);
+    //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
+    t_pcb* proc_elegido =(t_pcb*)queue_pop(q_ready); //xq el POP devuelve un void*
     t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
-    if(cpu_disponible!=NULL){
+    if(cpu_disponible!=NULL && proc_elegido!=NULL){
         estados_t estado_anterior = proc_elegido->estado;
         proc_elegido->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
@@ -61,7 +68,7 @@ void pasar_a_exec(){
         enviar_pid(cpu_disponible,proceso);
         return cpu_disponible;
     }else{
-        log_info(logger,"no hay cpu's disponibles"); //a evaluacion
+        log_info(logger,"no hay cpu's disponibles ó no hay procesos para ejecutar"); //a evaluacion
         return NULL;
     }
 }

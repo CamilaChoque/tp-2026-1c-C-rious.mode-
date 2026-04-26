@@ -11,6 +11,15 @@ int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
 
+pthread_mutex_t mtx_new;
+pthread_mutex_t mtx_ready;
+pthread_mutex_t mtx_block;
+pthread_mutex_t mtx_exec;
+pthread_mutex_t mtx_lista_procesos;
+pthread_mutex_t mtx_cpus;
+sem_t sem_hay_cpu_libre;
+sem_t sem_hay_proceso_ready;
+
 t_config *obtener_config()
 {
     config = config_create("kernel_scheduler.config");
@@ -94,9 +103,7 @@ void inicializar(char* path_proceso_inicial)
     lista_procesos = list_create();
     proximo_pid    = 0;
     cpus_conectadas = list_create();
-    pthread_mutex_init(&mtx_ready, NULL);
-    pthread_mutex_init(&mtx_lista_procesos, NULL);
-    pthread_mutex_init(&mtx_cpus, NULL);
+    inicializar_mutex();
     sem_init(&sem_hay_cpu_libre,      0, 0);
     sem_init(&sem_hay_proceso_ready,  0, 0);
 
@@ -119,4 +126,13 @@ void inicializar(char* path_proceso_inicial)
     enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
     pasar_a_ready(proceso_inicial);    //porque es el primer proceso entonces importa que al inicializar sea una de las primeras operaciones que se haga antes de que conectar con IO y CPU
 
+}
+
+void inicializar_mutex(){
+    pthread_mutex_init(&mtx_ready, NULL);
+    pthread_mutex_init(&mtx_lista_procesos, NULL);
+    pthread_mutex_init(&mtx_cpus, NULL);
+    pthread_mutex_init(&mtx_block,NULL);
+    pthread_mutex_init(&mtx_exec,NULL);
+    pthread_mutex_init(&mtx_new,NULL);
 }

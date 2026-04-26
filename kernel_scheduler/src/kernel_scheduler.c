@@ -10,9 +10,14 @@ int main(int argc, char *argv[])
     log_info(logger, "Servidor listo para recibir cliente");
 
     //creamo un hilo que mande a ejeucta el primer proceso creado y despues si llegan mas proceso en ready tambien los ejecute
-    pthread_t h_planificador;
-    pthread_create(&h_planificador,NULL,(void*)pasar_a_exec,NULL);
-    pthread_detach(h_planificador);
+    pthread_t h_planificador_corto_plazo;
+    pthread_create(&h_planificador_corto_plazo,NULL,(void*)planificador_corto_plazo,NULL);
+    pthread_detach(h_planificador_corto_plazo);
+    //creado asi xq si ponho un while(1) nunca ira al next while(1)
+
+    /*pthread_t h_planificador_largo_plazo;
+    pthread_create(&h_planificador_largo_plazo,NULL,(void*)planificador_corto_plazo,NULL);
+    pthread_detach(h_planificador_largo_plazo);*/
 
     while (1)
     {

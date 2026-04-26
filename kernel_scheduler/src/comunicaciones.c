@@ -104,16 +104,16 @@ void *atender_cpu(void *arg)
         switch(cod_op)
         {
             case SYSCALL_IO_SLEEP: 
-                t_pcb proceso = recibir_paquete(socket,SYSCALL_IO_SLEEP);
-                pasar_a_block(proceso);
+                int pid_proceso = recibir_pid(socket);
+                pasar_a_block(pid_proceso);
                 enviar_IO(IO_SLEEP, proceso);break;
             case SYSCALL_IO_STDIN:
-                t_pcb proceso = recibir_paquete(socket,SYSCALL_IO_SLEEP);
-                pasar_a_block(proceso);
+                int pid_proceso = recibir_pid(socket);
+                pasar_a_block(pid_proceso);
                 enviar_IO(IO_STDIN, proceso);break;
             case SYSCALL_IO_STDOUT:
-                t_pcb proceso = recibir_paquete(socket,SYSCALL_IO_SLEEP);
-                pasar_a_block(proceso);
+                int pid_proceso = recibir_pid(socket);
+                pasar_a_block(pid_proceso);
                 enviar_IO(IO_STDOUT, proceso);break;
             case SYSCALL_INIT_PROC: 
                 t_pcb proceso_nuevo = recibir_paquete(socket,NUEVO_PROCESO);
@@ -131,7 +131,7 @@ void *atender_cpu(void *arg)
             }
         }
         cod_op = recibir_operacion(socket);
-        
+
     }
     log_info(logger,"CPU desconectada, socket %d", socket);
     close(socket);
@@ -181,19 +181,15 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
-void* recibir_paquete(int socket_cliente,op_code operacion){
-    int size;
-	int desplazamiento = 0;
-	void * buffer;
-	t_list* valores = list_create(); //crea una lista para sacarlo de a uno
-	int tamanio;
-
-	buffer = recibir_buffer(&size, socket_cliente);
-    switch (operacion){
-    case NUEVO_PROCESO: 
-        break;
+int recibir_pid(int socket_cliente){
     
-    default:
-        break;
-    }
+    uint32_t size;
+    t_buffer buffer;
+    int pid_recv;
+    recv(socket_cliente,size,sizeof(int),MSG_WAITALL);
+    buffer = recibir_buffer(size);
+    recv(socket_cliente,buffer,*size,MSG_WAITALL);
+    pid_recv = leer_buffer(buffer,pid_recv,size);
+    liberar_buffer(buffer);
+    return pid_recv;
 }

@@ -34,7 +34,8 @@ extern t_list* cpus_conectadas;
 extern pthread_mutex_t mtx_new;
 extern pthread_mutex_t mtx_ready;
 extern pthread_mutex_t mtx_block;
-extern pthread_mutex_t mtx_lista_procesos;
+extern pthread_mutex_t mtx_exec;
+extern pthread_mutex_t mtx_lista_procesos; //pregunta:que hace?
 extern pthread_mutex_t mtx_cpus;
 extern sem_t sem_hay_cpu_libre;
 extern sem_t sem_hay_proceso_ready;
