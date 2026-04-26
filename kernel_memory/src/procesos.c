@@ -1,7 +1,8 @@
 #include "procesos.h"
+#include "globales_kernel_memory.h"
 
 //tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
-void atender_recepcion_paquetes(int socket_cliente, char* basepath)
+void atender_recepcion_paquetes(int socket_cliente)
 {
  t_paquete *paquete = llenar_paquete_para_deserializar(socket_cliente);
 
@@ -12,12 +13,11 @@ switch (paquete->codigo_operacion) {
         eliminar_paquete(paquete);
     break;    
     }
-
     case OBTENER_CONTEXTO: {
-
+        obtener_contexto_handler(paquete->buffer);
+        eliminar_paquete(paquete);
     break;
     }
-
     case HANDSHAKE_ERROR: {
     
     break;    
@@ -125,6 +125,18 @@ void obtener_path_handler (t_buffer *buffer, char* basepath){
     uint32_t len_path;
     char* path = leer_string_de_buffer(buffer, &len_path);
     uint32_t pid = leer_uint32_de_buffer(buffer);
-    t_list* lista_instrucciones = obtener_instrucciones(path, basepath); 
+// t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath);//deberia hacer este log “## PID: <PID> - Proceso Creado”
+    //agregar_proceso a lista de procesos
+//   enviar_proceso_listo (pid); //esta funcion tiene problemas, hace el eliminar paquete cuando no deberia
+    //tambien usa un op_code que no existe
+    free(path);
+}
+
+void obtener_contexto_handler (t_buffer *buffer){
+/*deserializa el buffer que tiene un pid 
+busca en la lista de contextos un t_pcb_memory que tenga igual pcb
+serializar ese pcb (CON LA QUE ESTA EN CONTEXTO)
+enviar a la cpu
+*/
 
 }

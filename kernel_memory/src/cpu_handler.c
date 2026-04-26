@@ -1,5 +1,4 @@
-#include "../include/kernel_memory.h"
-
+#include "../include/handlers.h"
 
 
 void recibir_solicitud_de_contexto(int socket_cpu)

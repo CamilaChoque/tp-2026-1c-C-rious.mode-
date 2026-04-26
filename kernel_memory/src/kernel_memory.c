@@ -8,7 +8,7 @@ char* puerto;
 t_config* config;
 t_log* logger;
 t_log_level log_level;
-char* basepath; //este es el directorio
+char* basepath = NULL; //este es el directorio
 
 
 int main(int argc, char* argv[]) {
