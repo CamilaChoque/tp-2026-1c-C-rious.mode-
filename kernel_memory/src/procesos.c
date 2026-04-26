@@ -1,7 +1,7 @@
 #include "../include/procesos.h"
 
 //tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
-void atender_recepcion_paquetes(int socket_cliente)
+/*void atender_recepcion_paquetes(int socket_cliente)
 {
  t_paquete *paquete = llenar_paquete_para_deserializar(socket_cliente);
 
@@ -13,7 +13,7 @@ switch (paquete->codigo_operacion) {
     break;    
     }
     case OBTENER_CONTEXTO: {
-        obtener_contexto_handler(paquete->buffer);
+        obtener_contexto_handler(socket_cliente, paquete->buffer, lista_procesos);
         eliminar_paquete(paquete);
     break;
     }
@@ -24,7 +24,7 @@ switch (paquete->codigo_operacion) {
     default: 
     break;
 }
-}
+}*/
 
 //fijate que tenga añadido el string.h
 t_list* obtener_instrucciones (char* path_relativo, char* basepath)
@@ -134,11 +134,13 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
     free(path);
 }
 
-void obtener_contexto_handler (t_buffer *buffer){
-/*deserializa el buffer que tiene un pid 
-busca en la lista de contextos un t_pcb_memory que tenga igual pcb
-serializar ese pcb (CON LA QUE ESTA EN CONTEXTO)
-enviar a la cpu
-*/
-
+void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos){
+    uint32_t pid = leer_uint32_de_buffer(buffer); 
+    //duda, en esta busqueda creo que deberia ser algo -> pid no se bien que
+    t_pcb_memoria* auxiliar = malloc(sizeof(t_pcb_memoria)); 
+    auxiliar = list_get (lista_de_procesos, pid);
+    t_contexto* contexto = armar_contexto_con_pcb(auxiliar);
+    enviar_contexto(socket_cliente, contexto);
+    free(contexto);
+    free(auxiliar);
 }

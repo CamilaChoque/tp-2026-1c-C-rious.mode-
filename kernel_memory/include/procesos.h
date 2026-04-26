@@ -10,6 +10,7 @@
 
 
 void obtener_path_handler(int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_de_procesos, t_log* logger);
+void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos);
 t_list* obtener_instrucciones(char* path_relativo, char* basepath);
 FILE* validar_y_abrir_archivo(char *path_completo);
 char* concatenar_paths(char* path_relativo, char* basepath);
