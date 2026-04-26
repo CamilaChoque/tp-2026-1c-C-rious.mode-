@@ -20,7 +20,8 @@ bool esta_disponible_cpu(void* arg);
 bool esta_disponible_io(void* arg);
 
 void pasar_a_exit(t_pcb* proceso);
-void pasar_a_block(op_code cod,t_pcb* proceso);
+void pasar_a_block(t_pcb* proceso);
+bool son_iguales(t_pcb proceso_aux , t_pcb proceso_original);
 //t_pcb* ejecutar_algoritmo();
 //t_pcb* ejecutar_RR();
 void* contador_tiempo(void* arg);

@@ -99,6 +99,25 @@ void *atender_cpu(void *arg)
     {
         switch(cod_op)
         {
+            case SYSCALL_IO_SLEEP: 
+                t_pcb proceso = recibir_paquete(socket,SYSCALL_IO_SLEEP);
+                pasar_a_block(proceso);
+                enviar_IO(IO_SLEEP, proceso);break;
+            case SYSCALL_IO_STDIN:
+                t_pcb proceso = recibir_paquete(socket,SYSCALL_IO_SLEEP);
+                pasar_a_block(proceso);
+                enviar_IO(IO_STDIN, proceso);break;
+            case SYSCALL_IO_STDOUT:
+                t_pcb proceso = recibir_paquete(socket,SYSCALL_IO_SLEEP);
+                pasar_a_block(proceso);
+                enviar_IO(IO_STDOUT, proceso);break;
+            case SYSCALL_INIT_PROC: 
+                t_pcb proceso_nuevo = recibir_paquete(socket,NUEVO_PROCESO);
+                pasar_a_ready(proceso_nuevo);break;
+            case SYSCALL_EXIT: 
+                t_pcb proceso_terminado = recibir_paquete(socket,SYSCALL_EXIT);
+                pasar_a_exit(proceso_terminado);break;
+            
             default:
             {
                 log_error(logger,"Operacion desconocida desde CPU socket %d", socket);
@@ -152,5 +171,22 @@ void aceptar_conexion(int socket_cliente)
         perror("Error creando hilo");
         close(socket_cliente);
         free(socket_cliente_hilo);
+    }
+}
+
+void* recibir_paquete(int socket_cliente,op_code operacion){
+    int size;
+	int desplazamiento = 0;
+	void * buffer;
+	t_list* valores = list_create(); //crea una lista para sacarlo de a uno
+	int tamanio;
+
+	buffer = recibir_buffer(&size, socket_cliente);
+    switch (operacion){
+    case NUEVO_PROCESO: 
+        break;
+    
+    default:
+        break;
     }
 }

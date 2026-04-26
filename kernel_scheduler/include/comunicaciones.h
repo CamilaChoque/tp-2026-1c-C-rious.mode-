@@ -30,6 +30,6 @@ void* atender_cliente(void* arg);
 void* atender_cpu(void* arg);
 void* atender_io(void* arg);
 void aceptar_conexion(int socket_cliente);
-
+void* recibir_paquete(int socket_cliente);
 
 #endif

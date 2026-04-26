@@ -108,25 +108,26 @@ void enviar_interrupcion(t_cpu_aux cpu_trabajando){
     eliminar_paquete(paquete);
 }
 
-void pasar_a_block(op_code operacion){
+void pasar_a_block(t_pcb* proceso){
     pthread_mutex_lock(&mtx_block);
-    t_pcb* proc_elegido=queue_pop(q_execute);
+    t_pcb* proc_sacado=queue_pop(q_execute);
     pthread_mutex_unlock(&mtx_block);
+    estados_t estado_anterior = proceso->estado;
+    if(proc_sacado!=NULL && son_iguales(proc_sacado,proceso)){ //deberian coincidir pero se hace una evaluacion para contemplar el caso que NO
+        proceso->estado=BLOCK;
+        
+        pthread_mutex_lock(&mtx_block);
+        queue_push(q_block,proceso);
+        pthread_mutex_unlock(&mtx_block);
 
-    estados_t estado_anterior = proc_elegido->estado;
-    proc_elegido->estado=BLOCK;
-    
-    pthread_mutex_lock(&mtx_block);
-    queue_push(q_block,proc_elegido);
-    pthread_mutex_lock(&mtx_block);
-
-    log_info(logger,"##(%d) Pasa del estado %s al estado %s",proc_elegido->pid,estado_anterior,proc_elegido->estado);
-    switch (operacion){
-        case SYSCALL_IO_SLEEP: enviar_IO(IO_SLEEP,proc_elegido); break;
-        case SYSCALL_IO_STDIN: enviar_IO(IO_STDIN,proc_elegido); break;
-        case SYSCALL_IO_STDOUT: enviar_IO(IO_STDOUT,proc_elegido); break;
-    default: log_error(logger,"Error de operacion para bloquear proceso") break;
+        log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
+    }else{
+        log_info(logger,"%s->BLOCK : No hay coincidencia entre procesos",estado_anterior);
     }
+}
+
+bool son_iguales(t_pcb proceso_aux , t_pcb proceso_original){
+    return proceso_aux.pid==proceso_original.pid;
 }
 
 enviar_IO(op_code operacion, t_pcb proceso){
