@@ -11,22 +11,50 @@ t_queue* q_exit;
 char* algoritmos;
 
 
+void planificador_largo_plazo(){ //saca un elemento de la cola de nuevos
+    t_pcb* pcb;
+    while(1){
+        sem_wait(&sem_hay_proceso_new);
+        pthread_mutex_lock(&mtx_new);
+        pcb=(t_pcb*)queue_pop(cola_new);
+        pthread_mutex_unlock(&mtx_new);
+        pasar_a_ready(pcb);
+    }
+}
 
+
+void planificador_corto_plazo()
+{
+    t_pcb* pcb;
+    while(1) {
+        sem_wait(&sem_hay_proceso_ready);
+        pthread_mutex_lock(&mtx_ready);
+        pcb = (t_pcb*)queue_pop(cola_ready);
+        pthread_mutex_unlock(&mtx_ready);
+
+        char* algoritmo = config_get_string_value(config, "ALGORITHM");
+        if (strcmp(algoritmo, "FIFO") == 0)
+            ejecutar_FIFO(pcb);
+        else if (strcmp(algoritmo, "RR") == 0)
+            ejecutar_RR(pcb);
+    }
+}
+
+void planificador_corto_plazo(){
+    
+    while(1){
+        sem_wait(&sem_hay_proceso_ready);
+        pthread_mutex_lock(&mtx_exec);
+        pcb=(t_pcb*)queue_pop(cola_ready);
+        pthread_mutex_unlock(&mtx_exec);
+        pasar_a_exec(pcb);//xq el POP devuelve un void*
+    }
+}
 
 
 void pasar_a_ready(t_pcb* pcb){
-
+    char* nombres_estados[] = {"NEW","READY","EXEC","BLOCK","EXIT"};
     estados_t estado_anterior = pcb->estado;
-
-    if (estado_anterior == NEW){
-        pthread_mutex_lock(&mtx_new);
-        queue_pop(cola_new);
-        pthread_mutex_unlock(&mtx_new);
-    } else if (estado_anterior == BLOCK){
-        pthread_mutex_lock(&mtx_block);
-        queue_pop(cola_block);
-        pthread_mutex_unlock(&mtx_block);
-    }
 
     pcb->estado = READY;
 
@@ -37,27 +65,25 @@ void pasar_a_ready(t_pcb* pcb){
     sem_post(&sem_hay_proceso_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY",
-    pcb->pid, estado_anterior == NEW ? "NEW" : "BLOCK");
+    pcb->pid, nombres_estados[estado_anterior]);
     // Aca el signo de pregunta es un condicional en el log, si el estado anterior era new, entonces imprime NEW, si no BLOCK.
 
 }
 
-void pasar_a_exec(t_pcb* proceso){
-    pcb_t* elegido = queue_pop(q_ready);
-    t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
-    if(cpu_disponible!=NULL){
-        estados_t estado_anterior = proc_elegido->estado;
+
+
+void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
+
+        estados_t estado_anterior = proceso->estado;
+
         proceso->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
-        log_info(logger,"##(%d) Pasa del estado %s al estado %s",proc_elegido->pid,estado_anterior,proc_elegido->estado);
-        
+        log_info(logger,"##(%d) Pasa del estado %s al estado EXECUTE",proceso->pid,estado_anterior);
+
         enviar_pid(cpu_disponible,proceso);
-        return cpu_disponible;
-    }else{
-        log_info(logger,"no hay cpu's disponibles"); //a evaluacion
-        return NULL;
-    }
 }
+
+
 
 bool esta_disponible_cpu(void* arg){
     t_cpu* cpu = (t_cpu*)arg;
@@ -142,3 +168,43 @@ enviar_IO(op_code operacion, t_pcb proceso){
         return NULL;
     }
 }
+
+
+
+// Falta ejecutar_FIFO
+// Probar con este
+
+// ejecutar_FIFO: solo busca CPU y ejecuta
+void ejecutar_FIFO(t_pcb* pcb)
+{
+    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
+    if (cpu == NULL) {
+        log_info(logger, "No hay CPUs disponibles");
+        queue_push(cola_ready, pcb);
+        return;
+    }
+    pasar_a_exec(pcb, cpu);
+    // sin timer
+}
+
+//Probar este RR
+
+// ejecutar_RR: busca CPU, ejecuta, Y arranca el timer
+// void ejecutar_RR(t_pcb* pcb)
+// {
+//     t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
+//     if (cpu == NULL) {
+//         log_info(logger, "No hay CPUs disponibles");
+//         queue_push(cola_ready, pcb);
+//         return;
+//     }
+//     pasar_a_exec(pcb, cpu);
+
+//     // timer solo acá, nunca toca FIFO
+//     t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
+//     cpu_trabajando->cpu = cpu;
+//     cpu_trabajando->pcb_exec = pcb;
+//     pthread_t h_quantum;
+//     pthread_create(&h_quantum, NULL, contador_tiempo, (void*)cpu_trabajando);
+//     pthread_detach(h_quantum);
+// }
