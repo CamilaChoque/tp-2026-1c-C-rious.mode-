@@ -108,7 +108,7 @@ void *atender_cpu(void *arg)
                 pasar_a_block(pid_proceso);
                 enviar_IO(IO_SLEEP, proceso);break;
             case SYSCALL_IO_STDIN:
-                int pid_proceso = recibir_pid(socket);
+                int pid_proceso = recibir_pid(socket); //la cola de bloque es confiable? asi se saca de la cola_block y no recibimos el PID y llamamdamo a bloquear pasandole el PCB a la IO , sabemos siempre que viene de EXEC
                 pasar_a_block(pid_proceso);
                 enviar_IO(IO_STDIN, proceso);break;
             case SYSCALL_IO_STDOUT:

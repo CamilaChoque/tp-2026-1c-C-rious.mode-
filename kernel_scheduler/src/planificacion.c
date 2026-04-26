@@ -13,56 +13,58 @@ char* algoritmos;
 
 
 
-void planificador_corto_plazo(){
+void planificador_largo_plazo(){ //saca un elemento de la cola de nuevos
+    t_pcb* pcb;
     while(1){
-        pthread_t h_ejecucion;
-        pthread_create(&h_ejecucion,NULL,(void*)pasar_a_exec,NULL);
-        pthread_detach(h_ejecucion);
+        sem_wait(&sem_hay_proceso_new);
+        pthread_mutex_lock(&mtx_new);
+        pcb=(t_pcb*)queue_pop(cola_new);
+        pthread_mutex_unlock(&mtx_new);
+        pasar_a_ready(pcb);
+    }
+}
+void planificador_corto_plazo(){
+    
+    while(1){
+        sem_wait(&sem_hay_proceso_ready);
+        pthread_mutex_lock(&mtx_exec);
+        pcb=(t_pcb*)queue_pop(cola_ready);
+        pthread_mutex_unlock(&mtx_exec);
+        pasar_a_exec(pcb);//xq el POP devuelve un void*
     }
 }
 void pasar_a_ready(t_pcb* pcb){
-
     estados_t estado_anterior = pcb->estado;
-
-    if (estado_anterior == NEW){
-        pthread_mutex_lock(&mtx_new);
-        queue_pop(cola_new);
-        pthread_mutex_unlock(&mtx_new);
-    } else if (estado_anterior == BLOCK){
-        pthread_mutex_lock(&mtx_block);
-        queue_pop(cola_block);
-        pthread_mutex_unlock(&mtx_block);
-    }
-
     pcb->estado = READY;
 
-    pthread_mutex_lock(&mtx_ready);
-    queue_push(cola_ready,pcb);
-    pthread_mutex_unlock(&mtx_ready);
+        pthread_mutex_lock(&mtx_ready);
+        queue_push(cola_ready,pcb);
+        pthread_mutex_unlock(&mtx_ready);
 
-    sem_post(&sem_hay_proceso_ready);
+        sem_post(&sem_hay_proceso_ready);
 
-    log_info(logger, "## (%d) Pasa del estado %s al estado READY",
-    pcb->pid, estado_anterior == NEW ? "NEW" : "BLOCK");
-    // Aca el signo de pregunta es un condicional en el log, si el estado anterior era new, entonces imprime NEW, si no BLOCK.
-
+        log_info(logger, "## (%d) Pasa del estado %s al estado READY",
+        pcb->pid, estado_anterior);
+    
 }
 
-void pasar_a_exec(){
+void pasar_a_exec(t_pcb* pcb){
+    pthread_t h_quantum;
     //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
-    t_pcb* proc_elegido =(t_pcb*)queue_pop(q_ready); //xq el POP devuelve un void*
+    //sem_wait(&sem_hay_cpu_libre); -> ponerlo pero pensar en donde se incrementara. AL inciializa el semaforo ponerle un valor de LISTAS DE CPU que estan disponible y aca solo lo usaria pero si luego busco al primer disponible o solo tomo una lista de cpu_disponibles
     t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
-    if(cpu_disponible!=NULL && proc_elegido!=NULL){
-        estados_t estado_anterior = proc_elegido->estado;
-        proc_elegido->estado=EXECUTE;
+    if(cpu_disponible!=NULL){ //no hace falta evaluar si pcb es NULL x los semaforos de ready
+        estados_t estado_anterior = pcb->estado;
+        pcb->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
-        log_info(logger,"##(%d) Pasa del estado %s al estado %s",proc_elegido->pid,estado_anterior,proc_elegido->estado);
+        log_info(logger,"##(%d) Pasa del estado %s al estado %s",pcb->pid,estado_anterior,pcb->estado);
         
         if(strcmp(algoritmo,"RR")==0){
             t_cpu_aux cpu_trabajando;
             cpu_trabajando.cpu = cpu_disponible;
-            cpu_trabajando.proceso_exec = proc_elegido;
-            pthread_create(&hilo_quantum,NULL,contador_tiempo,(void*)cpu_trabajando);
+            cpu_trabajando.pcb_exec = pcb;
+            pthread_create(&h_quantum,NULL,contador_tiempo,(void*)cpu_trabajando);
+            pthread_detach(h_quantum);
         }
 
         enviar_pid(cpu_disponible,proceso);

@@ -12,6 +12,7 @@ typedef struct{
 
 
 
+void planificador_largo_plazo();
 void planificador_corto_plazo();
 void pasar_a_ready(t_pcb* pcb);
 
