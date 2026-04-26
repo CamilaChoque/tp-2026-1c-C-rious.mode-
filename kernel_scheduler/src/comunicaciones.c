@@ -16,6 +16,7 @@ void *atender_cliente(void *arg)
 
     op_code cod_op = recibir_operacion(socket_cliente);
 
+
     while (cod_op != HANDSHAKE_ERROR)
     {
         
@@ -28,7 +29,8 @@ void *atender_cliente(void *arg)
 
             recv(socket_cliente,&id_cpu,sizeof(int), MSG_WAITALL);
 
-            t_cpu_info* cpu = malloc(sizeof(t_cpu_info));
+            t_cpu_info* cpu = malloc(sizeof(t_cpu_info)); //pregunta: ¿t_cpu_info necesario si ya existe t_cpu?
+            
             cpu->socket = socket_cliente;
             cpu->id = id_cpu;
             cpu->proceso_actual = NULL;
@@ -41,6 +43,7 @@ void *atender_cliente(void *arg)
 
             sem_post(&sem_hay_cpu_libre);
 
+            //ponerlo en una funcion para que sea mas claro: linea 46 al 48
             t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
             enviar_paquete(respuesta, socket_cliente);
             eliminar_paquete(respuesta);
@@ -87,6 +90,7 @@ void *atender_cliente(void *arg)
     // Revisar como atender todas los mensajes de los modulos, no sirve en las syscall, porque no llevan el cod_op.
 }
 
+//añadir aca ejeuctar_proceso
 void *atender_cpu(void *arg)
 {   
     int socket = *(int *)arg;
@@ -117,7 +121,9 @@ void *atender_cpu(void *arg)
             case SYSCALL_EXIT: 
                 t_pcb proceso_terminado = recibir_paquete(socket,SYSCALL_EXIT);
                 pasar_a_exit(proceso_terminado);break;
-            
+            case FIN_IO:
+                t_pcb proceso = recibir_paquete(socket,SYSCALL_IO_SLEEP);
+                pasar_a_ready(proceso);break;
             default:
             {
                 log_error(logger,"Operacion desconocida desde CPU socket %d", socket);

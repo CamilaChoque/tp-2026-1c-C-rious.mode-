@@ -117,6 +117,6 @@ void inicializar(char* path_proceso_inicial)
 
     t_pcb* proceso_inicial = crear_proceso(0, 0);
     enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
-    pasar_a_ready(proceso_inicial);    
+    pasar_a_ready(proceso_inicial);    //porque es el primer proceso entonces importa que al inicializar sea una de las primeras operaciones que se haga antes de que conectar con IO y CPU
 
 }

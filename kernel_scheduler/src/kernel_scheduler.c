@@ -6,13 +6,13 @@ int main(int argc, char *argv[])
 {
 
     saludar("kernel_scheduler");
-    inicializar(argv[2]);
+    inicializar(argv[2]); //arma las conexiones, inicializa loggers, config y empieza el 1er proceso
     log_info(logger, "Servidor listo para recibir cliente");
 
     //
-    pthread_t h_planificador;
-    pthread_create(&h_planificador,NULL,(void*)ejecutar_proceso,NULL);
-    pthread_detach(h_planificador);
+    //pthread_t h_planificador;
+    //pthread_create(&h_planificador,NULL,(void*)ejecutar_proceso,NULL);
+    //pthread_detach(h_planificador);
 
     while (1)
     {

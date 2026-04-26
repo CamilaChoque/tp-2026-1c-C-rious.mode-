@@ -11,9 +11,9 @@ typedef enum{
     OCUPADO
 }disponibilidad;
 typedef struct{
-    int cpu_id;
+    int id; //cpu_id
     disponibilidad estado;
-    int socket_fd;
+    int socket;  //socket_fd
 } t_cpu;
 
 typedef struct{
