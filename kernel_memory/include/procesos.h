@@ -9,7 +9,7 @@
 #include <sys/stat.h> //deberia estar en utils
 
 
-void obtener_path_handler(t_buffer *buffer, char* basepath);
+void obtener_path_handler(int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_de_procesos, t_log* logger);
 t_list* obtener_instrucciones(char* path_relativo, char* basepath);
 FILE* validar_y_abrir_archivo(char *path_completo);
 char* concatenar_paths(char* path_relativo, char* basepath);

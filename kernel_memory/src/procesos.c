@@ -1,5 +1,4 @@
-#include "procesos.h"
-#include "globales_kernel_memory.h"
+#include "../include/procesos.h"
 
 //tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
 void atender_recepcion_paquetes(int socket_cliente)
@@ -9,7 +8,7 @@ void atender_recepcion_paquetes(int socket_cliente)
 switch (paquete->codigo_operacion) {
 
     case OBTENER_PATH: {
-        obtener_path_handler(paquete->buffer, basepath);
+        obtener_path_handler(socket_cliente, paquete->buffer, basepath, lista_procesos, logger);
         eliminar_paquete(paquete);
     break;    
     }
@@ -80,7 +79,7 @@ FILE* validar_y_abrir_archivo(char *path_completo) {
  */
 char* concatenar_paths(char* path_relativo, char* basepath){
     size_t size_path_completo = strlen(basepath) + strlen(path_relativo) + 2;
-
+//seria util hacer un chequeo si alguno de los dos es NULL
     char *path_completo = malloc(size_path_completo);
     if (path_completo == NULL) {
         perror("Error de memoria al crear la ruta");
@@ -116,19 +115,22 @@ t_list* agregar_a_lista_con_archivo (FILE *archivo){
 }
 
 /**
- * @brief responde a la instruccion del opcode con ese nombre
+ * @brief hace el trabajo relacionado al op_code del nombre
  * 
- * @param buffer del paquete, debe estar completo
- * @param basepath para concatenarlo y acceder
+ * @param socket_cliente con quien se comunica
+ * @param buffer del paquete a deserializar
+ * @param basepath variable global
+ * @param lista_de_procesos variable global
+ * @param logger variable global
  */
-void obtener_path_handler (t_buffer *buffer, char* basepath){
+void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_de_procesos, t_log* logger){
     uint32_t len_path;
     char* path = leer_string_de_buffer(buffer, &len_path);
     uint32_t pid = leer_uint32_de_buffer(buffer);
-// t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath);//deberia hacer este log “## PID: <PID> - Proceso Creado”
-    //agregar_proceso a lista de procesos
-//   enviar_proceso_listo (pid); //esta funcion tiene problemas, hace el eliminar paquete cuando no deberia
-    //tambien usa un op_code que no existe
+    t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath, logger);
+    list_add (lista_de_procesos, procesoNuevo);
+    //estaria bueno hacer un chequeo de las cosas
+    enviar_op_code(socket_cliente, HANDSHAKE_OK);
     free(path);
 }
 

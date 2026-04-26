@@ -1,5 +1,5 @@
-#ifndef KERNEL_H
-#define KERNEL_H
+#ifndef KERNEL_MEMORY_H
+#define KERNEL_MEMORY_H
 
 #include "../../utils/include/utils.h"
 #include "procesos.h"

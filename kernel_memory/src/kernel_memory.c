@@ -1,4 +1,5 @@
 #include "../include/kernel_memory.h"
+
 int socket_servidor;
 int socket_cpu;
 int socket_memory_stick;
@@ -13,8 +14,6 @@ char* basepath = NULL; //este es el directorio
 
 int main(int argc, char* argv[]) {
     /*declaraciones*/
-    
-    
 
     obtener_config();
     /*archivos de configuracion*/
@@ -23,9 +22,7 @@ int main(int argc, char* argv[]) {
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
-
-    
-
+    t_list* lista_procesos = list_create();
     
     socket_servidor=iniciar_servidor(puerto);
     log_info(logger,"Servidor listo para recibir cliente");
