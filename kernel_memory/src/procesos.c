@@ -27,13 +27,14 @@ switch (paquete->codigo_operacion) {
 }*/
 
 //fijate que tenga añadido el string.h
-t_list* obtener_instrucciones (char* path_relativo, char* basepath)
+t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
 {
     char* path_completo = (path_relativo, basepath);
     FILE* archivo = validar_y_abrir_archivo(path_completo);
     if (archivo != NULL){
     t_list* lista_instrucciones = agregar_a_lista_con_archivo (archivo);
     free(path_completo);
+    return lista_instrucciones;
     }
     else{
     free(path_completo);
