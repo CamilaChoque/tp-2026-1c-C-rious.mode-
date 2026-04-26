@@ -40,28 +40,20 @@ void atender_cpu(int socket_cpu)
     }
 }
 
-void recibir_solicitud_de_contexto(int socket_cpu)
+void recibir_solicitud_de_contexto(int socket_cpu, t_buffer* buffer)
 {
-    int size;
-    void* datos = recibir_buffer(&size, socket_cpu);
-    t_buffer buffer;
-    buffer.size = size;
-    buffer.offset = 0;
-    buffer.stream = datos;
-    uint32_t pid = leer_uint32_de_buffer(&buffer);
+    uint32_t pid = leer_uint32_de_buffer(buffer);
     log_info(logger, "CPU pidió contexto");
     t_pcb_memoria* proceso = buscar_proceso(pid);
     if (proceso == NULL)
     {
         log_error(logger, "PID no encontrado");
-        free(datos);
         return;
     }
     t_contexto contexto;
     contexto.pid = proceso->pid;
     contexto.registros = &(proceso->registros);
     enviar_contexto(socket_cpu, &contexto);
-        free(datos);
 }
 
 
