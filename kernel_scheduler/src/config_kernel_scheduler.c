@@ -17,9 +17,11 @@ pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_lista_procesos;
 pthread_mutex_t mtx_cpus;
+pthread_mutex_t mtx_interrupcion;
 sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
-sem_t sem_hay_proceso_new
+sem_t sem_hay_proceso_new;
+sem_t sem_hay_proceso_block;
 
 t_config *obtener_config()
 {
@@ -106,9 +108,9 @@ void inicializar(char* path_proceso_inicial)
     cpus_conectadas = list_create();
     inicializar_mutex();
     sem_init(&sem_hay_cpu_libre,      0, 0);
-    sem_init(&sem_hay_proceso_ready,      0, 0);
-    sem_init(&sem_hay_proceso_new,      0, );
-    
+    sem_init(&sem_hay_proceso_ready,  0, 0);
+    sem_init(&sem_hay_proceso_new,    0, 0);
+    sem_init(&sem_hay_proceso_block,  0, 0);
 
     obtener_config();
     logger = iniciar_logger();
@@ -142,4 +144,5 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_block,NULL);
     pthread_mutex_init(&mtx_exec,NULL);
     pthread_mutex_init(&mtx_new,NULL);
+    pthread_mutex_init(&mtx_interrupcion,NULL);
 }

@@ -5,6 +5,13 @@
 #include <../include/config_kernel_scheduler.h> //a evaluacion
 #include "comunicaciones.h" //en revision, desconozoc si causa recursividad infinita
 
+extern t_queue* q_new; //implementarlo en una funcion con queue_create();
+extern t_queue* q_ready;
+extern t_queue* q_execute;
+extern t_queue* q_block;
+extern t_queue* q_susp_block;
+extern t_queue* q_ready;
+extern t_queue* q_exit;
 typedef struct{
     t_cpu cpu;
     t_pcb proceso_exec;
@@ -12,10 +19,11 @@ typedef struct{
 
 
 
+void resolver_bloqueo();
 void planificador_largo_plazo();
 void planificador_corto_plazo();
-void pasar_a_ready(t_pcb* pcb);
 
+void pasar_a_ready(t_pcb* pcb);
 void pasar_a_exec();
 bool esta_disponible_cpu(void* arg);
 bool esta_disponible_io(void* arg);

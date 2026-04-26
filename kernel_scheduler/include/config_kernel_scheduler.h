@@ -37,9 +37,11 @@ extern pthread_mutex_t mtx_block;
 extern pthread_mutex_t mtx_exec;
 extern pthread_mutex_t mtx_lista_procesos; //pregunta:que hace?
 extern pthread_mutex_t mtx_cpus;
+extern pthread_mutex_t mtx_interrupcion;
 extern sem_t sem_hay_cpu_libre;
 extern sem_t sem_hay_proceso_ready;
-extern sem_t sem_t sem_hay_proceso_new;
+extern sem_t sem_hay_proceso_new;
+extern sem_t sem_hay_proceso_block;
 
 
 t_config* obtener_config();

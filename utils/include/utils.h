@@ -36,6 +36,7 @@ typedef struct
 typedef struct{
 	int pid;
 	estados_t estado;
+	op_code trabajo_externo;
 	int prioridad;
 
 }t_pcb;

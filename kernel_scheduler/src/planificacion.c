@@ -10,9 +10,18 @@ t_queue* q_ready;
 t_queue* q_exit;
 char* algoritmos;
 
-
-
-
+void resolver_bloqueo(){
+    t_pcb* pcb;
+    op_code operacion;
+    while(1){
+        sem_wait(&sem_hay_proceso_block); //si es mayor a cero funciona
+        pthread_mutex_lock(&mtx_block);
+        pcb=(t_pcb*)queue_pop(cola_block);
+        pthread_mutex_unlock(&mtx_block);
+        operacion=pcb->trabajo_externo;
+        enviar_IO(operacion, proceso); //hace trabajar a la IO y si llega a FIN_IO lo recibe en atender_CPU
+    }
+}
 void planificador_largo_plazo(){ //saca un elemento de la cola de nuevos
     t_pcb* pcb;
     while(1){
@@ -51,12 +60,13 @@ void pasar_a_ready(t_pcb* pcb){
 void pasar_a_exec(t_pcb* pcb){
     pthread_t h_quantum;
     //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
-    //sem_wait(&sem_hay_cpu_libre); -> ponerlo pero pensar en donde se incrementara. AL inciializa el semaforo ponerle un valor de LISTAS DE CPU que estan disponible y aca solo lo usaria pero si luego busco al primer disponible o solo tomo una lista de cpu_disponibles
+
     t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
     if(cpu_disponible!=NULL){ //no hace falta evaluar si pcb es NULL x los semaforos de ready
         estados_t estado_anterior = pcb->estado;
         pcb->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
+        
         log_info(logger,"##(%d) Pasa del estado %s al estado %s",pcb->pid,estado_anterior,pcb->estado);
         
         if(strcmp(algoritmo,"RR")==0){
@@ -98,6 +108,7 @@ void* contador_tiempo(void* arg){ //se creo t_cpu_aux xq el hilo solo puede reci
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando);
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
+    //falta: que se cancele interrupcion cuando llega un opcode=solic_cpu
 }
 
 
@@ -109,9 +120,10 @@ void enviar_interrupcion(t_cpu_aux cpu_trabajando){
 }
 
 void pasar_a_block(t_pcb* proceso){
-    pthread_mutex_lock(&mtx_block);
+
+    pthread_mutex_lock(&mtx_exec);
     t_pcb* proc_sacado=queue_pop(q_execute);
-    pthread_mutex_unlock(&mtx_block);
+    pthread_mutex_unlock(&mtx_exec);
     estados_t estado_anterior = proceso->estado;
     if(proc_sacado!=NULL && son_iguales(proc_sacado,proceso)){ //deberian coincidir pero se hace una evaluacion para contemplar el caso que NO
         proceso->estado=BLOCK;
@@ -120,7 +132,9 @@ void pasar_a_block(t_pcb* proceso){
         queue_push(q_block,proceso);
         pthread_mutex_unlock(&mtx_block);
 
+        sem_post(&sem_hay_proceso_block) //metimos proceso en bloqueo
         log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
+        //falta: eliminar a proc_sacado xq no estoy haciendo nada con eso
     }else{
         log_info(logger,"%s->BLOCK : No hay coincidencia entre procesos",estado_anterior);
     }

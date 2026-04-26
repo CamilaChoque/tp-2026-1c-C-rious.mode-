@@ -38,6 +38,7 @@ void *atender_cliente(void *arg)
             pthread_mutex_lock(&mtx_cpus);
             list_add(cpus_conectadas, cpu);
             pthread_mutex_unlock(&mtx_cpus);
+            //sem_post(&sem_cpu_disponible); //cuenta la cant de veces que se van conectando cpu
 
             log_info(logger, "## CPU %d Conectada",id_cpu);
 
@@ -104,26 +105,41 @@ void *atender_cpu(void *arg)
         switch(cod_op)
         {
             case SYSCALL_IO_SLEEP: 
-                int pid_proceso = recibir_pid(socket);
-                pasar_a_block(pid_proceso);
-                enviar_IO(IO_SLEEP, proceso);break;
+                //int pid_proceso = recibir_pid(socket);
+                
+                t_pcb* proceso = (t_pcb*)queue_pop(q_execute);
+                proceso->trabajo_externo=IO_SLEEP;
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op);
+                pasar_a_block(proceso);
+                //enviar_IO(IO_SLEEP, proceso);break;
             case SYSCALL_IO_STDIN:
-                int pid_proceso = recibir_pid(socket); //la cola de bloque es confiable? asi se saca de la cola_block y no recibimos el PID y llamamdamo a bloquear pasandole el PCB a la IO , sabemos siempre que viene de EXEC
-                pasar_a_block(pid_proceso);
-                enviar_IO(IO_STDIN, proceso);break;
+                //int pid_proceso = recibir_pid(socket); //la cola de bloque es confiable? asi se saca de la cola_block y no recibimos el PID y llamamdamo a bloquear pasandole el PCB a la IO , sabemos siempre que viene de EXEC
+                t_pcb* proceso = (t_pcb*)queue_pop(q_execute);
+                proceso->trabajo_externo=IO_STDIN;
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op);
+                pasar_a_block(proceso);
+                //enviar_IO(IO_STDIN, proceso);break;
             case SYSCALL_IO_STDOUT:
-                int pid_proceso = recibir_pid(socket);
-                pasar_a_block(pid_proceso);
-                enviar_IO(IO_STDOUT, proceso);break;
+                //int pid_proceso = recibir_pid(socket);
+                t_pcb* proceso = (t_pcb*)queue_pop(q_execute);
+                proceso->trabajo_externo=IO_STDOUT;
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op);
+                pasar_a_block(proceso);
+                //enviar_IO(IO_STDOUT, proceso);break;
             case SYSCALL_INIT_PROC: 
-                t_pcb proceso_nuevo = recibir_paquete(socket,NUEVO_PROCESO);
+                t_pcb proceso_nuevo = recibir_pid(socket);
                 pasar_a_ready(proceso_nuevo);break;
             case SYSCALL_EXIT: 
-                t_pcb proceso_terminado = recibir_paquete(socket,SYSCALL_EXIT);
+                t_pcb proceso_terminado = recibir_pid(socket);
                 pasar_a_exit(proceso_terminado);break;
             case FIN_IO:
-                t_pcb proceso = recibir_paquete(socket,SYSCALL_IO_SLEEP);
+                t_pcb* proceso = recibir_proceso(socket); //tiene que mandar el proceso no el pid
+                log_info(logger,"##<%d> finalizó IO, pasa a READY",proceso->pid);
                 pasar_a_ready(proceso);break;
+            case PROCESO_DESALOJADO:
+                t_pcb proceso = recibir_pid(socket);
+                t_pcb* proceso = 
+                pasar_a_block(proceso);break; 
             default:
             {
                 log_error(logger,"Operacion desconocida desde CPU socket %d", socket);
@@ -184,12 +200,28 @@ void aceptar_conexion(int socket_cliente)
 int recibir_pid(int socket_cliente){
     
     uint32_t size;
-    t_buffer buffer;
+    t_buffer buffer=crear_buffer(size);
     int pid_recv;
-    recv(socket_cliente,size,sizeof(int),MSG_WAITALL);
+    recv(socket_cliente,&size,sizeof(uint32_t),MSG_WAITALL);
     buffer = recibir_buffer(size);
     recv(socket_cliente,buffer,*size,MSG_WAITALL);
     pid_recv = leer_buffer(buffer,pid_recv,size);
     liberar_buffer(buffer);
     return pid_recv;
 }
+
+t_pcb* recibir_proceso(int socket_cliente){
+    t_pcb* pcb=malloc(sizeof(t_pcb));
+
+    uint32_t size;
+    t_buffer buffer=crear_buffer(size);
+    
+    recv(socket_cliente,&size,sizeof(uint32_t),MSG_WAITALL);
+    buffer = recibir_buffer(size);
+    recv(socket_cliente,buffer,*size,MSG_WAITALL);
+    leer_buffer(buffer,&(pcb->pid),sizeof(uint32_t));
+    leer_buffer(buffer,&(pcb->estado),sizeof(uint32_t));
+    leer_buffer(buffer,&(pcb->prioridad),sizeof(uint32_t));
+    leer_buffer(buffer,&(pcb->trabajo_externo),sizeof(uint32_t));
+}
+

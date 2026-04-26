@@ -10,11 +10,10 @@ int main(int argc, char *argv[])
     log_info(logger, "Servidor listo para recibir cliente");
 
     //creamo un hilo que mande a ready el primer proceso creado como NEW y despues si llegan mas proceso en NEW pasa aca
-    
     pthread_t h_planificador_largo_plazo;
     pthread_create(&h_planificador_largo_plazo,NULL,(void*)planificador_largo_plazo,NULL);
     pthread_detach(h_planificador_largo_plazo);
-
+    
     
     //creamo un hilo que mande a ejeucta el primer proceso creado y despues si llegan mas proceso en ready tambien los ejecute
     pthread_t h_planificador_corto_plazo;
@@ -22,6 +21,10 @@ int main(int argc, char *argv[])
     pthread_detach(h_planificador_corto_plazo);
     //creado asi xq si ponho un while(1) nunca ira al next while(1)
 
+    //en resolver bloqueo tiene un semaforo, es decir, se ejecuta simepre y cuando haya proceso bloqueados
+    pthread_t h_manejar_bloqueo;
+    pthread_create(&h_manejar_bloqueo,NULL,(void*)resolver_bloqueo,NULL);
+    pthread_detach(h_manejar_bloqueo);
     
 
     while (1)

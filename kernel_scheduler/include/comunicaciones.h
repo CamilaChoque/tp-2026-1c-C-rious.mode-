@@ -32,5 +32,6 @@ void* atender_io(void* arg);
 void aceptar_conexion(int socket_cliente);
 int recibir_pid(int socket_cliente);
 void enviar_IO(op_code operacion, int pid);
+t_pcb* recibir_proceso(int socket_cliente);
 
 #endif
