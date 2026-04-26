@@ -136,11 +136,10 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
 
 void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos){
     uint32_t pid = leer_uint32_de_buffer(buffer); 
-    //duda, en esta busqueda creo que deberia ser algo -> pid no se bien que
-    t_pcb_memoria* auxiliar = malloc(sizeof(t_pcb_memoria)); 
-    auxiliar = list_get (lista_de_procesos, pid);
+    t_pcb_memoria* auxiliar = buscar_en_lista_por_pid (lista_de_procesos, pid);
+    if(auxiliar != NULL){
     t_contexto* contexto = armar_contexto_con_pcb(auxiliar);
     enviar_contexto(socket_cliente, contexto);
     free(contexto);
-    free(auxiliar);
+    }
 }

@@ -47,7 +47,18 @@ void enviar_op_code(int socket_cliente, op_code codigo){
        
 }*/
 
+t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_de_procesos, uint32_t pid_buscado){
+    
+    int cantidad_procesos = list_size(lista_de_procesos);
+    for (int i = 0; i < cantidad_procesos; i++) {
+        t_pcb_memoria* pcb_actual = list_get(lista_de_procesos, i);
 
+        if (pcb_actual->pid == pid_buscado) {
+            return pcb_actual; 
+        }
+    }
+    return NULL;
+}
  
 
 
