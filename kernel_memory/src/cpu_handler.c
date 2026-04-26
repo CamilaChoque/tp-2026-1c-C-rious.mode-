@@ -2,6 +2,43 @@
 
 
 
+
+void atender_cpu(int socket_cpu)
+{
+    while (1)
+    {
+        t_paquete* paquete = llenar_paquete_para_deserializar(socket_cpu);
+
+        if (paquete == NULL)
+        {
+            log_error(logger, "CPU desconectada");
+            close(socket_cpu);
+            return;
+        }
+
+        switch (paquete->codigo_operacion)
+        {
+            case OBTENER_CONTEXTO:
+                recibir_solicitud_de_contexto();
+                break;
+
+            case ACTUALIZAR_CONTEXTO:
+                recibir_contexto_actualizado();
+                break;
+
+            case OBTENER_INSTRUCCION:
+                enviar_instruccion();
+                break;
+
+            default:
+                log_error(logger, "Operacion desconocida CPU");
+                break;
+        }
+
+        eliminar_paquete(paquete);
+    }
+}
+
 void recibir_solicitud_de_contexto(int socket_cpu)
 {
     int size;
