@@ -131,6 +131,7 @@ void *atender_cpu(void *arg)
             }
         }
         cod_op = recibir_operacion(socket);
+        
     }
     log_info(logger,"CPU desconectada, socket %d", socket);
     close(socket);

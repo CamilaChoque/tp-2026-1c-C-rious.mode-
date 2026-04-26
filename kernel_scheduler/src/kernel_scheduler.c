@@ -9,10 +9,10 @@ int main(int argc, char *argv[])
     inicializar(argv[2]); //arma las conexiones, inicializa loggers, config y empieza el 1er proceso
     log_info(logger, "Servidor listo para recibir cliente");
 
-    //
-    //pthread_t h_planificador;
-    //pthread_create(&h_planificador,NULL,(void*)ejecutar_proceso,NULL);
-    //pthread_detach(h_planificador);
+    //creamo un hilo que mande a ejeucta el primer proceso creado y despues si llegan mas proceso en ready tambien los ejecute
+    pthread_t h_planificador;
+    pthread_create(&h_planificador,NULL,(void*)pasar_a_exec,NULL);
+    pthread_detach(h_planificador);
 
     while (1)
     {

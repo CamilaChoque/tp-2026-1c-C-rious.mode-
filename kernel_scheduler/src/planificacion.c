@@ -42,15 +42,19 @@ void pasar_a_ready(t_pcb* pcb){
 
 }
 
-void pasar_a_exec(t_pcb* proceso){
+void pasar_a_exec(){
     pcb_t* elegido = queue_pop(q_ready);
     t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
     if(cpu_disponible!=NULL){
-        estados_t estado_anterior = proc_elegido->estado;
-        proceso->estado=EXECUTE;
+        estados_t estado_anterior = elegido->estado;
+        elegido->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
-        log_info(logger,"##(%d) Pasa del estado %s al estado %s",proc_elegido->pid,estado_anterior,proc_elegido->estado);
+        log_info(logger,"##(%d) Pasa del estado %s al estado %s",elegido->pid,estado_anterior,elegido->estado);
         
+        if(strcmp(algoritmo,"RR")==0){
+            pthread_create(&hilo_quantum,NULL,contador_tiempo,(void*)cpu_trabajando);
+        }
+
         enviar_pid(cpu_disponible,proceso);
         return cpu_disponible;
     }else{
@@ -76,7 +80,7 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
 }
 
 
-t_pcb* ejecutar_proceso(){
+t_pcb* ejecutar_proceso(){ //nooo
     //falta semaforo contador
 
     pthread_mutex_lock(&mtx_ready);
@@ -92,17 +96,18 @@ t_pcb* ejecutar_proceso(){
 
 }
 
-void* contador_tiempo(void* arg){
+void* contador_tiempo(void* arg){ //se creo t_cpu_aux xq el hilo solo puede recibir un parametro
     t_cpu_aux cpu_trabajando = (t_cpu_aux)arg
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
-    usleep(tiempo_quantum*1000); //microsegundos
+    usleep(tiempo_quantum*1000); //pregunta: microsegundos
+    if(cpu_trabajando.cpu.estado==) //si cpu esta coupado sigue con el proceso sino esta ocupado es xq esta trabajando la IO
     enviar_interrupcion(cpu_trabajando);
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
 
 
 void enviar_interrupcion(t_cpu_aux cpu_trabajando){
-    t_paquete* paquete = crear_paquete(DESALOJAR_FIN_QUANTUM);
+    t_paquete* paquete = crear_paquete(DESALOJAR_FIN_QUANTUM); //se lo manda para que deje de trabajar la CPU 
     agregar_a_paquete(paquete,&cpu_trabajando.proceso_exec.pid,sizeof(int));
     enviar_paquete(paquete,cpu_trabajando.cpu.socket_fd);
     eliminar_paquete(paquete);
@@ -142,4 +147,8 @@ enviar_IO(op_code operacion, t_pcb proceso){
         log_info(logger,"no hay io's disponibles para enviar mensaje"); //a evaluacion
         return NULL;
     }
+}
+
+void pasar_a_exit(t_pcb* proceso){
+
 }

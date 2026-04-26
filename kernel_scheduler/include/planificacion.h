@@ -15,7 +15,7 @@ typedef struct{
 
 void pasar_a_ready(t_pcb* pcb);
 
-void pasar_a_exec(t_pcb* proceso);
+void pasar_a_exec();
 bool esta_disponible_cpu(void* arg);
 bool esta_disponible_io(void* arg);
 
