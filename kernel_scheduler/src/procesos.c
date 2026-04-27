@@ -14,7 +14,10 @@ t_pcb* crear_proceso(int pid, int prioridad){
     list_add(lista_procesos, pcb); // Esta funcion de enlista un elemento y lo coloca ultimo
     pthread_mutex_unlock(&mtx_lista_procesos);
 
+    pthread_mutex_lock(&mtx_new);
     queue_push(cola_new,pcb); // Aca no se si colocar los mutex para no generar una race condition, repensar la logica de aca.
+    pthread_mutex_unlock(&mtx_new);
+
 
     log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", pid);
 
@@ -36,5 +39,7 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
         log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
         exit(EXIT_FAILURE);
     }
+    pasar_a_ready(pcb);
+    ejecutar_proceso();
 }
 

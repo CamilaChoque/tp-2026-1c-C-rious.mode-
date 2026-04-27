@@ -11,7 +11,7 @@ int main(int argc, char *argv[])
 
     //
     pthread_t h_planificador;
-    pthread_create(&h_planificador,NULL,(void*)ejecutar_proceso,NULL);
+    pthread_create(&h_planificador,NULL,(void*)planificador_corto_plazo,NULL);
     pthread_detach(h_planificador);
 
     while (1)
@@ -25,4 +25,3 @@ int main(int argc, char *argv[])
     }
     return 0;
 }
-
