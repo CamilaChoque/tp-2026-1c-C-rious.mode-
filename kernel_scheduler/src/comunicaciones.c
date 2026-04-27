@@ -141,6 +141,7 @@ void *atender_cpu(void *arg)
                 int pid = recibir_pid(socket);
                 pasar_a_exit(proc_exec);break;
             case FIN_IO: //listas -> colas : ready
+            //falta: sacar procesos de listas bloqueados - eliminar de esta lista y encolarlo a ready
                 t_pcb* proceso = recibir_proceso(socket); //tiene que mandar el proceso no el pid - recibir PID y buscar x lista
                 log_info(logger,"##<%d> finalizó IO, pasa a READY",proceso->pid);
                 pasar_a_ready(proceso);break;
