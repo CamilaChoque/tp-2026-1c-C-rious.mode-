@@ -10,18 +10,7 @@ t_queue* q_susp_block;
 t_queue* q_exit; //parece que no es necesario xq el proceso se destruye de una
 char* algoritmos;
 
-void resolver_bloqueo(){
-    t_pcb* pcb;
-    op_code operacion;
-    while(1){
-        sem_wait(&sem_hay_proceso_block); //si es mayor a cero funciona
-        pthread_mutex_lock(&mtx_block);
-        pcb=(t_pcb*)queue_pop(cola_block);
-        pthread_mutex_unlock(&mtx_block);
-        operacion=pcb->trabajo_externo;
-        enviar_IO(operacion, proceso); //hace trabajar a la IO y si llega a FIN_IO lo recibe en atender_CPU
-    }
-}
+
 void planificador_largo_plazo(){ //saca un elemento de la cola de nuevos
     t_pcb* pcb;
     while(1){

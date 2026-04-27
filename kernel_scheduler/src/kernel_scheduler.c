@@ -21,10 +21,7 @@ int main(int argc, char *argv[])
     pthread_detach(h_planificador_corto_plazo);
     //creado asi xq si ponho un while(1) nunca ira al next while(1)
 
-    //en resolver bloqueo tiene un semaforo, es decir, se ejecuta simepre y cuando haya proceso bloqueados
-    pthread_t h_manejar_bloqueo;
-    pthread_create(&h_manejar_bloqueo,NULL,(void*)resolver_bloqueo,NULL);
-    pthread_detach(h_manejar_bloqueo);
+    
     
 
     while (1)
