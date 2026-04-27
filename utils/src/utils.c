@@ -113,6 +113,7 @@ t_paquete *crear_paquete(op_code codigo)
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 	paquete->codigo_operacion = codigo;
 	// crear_buffer(paquete);
+	//recibir_buffer
 	return paquete;
 }
 
@@ -124,6 +125,7 @@ void agregar_a_paquete(t_paquete *paquete, void *valor, int tamanio)
 	memcpy(paquete->buffer->stream + paquete->buffer->size + sizeof(int), valor, tamanio);
 
 	paquete->buffer->size += tamanio + sizeof(int);
+	//iria agregar_buffer
 }
 
 void enviar_paquete(t_paquete *paquete, int socket_cliente)

@@ -5,15 +5,16 @@
 //#include "config_kernel_scheduler.h"
 #include "planificacion.h"
 #include "procesos.h"
+#include "evaluaciones.h"
 
 typedef enum{
     LIBRE,
     OCUPADO
 }disponibilidad;
 typedef struct{
-    int cpu_id;
+    int id; //cpu_id
     disponibilidad estado;
-    int socket_fd;
+    int socket;  //socket_fd
 } t_cpu;
 
 typedef struct{
@@ -30,6 +31,8 @@ void* atender_cliente(void* arg);
 void* atender_cpu(void* arg);
 void* atender_io(void* arg);
 void aceptar_conexion(int socket_cliente);
-
-
+int recibir_pid(int socket_cliente);
+void enviar_IO(op_code operacion, int pid);
+bool proc_block_contiene(t_list* l_block,op_code IO_STDIN);
+void enviar_IO(op_code operacion, t_pcb proceso);
 #endif

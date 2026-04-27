@@ -36,6 +36,7 @@ typedef struct
 typedef struct{
 	int pid;
 	estados_t estado;
+	op_code trabajo_externo;
 	int prioridad;
 
 }t_pcb;
@@ -52,6 +53,7 @@ void agregar_a_paquete(t_paquete *paquete, void *valor, int tamanio);
 void enviar_paquete(t_paquete *paquete, int socket_cliente);
 void eliminar_paquete(t_paquete *paquete);
 op_code recibir_operacion(int socket_cliente);
+//t_list* recibir_paquete(int socket_cliente); //evaluar si retorna t_list*
 void recibir_mensaje(int socket_cliente);
 // void crear_buffer(t_paquete *paquete);
 void *serializar_paquete(t_paquete *paquete, int bytes);
@@ -60,5 +62,6 @@ op_code recibir_operacion(int socket);
 uint32_t recibir_uint32(int socket_cliente);
 t_paquete *llenar_paquete_para_deserializar (int socket_cliente);
 void terminar_programa(int conexion, t_log *logger, t_config *config);
+
 
 #endif

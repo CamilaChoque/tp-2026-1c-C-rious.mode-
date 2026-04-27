@@ -3,11 +3,11 @@
 
 t_queue* q_new; //implementarlo en una funcion con queue_create();
 t_queue* q_ready;
-t_queue* q_execute;
-t_queue* q_block;
+//t_list* l_execute; //no me importa el orden xq se ejeucta una vez a la vez
+t_pcb* proc_exec;
+t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_queue* q_susp_block;
-t_queue* q_ready;
-t_queue* q_exit;
+t_queue* q_exit; //parece que no es necesario xq el proceso se destruye de una
 char* algoritmos;
 
 
@@ -21,7 +21,6 @@ void planificador_largo_plazo(){ //saca un elemento de la cola de nuevos
         pasar_a_ready(pcb);
     }
 }
-
 
 void planificador_corto_plazo()
 {
@@ -43,7 +42,6 @@ void ejecutar_algoritmo (t_pcb* pcb){
         ejecutar_RR(pcb);    
 }
 
-
 void ejecutar_FIFO(t_pcb* pcb)
 {
     t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
@@ -56,10 +54,10 @@ void ejecutar_FIFO(t_pcb* pcb)
 }
 
 
-
-
 void ejecutar_RR(t_pcb* pcb)
 {
+    //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
+    //falta: nose si es necesario poner un semaforo de cpu_disponible asi cuando no hay cpu conectada no avanza aqui - aunque tiene mas sentido semaforo de cpu_disponible no conectados (puede estar conectado y estas ocupado)
     t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
     if (cpu == NULL) {
         log_info(logger, "No hay CPUs disponibles");
@@ -70,11 +68,21 @@ void ejecutar_RR(t_pcb* pcb)
 
     // timer solo acá, nunca toca FIFO
     t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
+    pthread_mutex_lock(&mtx_exec);
     cpu_trabajando->cpu = cpu;
     cpu_trabajando->pcb_exec = pcb;
     pthread_t h_quantum;
+    pthread_mutex_unlock(&mtx_exec);
     pthread_create(&h_quantum, NULL, contador_tiempo, (void*)cpu_trabajando);
     pthread_detach(h_quantum);
+}
+
+
+void ejecutar_algoritmo (t_pcb* pcb){
+    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
+        ejecutar_FIFO(pcb);
+    else if (strcmp(algoritmo,"RR") == 0)
+        ejecutar_RR(pcb);    
 }
 
 
@@ -92,7 +100,6 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
 void pasar_a_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
-
     pcb->estado = READY;
 
     pthread_mutex_lock(&mtx_ready);
@@ -103,9 +110,10 @@ void pasar_a_ready(t_pcb* pcb){
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY",
     pcb->pid, estado_anterior);
-    // Aca el signo de pregunta es un condicional en el log, si el estado anterior era new, entonces imprime NEW, si no BLOCK.
 
 }
+
+
 
 void pasar_a_exit(t_pcb* proceso){
     
@@ -124,14 +132,6 @@ void pasar_a_exit(t_pcb* proceso){
     ejecutar_proceso();
 }
 
-bool esta_disponible_cpu(void* arg){
-    t_cpu* cpu = (t_cpu*)arg;
-    return cpu->estado==LIBRE;
-}
-bool esta_disponible_io(void* arg){
-    t_io* io = (t_io*)arg;
-    return io->estado==LIBRE;
-}
 
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
     t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
@@ -144,18 +144,13 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
 void* contador_tiempo(void* arg){
     t_cpu_aux cpu_trabajando = (t_cpu_aux)arg
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
-    usleep(tiempo_quantum*1000); //microsegundos
+    usleep(tiempo_quantum*1000); //pregunta: microsegundos
+    //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando);
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
+    //falta: que se cancele interrupcion cuando llega un opcode=solic_cpu
 }
 
-
-void enviar_interrupcion(t_cpu_aux cpu_trabajando){
-    t_paquete* paquete = crear_paquete(DESALOJAR_FIN_QUANTUM);
-    agregar_a_paquete(paquete,&cpu_trabajando.proceso_exec.pid,sizeof(int));
-    enviar_paquete(paquete,cpu_trabajando.cpu.socket_fd);
-    eliminar_paquete(paquete);
-}
 
 void pasar_a_block(t_pcb* proceso){
     estados_t estado_anterior = proceso->estado;
@@ -169,20 +164,3 @@ void pasar_a_block(t_pcb* proceso){
     log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
     
 }
-
-
-enviar_IO(op_code operacion, t_pcb proceso){
-
-    t_io* io_disponible=list_find(ios_conectadas,esta_disponible);
-    if(io_disponible!=NULL){
-        t_paquete* paquete = crear_paquete(operacion);
-        agregar_a_paquete(paquete,&proceso.pid,sizeof(int));
-        enviar_paquete(paquete,io_disponible->socket_fd);
-        eliminar_paquete(paquete);
-    }else{
-        log_info(logger,"no hay io's disponibles para enviar mensaje"); //a evaluacion
-        return NULL;
-    }
-}
-
-
