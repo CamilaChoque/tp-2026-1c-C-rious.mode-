@@ -43,19 +43,3 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     ejecutar_proceso();
 }
 
-void pasar_a_exit(t_pcb* proceso){
-    
-    proceso->estado = EXIT;
-    log_info(logger, "## (%d) Pasa al estado de EXIT",proceso->pid);
-
-    t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
-    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
-    enviar_paquete(paquete, socket_kernel_memory);
-    eliminar_paquete(paquete);
-
-    pthread_mutex_lock(&mtx_lista_procesos);
-    list_remove_and_destroy_element(lista_procesos,list_index_of(lista_procesos, proceso),free);
-    pthread_mutex_unlock(&mtx_lista_procesos);
-
-    ejecutar_proceso();
-}
