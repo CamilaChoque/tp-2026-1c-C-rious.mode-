@@ -40,6 +40,9 @@ void atender_cpu(int socket_cpu)
     }
 }
 
+t_pcb_memoria* buscar_proceso(uint32_t pid)
+{} //desarrollarla 
+
 void recibir_solicitud_de_contexto(int socket_cpu, t_buffer* buffer)
 {
     uint32_t pid = leer_uint32_de_buffer(buffer);
@@ -68,3 +71,4 @@ void enviar_contexto(int socket_cpu, t_contexto* contexto)
     liberar_buffer(buffer);
     eliminar_paquete(paquete);
 }
+
