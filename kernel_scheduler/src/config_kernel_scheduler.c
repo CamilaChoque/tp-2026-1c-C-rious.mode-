@@ -127,8 +127,9 @@ void inicializar(char* path_proceso_inicial)
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
 
-    t_pcb* proceso_inicial = crear_proceso(0, 0);
+    t_pcb* proceso_inicial = crear_proceso(0, 0); 
     enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
     operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
     mas volvera a aparecer x eso aparte creamos un hilo que este pendiente en pasar a ready nuevos 

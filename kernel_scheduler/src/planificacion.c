@@ -21,14 +21,16 @@ void planificador_largo_plazo(){ //saca un elemento de la cola de nuevos
         pasar_a_ready(pcb);
     }
 }
-void planificador_corto_plazo(){
-    
-    while(1){
+
+void planificador_corto_plazo()
+{
+    t_pcb* pcb;
+    while(1) {
         sem_wait(&sem_hay_proceso_ready);
-        pthread_mutex_lock(&mtx_ready); 
-        pcb=(t_pcb*)queue_pop(cola_ready);
+        pthread_mutex_lock(&mtx_ready);
+        pcb = (t_pcb*)queue_pop(cola_ready);
         pthread_mutex_unlock(&mtx_ready);
-        pasar_a_exec(pcb);//xq el POP devuelve un void*
+
         ejecutar_algoritmo()
     }
 }
@@ -54,7 +56,6 @@ void ejecutar_FIFO(t_pcb* pcb)
 
 void ejecutar_RR(t_pcb* pcb)
 {
-    pthread_t h_quantum;
     //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
     //falta: nose si es necesario poner un semaforo de cpu_disponible asi cuando no hay cpu conectada no avanza aqui - aunque tiene mas sentido semaforo de cpu_disponible no conectados (puede estar conectado y estas ocupado)
     t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
@@ -62,7 +63,7 @@ void ejecutar_RR(t_pcb* pcb)
         log_info(logger, "No hay CPUs disponibles");
         queue_push(cola_ready, pcb);
         return;
-    }
+    } // separar esto de RR, para que sea una funcion aparte, esto tambien sirve para FIFO
     pasar_a_exec(pcb, cpu);
 
     // timer solo acá, nunca toca FIFO
@@ -77,6 +78,26 @@ void ejecutar_RR(t_pcb* pcb)
 }
 
 
+void ejecutar_algoritmo (t_pcb* pcb){
+    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
+        ejecutar_FIFO(pcb);
+    else if (strcmp(algoritmo,"RR") == 0)
+        ejecutar_RR(pcb);    
+}
+
+
+
+void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
+
+        estados_t estado_anterior = proceso->estado;
+
+        proceso->estado=EXECUTE;
+        cpu_disponible->estado=OCUPADO;
+        log_info(logger,"##(%d) Pasa del estado %s al estado EXECUTE",proceso->pid,estado_anterior);
+
+        enviar_pid(cpu_disponible,proceso);
+}
+
 void pasar_a_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
     pcb->estado = READY;
@@ -89,20 +110,38 @@ void pasar_a_ready(t_pcb* pcb){
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY",
     pcb->pid, estado_anterior);
-    
+
 }
 
-void pasar_a_exec(t_pcb* pcb){
-    estados_t estado_anterior = proceso->estado;
-    proceso->estado=EXECUTE;
-    cpu_disponible->estado=OCUPADO;
-    log_info(logger,"##(%d) Pasa del estado %s al estado EXECUTE",proceso->pid,estado_anterior);
 
-    enviar_pid(cpu_disponible,proceso);
+
+void pasar_a_exit(t_pcb* proceso){
     
+    proceso->estado = EXIT;
+    log_info(logger, "## (%d) Pasa al estado de EXIT",proceso->pid);
+
+    t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
+    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
+    enviar_paquete(paquete, socket_kernel_memory);
+    eliminar_paquete(paquete);
+
+    pthread_mutex_lock(&mtx_lista_procesos);
+    list_remove_and_destroy_element(lista_procesos,list_index_of(lista_procesos, proceso),free);
+    pthread_mutex_unlock(&mtx_lista_procesos);
+
+    ejecutar_proceso();
 }
 
-void* contador_tiempo(void* arg){ //se creo t_cpu_aux xq el hilo solo puede recibir un parametro
+
+void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
+    t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
+    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
+    enviar_paquete(paquete,cpu_disponible->socket_fd);
+    eliminar_paquete(paquete);
+}
+
+
+void* contador_tiempo(void* arg){
     t_cpu_aux cpu_trabajando = (t_cpu_aux)arg
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
     usleep(tiempo_quantum*1000); //pregunta: microsegundos
@@ -111,7 +150,6 @@ void* contador_tiempo(void* arg){ //se creo t_cpu_aux xq el hilo solo puede reci
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
     //falta: que se cancele interrupcion cuando llega un opcode=solic_cpu
 }
-
 
 
 void pasar_a_block(t_pcb* proceso){
@@ -125,11 +163,4 @@ void pasar_a_block(t_pcb* proceso){
     sem_post(&sem_hay_proceso_block) //metimos proceso en bloqueo
     log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
     
-}
-
-
-
-
-void pasar_a_exit(t_pcb* proceso){
-
 }

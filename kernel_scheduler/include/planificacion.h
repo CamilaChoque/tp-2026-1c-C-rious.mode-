@@ -32,6 +32,7 @@ void pasar_a_block(t_pcb* proceso);
 
 void* contador_tiempo(void* arg);
 void enviar_interrupcion(t_cpu cpu);
+void planificador_corto_plazo();
 
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
 
