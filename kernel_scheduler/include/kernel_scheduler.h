@@ -6,6 +6,7 @@
 #include "config_kernel_scheduler.h"
 #include "comunicaciones.h"
 #include "planificacion.h"
+#include "evaluaciones.h"
 extern t_list* cpus_conectadas;
 extern t_list* ios_conectadas;
 // extern int fd_kernel_memory;

@@ -5,6 +5,7 @@
 //#include "config_kernel_scheduler.h"
 #include "planificacion.h"
 #include "procesos.h"
+#include "evaluaciones.h"
 
 typedef enum{
     LIBRE,
@@ -33,5 +34,6 @@ void aceptar_conexion(int socket_cliente);
 int recibir_pid(int socket_cliente);
 void enviar_IO(op_code operacion, int pid);
 t_pcb* recibir_proceso(int socket_cliente);
+bool proc_block_contiene(t_list* l_block,op_code IO_STDIN);
 
 #endif

@@ -108,7 +108,7 @@ void *atender_cpu(void *arg)
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_SLEEP;
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
-                if(proc_block_contiene(l_block,IO_SLEEP)){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso
+                if(list_find(l_block,es_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     pasar_a_block(proc_exec);
                 }else{
                     enviar_IO(IO_SLEEP, proceso);break;
@@ -118,7 +118,7 @@ void *atender_cpu(void *arg)
                 proc_exec->trabajo_externo=IO_STDIN;
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
                 
-                if(proc_block_contiene(l_block,IO_STDIN)){ 
+                if(list_find(l_block,es_io_stdin!=NULL){ 
                     pasar_a_block(proc_exec);
                 }else{
                     enviar_IO(IO_STDIN, proceso);break;
@@ -128,7 +128,7 @@ void *atender_cpu(void *arg)
                 proc_exec->trabajo_externo=IO_STDOUT;
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
                 
-                if(proc_block_contiene(l_block,IO_STDOUT)){ 
+                if(list_find(l_block,es_io_stdout)!=NULL){ 
                     pasar_a_block(proc_exec);
                 }else{
                     enviar_IO(IO_STDOUT, proceso);break;
@@ -205,6 +205,7 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
+
 int recibir_pid(int socket_cliente){
     
     uint32_t size;
@@ -232,4 +233,6 @@ t_pcb* recibir_proceso(int socket_cliente){
     leer_buffer(buffer,&(pcb->prioridad),sizeof(uint32_t));
     leer_buffer(buffer,&(pcb->trabajo_externo),sizeof(uint32_t));
 }
+
+
 
