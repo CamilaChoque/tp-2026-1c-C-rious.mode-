@@ -105,35 +105,43 @@ void *atender_cpu(void *arg)
         switch(cod_op)
         {
             case SYSCALL_IO_SLEEP: 
-                //int pid_proceso = recibir_pid(socket);
-                
-                t_pcb* proceso = (t_pcb*)queue_pop(q_execute);
-                proceso->trabajo_externo=IO_SLEEP;
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op);
-                pasar_a_block(proceso);
-                //enviar_IO(IO_SLEEP, proceso);break;
+                int pid_proceso = recibir_pid(socket);
+                proc_exec->trabajo_externo=IO_SLEEP;
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
+                if(proc_block_contiene(l_block,IO_SLEEP)){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso
+                    pasar_a_block(proc_exec);
+                }else{
+                    enviar_IO(IO_SLEEP, proceso);break;
+                }
             case SYSCALL_IO_STDIN:
-                //int pid_proceso = recibir_pid(socket); //la cola de bloque es confiable? asi se saca de la cola_block y no recibimos el PID y llamamdamo a bloquear pasandole el PCB a la IO , sabemos siempre que viene de EXEC
-                t_pcb* proceso = (t_pcb*)queue_pop(q_execute);
-                proceso->trabajo_externo=IO_STDIN;
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op);
-                pasar_a_block(proceso);
-                //enviar_IO(IO_STDIN, proceso);break;
+                int pid_proceso = recibir_pid(socket);
+                proc_exec->trabajo_externo=IO_STDIN;
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
+                
+                if(proc_block_contiene(l_block,IO_STDIN)){ 
+                    pasar_a_block(proc_exec);
+                }else{
+                    enviar_IO(IO_STDIN, proceso);break;
+                }
             case SYSCALL_IO_STDOUT:
-                //int pid_proceso = recibir_pid(socket);
-                t_pcb* proceso = (t_pcb*)queue_pop(q_execute);
-                proceso->trabajo_externo=IO_STDOUT;
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op);
-                pasar_a_block(proceso);
-                //enviar_IO(IO_STDOUT, proceso);break;
-            case SYSCALL_INIT_PROC: 
+                int pid_proceso = recibir_pid(socket);
+                proc_exec->trabajo_externo=IO_STDOUT;
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
+                
+                if(proc_block_contiene(l_block,IO_STDOUT)){ 
+                    pasar_a_block(proc_exec);
+                }else{
+                    enviar_IO(IO_STDOUT, proceso);break;
+                }
+            case SYSCALL_INIT_PROC: //falta: repensar , la logica planteada esta mal
                 t_pcb proceso_nuevo = recibir_pid(socket);
+                
                 pasar_a_ready(proceso_nuevo);break;
-            case SYSCALL_EXIT: 
-                t_pcb proceso_terminado = recibir_pid(socket);
-                pasar_a_exit(proceso_terminado);break;
-            case FIN_IO:
-                t_pcb* proceso = recibir_proceso(socket); //tiene que mandar el proceso no el pid
+            case SYSCALL_EXIT: //es solo de la CPU
+                int pid = recibir_pid(socket);
+                pasar_a_exit(proc_exec);break;
+            case FIN_IO: //listas -> colas : ready
+                t_pcb* proceso = recibir_proceso(socket); //tiene que mandar el proceso no el pid - recibir PID y buscar x lista
                 log_info(logger,"##<%d> finalizó IO, pasa a READY",proceso->pid);
                 pasar_a_ready(proceso);break;
             case PROCESO_DESALOJADO:

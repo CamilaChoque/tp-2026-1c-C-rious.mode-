@@ -6,9 +6,9 @@
 #include "comunicaciones.h" //en revision, desconozoc si causa recursividad infinita
 
 extern t_queue* q_new; //implementarlo en una funcion con queue_create();
-extern t_queue* q_ready;
-extern t_queue* q_execute;
-extern t_queue* q_block;
+//extern t_list* q_execute;
+t_pcb* proc_exec;
+extern t_list* l_block;
 extern t_queue* q_susp_block;
 extern t_queue* q_ready;
 extern t_queue* q_exit;

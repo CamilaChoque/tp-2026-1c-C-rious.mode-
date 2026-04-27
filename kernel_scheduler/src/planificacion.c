@@ -3,11 +3,11 @@
 
 t_queue* q_new; //implementarlo en una funcion con queue_create();
 t_queue* q_ready;
-t_queue* q_execute;
-t_queue* q_block;
+//t_list* l_execute; //no me importa el orden xq se ejeucta una vez a la vez
+t_pcb* proc_exec;
+t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_queue* q_susp_block;
-t_queue* q_ready;
-t_queue* q_exit;
+t_queue* q_exit; //parece que no es necesario xq el proceso se destruye de una
 char* algoritmos;
 
 void resolver_bloqueo(){
@@ -36,10 +36,16 @@ void planificador_corto_plazo(){
     
     while(1){
         sem_wait(&sem_hay_proceso_ready);
-        pthread_mutex_lock(&mtx_exec);
+        pthread_mutex_lock(&mtx_exec); //me equivoque
         pcb=(t_pcb*)queue_pop(cola_ready);
         pthread_mutex_unlock(&mtx_exec);
         pasar_a_exec(pcb);//xq el POP devuelve un void*
+        //falta: extraer del config valor ALGORITMO y analizar si es FIFO,RR o MLQ
+        /*
+        si es FIFO: pasar a exec
+        si es RR: pasar a exec + timer
+        si es MLQ: crear n colas (cola structs?) segun propiedades del proceso ubicarlo a la cola prioritaria correspondientes y tomar de la 1era cola el proceso a CPU
+        */
     }
 }
 void pasar_a_ready(t_pcb* pcb){
@@ -60,24 +66,27 @@ void pasar_a_ready(t_pcb* pcb){
 void pasar_a_exec(t_pcb* pcb){
     pthread_t h_quantum;
     //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
-
+    //falta: nose si es necesario poner un semaforo de cpu_disponible asi cuando no hay cpu conectada no avanza aqui - aunque tiene mas sentido semaforo de cpu_disponible no conectados (puede estar conectado y estas ocupado)
     t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
     if(cpu_disponible!=NULL){ //no hace falta evaluar si pcb es NULL x los semaforos de ready
         estados_t estado_anterior = pcb->estado;
-        pcb->estado=EXECUTE;
+        pthread_mutex_lock(&mtx_exec);
+        proc_exec->pid=pcb->pid;
+        proc_exec->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
+        pthread_mutex_unlock(&mtx_exec);
+
+        log_info(logger,"##(%d) Pasa del estado %s al estado %s",proc_exec->pid,estado_anterior,proc_exec->estado);
         
-        log_info(logger,"##(%d) Pasa del estado %s al estado %s",pcb->pid,estado_anterior,pcb->estado);
-        
-        if(strcmp(algoritmo,"RR")==0){
+        if(strcmp(algoritmo,"RR")==0){ //no va : va en uan funcion aparte
             t_cpu_aux cpu_trabajando;
             cpu_trabajando.cpu = cpu_disponible;
-            cpu_trabajando.pcb_exec = pcb;
+            cpu_trabajando.pcb_exec = proc_exec;
             pthread_create(&h_quantum,NULL,contador_tiempo,(void*)cpu_trabajando);
             pthread_detach(h_quantum);
         }
 
-        enviar_pid(cpu_disponible,proceso);
+        enviar_pid(cpu_disponible,proc_exec);
         return cpu_disponible;
     }else{
         log_info(logger,"no hay cpu's disponibles ó no hay procesos para ejecutar"); //a evaluacion
