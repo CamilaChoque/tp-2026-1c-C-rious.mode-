@@ -25,9 +25,9 @@ void planificador_corto_plazo(){
     
     while(1){
         sem_wait(&sem_hay_proceso_ready);
-        pthread_mutex_lock(&mtx_exec); //me equivoque
+        pthread_mutex_lock(&mtx_ready); 
         pcb=(t_pcb*)queue_pop(cola_ready);
-        pthread_mutex_unlock(&mtx_exec);
+        pthread_mutex_unlock(&mtx_ready);
         pasar_a_exec(pcb);//xq el POP devuelve un void*
         //falta: extraer del config valor ALGORITMO y analizar si es FIFO,RR o MLQ
         /*
