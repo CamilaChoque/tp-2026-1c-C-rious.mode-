@@ -25,14 +25,11 @@ void planificador_corto_plazo();
 
 void pasar_a_ready(t_pcb* pcb);
 void pasar_a_exec();
-bool esta_disponible_cpu(void* arg);
-bool esta_disponible_io(void* arg);
 
 void pasar_a_exit(t_pcb* proceso);
 void pasar_a_block(t_pcb* proceso);
-bool son_iguales(t_pcb proceso_aux , t_pcb proceso_original);
-//t_pcb* ejecutar_algoritmo();
-//t_pcb* ejecutar_RR();
+
+
 void* contador_tiempo(void* arg);
 void enviar_interrupcion(t_cpu cpu);
 

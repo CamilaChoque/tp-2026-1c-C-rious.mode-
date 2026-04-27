@@ -220,19 +220,32 @@ int recibir_pid(int socket_cliente){
     return pid_recv;
 }
 
-t_pcb* recibir_proceso(int socket_cliente){
-    t_pcb* pcb=malloc(sizeof(t_pcb));
+void enviar_IO(op_code operacion, t_pcb proceso){
 
-    uint32_t size;
-    t_buffer buffer=crear_buffer(size);
-    
-    recv(socket_cliente,&size,sizeof(uint32_t),MSG_WAITALL);
-    buffer = recibir_buffer(size);
-    recv(socket_cliente,buffer,*size,MSG_WAITALL);
-    leer_buffer(buffer,&(pcb->pid),sizeof(uint32_t));
-    leer_buffer(buffer,&(pcb->estado),sizeof(uint32_t));
-    leer_buffer(buffer,&(pcb->prioridad),sizeof(uint32_t));
-    leer_buffer(buffer,&(pcb->trabajo_externo),sizeof(uint32_t));
+    t_io* io_disponible=list_find(ios_conectadas,esta_disponible);
+    if(io_disponible!=NULL){
+        t_paquete* paquete = crear_paquete(operacion);
+        agregar_a_paquete(paquete,&proceso.pid,sizeof(int));
+        enviar_paquete(paquete,io_disponible->socket_fd);
+        eliminar_paquete(paquete);
+    }else{
+        log_info(logger,"no hay io's disponibles para enviar mensaje"); //a evaluacion
+        return NULL;
+    }
+}
+
+void enviar_interrupcion(t_cpu_aux cpu_trabajando){
+    t_paquete* paquete = crear_paquete(DESALOJAR_FIN_QUANTUM); //se lo manda para que deje de trabajar la CPU 
+    agregar_a_paquete(paquete,&cpu_trabajando.proceso_exec.pid,sizeof(int));
+    enviar_paquete(paquete,cpu_trabajando.cpu.socket_fd);
+    eliminar_paquete(paquete);
+}
+
+void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
+    t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
+    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
+    enviar_paquete(paquete,cpu_disponible->socket_fd);
+    eliminar_paquete(paquete);
 }
 
 

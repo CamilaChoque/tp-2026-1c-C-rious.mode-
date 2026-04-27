@@ -29,74 +29,77 @@ void planificador_corto_plazo(){
         pcb=(t_pcb*)queue_pop(cola_ready);
         pthread_mutex_unlock(&mtx_ready);
         pasar_a_exec(pcb);//xq el POP devuelve un void*
-        //falta: extraer del config valor ALGORITMO y analizar si es FIFO,RR o MLQ
-        /*
-        si es FIFO: pasar a exec
-        si es RR: pasar a exec + timer
-        si es MLQ: crear n colas (cola structs?) segun propiedades del proceso ubicarlo a la cola prioritaria correspondientes y tomar de la 1era cola el proceso a CPU
-        */
+        ejecutar_algoritmo()
     }
 }
+
+void ejecutar_algoritmo (t_pcb* pcb){
+    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
+        ejecutar_FIFO(pcb);
+    else if (strcmp(algoritmo,"RR") == 0)
+        ejecutar_RR(pcb);    
+}
+
+void ejecutar_FIFO(t_pcb* pcb)
+{
+    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
+    if (cpu == NULL) {
+        log_info(logger, "No hay CPUs disponibles");
+        queue_push(cola_ready, pcb);
+        return;
+    }
+    pasar_a_exec(pcb, cpu);
+}
+
+
+void ejecutar_RR(t_pcb* pcb)
+{
+    pthread_t h_quantum;
+    //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
+    //falta: nose si es necesario poner un semaforo de cpu_disponible asi cuando no hay cpu conectada no avanza aqui - aunque tiene mas sentido semaforo de cpu_disponible no conectados (puede estar conectado y estas ocupado)
+    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
+    if (cpu == NULL) {
+        log_info(logger, "No hay CPUs disponibles");
+        queue_push(cola_ready, pcb);
+        return;
+    }
+    pasar_a_exec(pcb, cpu);
+
+    // timer solo acá, nunca toca FIFO
+    t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
+    pthread_mutex_lock(&mtx_exec);
+    cpu_trabajando->cpu = cpu;
+    cpu_trabajando->pcb_exec = pcb;
+    pthread_t h_quantum;
+    pthread_mutex_unlock(&mtx_exec);
+    pthread_create(&h_quantum, NULL, contador_tiempo, (void*)cpu_trabajando);
+    pthread_detach(h_quantum);
+}
+
+
 void pasar_a_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
     pcb->estado = READY;
 
-        pthread_mutex_lock(&mtx_ready);
-        queue_push(cola_ready,pcb);
-        pthread_mutex_unlock(&mtx_ready);
+    pthread_mutex_lock(&mtx_ready);
+    queue_push(cola_ready,pcb);
+    pthread_mutex_unlock(&mtx_ready);
 
-        sem_post(&sem_hay_proceso_ready);
+    sem_post(&sem_hay_proceso_ready);
 
-        log_info(logger, "## (%d) Pasa del estado %s al estado READY",
-        pcb->pid, estado_anterior);
+    log_info(logger, "## (%d) Pasa del estado %s al estado READY",
+    pcb->pid, estado_anterior);
     
 }
 
 void pasar_a_exec(t_pcb* pcb){
-    pthread_t h_quantum;
-    //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
-    //falta: nose si es necesario poner un semaforo de cpu_disponible asi cuando no hay cpu conectada no avanza aqui - aunque tiene mas sentido semaforo de cpu_disponible no conectados (puede estar conectado y estas ocupado)
-    t_cpu* cpu_disponible=list_find(cpus_conectadas,esta_disponible);
-    if(cpu_disponible!=NULL){ //no hace falta evaluar si pcb es NULL x los semaforos de ready
-        estados_t estado_anterior = pcb->estado;
-        pthread_mutex_lock(&mtx_exec);
-        proc_exec->pid=pcb->pid;
-        proc_exec->estado=EXECUTE;
-        cpu_disponible->estado=OCUPADO;
-        pthread_mutex_unlock(&mtx_exec);
+    estados_t estado_anterior = proceso->estado;
+    proceso->estado=EXECUTE;
+    cpu_disponible->estado=OCUPADO;
+    log_info(logger,"##(%d) Pasa del estado %s al estado EXECUTE",proceso->pid,estado_anterior);
 
-        log_info(logger,"##(%d) Pasa del estado %s al estado %s",proc_exec->pid,estado_anterior,proc_exec->estado);
-        
-        if(strcmp(algoritmo,"RR")==0){ //no va : va en uan funcion aparte
-            t_cpu_aux cpu_trabajando;
-            cpu_trabajando.cpu = cpu_disponible;
-            cpu_trabajando.pcb_exec = proc_exec;
-            pthread_create(&h_quantum,NULL,contador_tiempo,(void*)cpu_trabajando);
-            pthread_detach(h_quantum);
-        }
-
-        enviar_pid(cpu_disponible,proc_exec);
-        return cpu_disponible;
-    }else{
-        log_info(logger,"no hay cpu's disponibles ó no hay procesos para ejecutar"); //a evaluacion
-        return NULL;
-    }
-}
-
-bool esta_disponible_cpu(void* arg){
-    t_cpu* cpu = (t_cpu*)arg;
-    return cpu->estado==LIBRE;
-}
-bool esta_disponible_io(void* arg){
-    t_io* io = (t_io*)arg;
-    return io->estado==LIBRE;
-}
-
-void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
-    t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
-    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
-    enviar_paquete(paquete,cpu_disponible->socket_fd);
-    eliminar_paquete(paquete);
+    enviar_pid(cpu_disponible,proceso);
+    
 }
 
 void* contador_tiempo(void* arg){ //se creo t_cpu_aux xq el hilo solo puede recibir un parametro
@@ -110,12 +113,6 @@ void* contador_tiempo(void* arg){ //se creo t_cpu_aux xq el hilo solo puede reci
 }
 
 
-void enviar_interrupcion(t_cpu_aux cpu_trabajando){
-    t_paquete* paquete = crear_paquete(DESALOJAR_FIN_QUANTUM); //se lo manda para que deje de trabajar la CPU 
-    agregar_a_paquete(paquete,&cpu_trabajando.proceso_exec.pid,sizeof(int));
-    enviar_paquete(paquete,cpu_trabajando.cpu.socket_fd);
-    eliminar_paquete(paquete);
-}
 
 void pasar_a_block(t_pcb* proceso){
     estados_t estado_anterior = proceso->estado;
@@ -130,23 +127,8 @@ void pasar_a_block(t_pcb* proceso){
     
 }
 
-bool son_iguales(t_pcb proceso_aux , t_pcb proceso_original){
-    return proceso_aux.pid==proceso_original.pid;
-}
 
-enviar_IO(op_code operacion, t_pcb proceso){
 
-    t_io* io_disponible=list_find(ios_conectadas,esta_disponible);
-    if(io_disponible!=NULL){
-        t_paquete* paquete = crear_paquete(operacion);
-        agregar_a_paquete(paquete,&proceso.pid,sizeof(int));
-        enviar_paquete(paquete,io_disponible->socket_fd);
-        eliminar_paquete(paquete);
-    }else{
-        log_info(logger,"no hay io's disponibles para enviar mensaje"); //a evaluacion
-        return NULL;
-    }
-}
 
 void pasar_a_exit(t_pcb* proceso){
 

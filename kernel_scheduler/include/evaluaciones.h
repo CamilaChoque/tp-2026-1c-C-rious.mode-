@@ -6,5 +6,7 @@
 bool es_io_sleep(void* arg);
 bool es_io_stdin(void* arg);
 bool es_io_stdout(void* arg);
+bool esta_disponible_cpu(void* arg);
+bool esta_disponible_io(void* arg);
 
 #endif
