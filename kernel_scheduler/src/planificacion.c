@@ -118,24 +118,16 @@ void enviar_interrupcion(t_cpu_aux cpu_trabajando){
 }
 
 void pasar_a_block(t_pcb* proceso){
-
-    pthread_mutex_lock(&mtx_exec);
-    t_pcb* proc_sacado=queue_pop(q_execute);
-    pthread_mutex_unlock(&mtx_exec);
     estados_t estado_anterior = proceso->estado;
-    if(proc_sacado!=NULL && son_iguales(proc_sacado,proceso)){ //deberian coincidir pero se hace una evaluacion para contemplar el caso que NO
-        proceso->estado=BLOCK;
+    proceso->estado=BLOCK;
         
-        pthread_mutex_lock(&mtx_block);
-        queue_push(q_block,proceso);
-        pthread_mutex_unlock(&mtx_block);
+    pthread_mutex_lock(&mtx_block);
+    list_add(l_block,proceso);
+    pthread_mutex_unlock(&mtx_block);
 
-        sem_post(&sem_hay_proceso_block) //metimos proceso en bloqueo
-        log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
-        //falta: eliminar a proc_sacado xq no estoy haciendo nada con eso
-    }else{
-        log_info(logger,"%s->BLOCK : No hay coincidencia entre procesos",estado_anterior);
-    }
+    sem_post(&sem_hay_proceso_block) //metimos proceso en bloqueo
+    log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
+    
 }
 
 bool son_iguales(t_pcb proceso_aux , t_pcb proceso_original){
