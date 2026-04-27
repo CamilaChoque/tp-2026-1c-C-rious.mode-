@@ -32,25 +32,61 @@ void planificador_corto_plazo()
         pcb = (t_pcb*)queue_pop(cola_ready);
         pthread_mutex_unlock(&mtx_ready);
 
-        char* algoritmo = config_get_string_value(config, "ALGORITHM");
-        if (strcmp(algoritmo, "FIFO") == 0)
-            ejecutar_FIFO(pcb);
-        else if (strcmp(algoritmo, "RR") == 0)
-            ejecutar_RR(pcb);
+        ejecutar_algoritmo()
     }
 }
 
-void planificador_corto_plazo(){
-    
-    while(1){
-        sem_wait(&sem_hay_proceso_ready);
-        pthread_mutex_lock(&mtx_exec);
-        pcb=(t_pcb*)queue_pop(cola_ready);
-        pthread_mutex_unlock(&mtx_exec);
-        pasar_a_exec(pcb);//xq el POP devuelve un void*
-    }
+void ejecutar_algoritmo (t_pcb* pcb){
+    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
+        ejecutar_FIFO(pcb);
+    else if (strcmp(algoritmo,"RR") == 0)
+        ejecutar_RR(pcb);    
 }
 
+
+void ejecutar_FIFO(t_pcb* pcb)
+{
+    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
+    if (cpu == NULL) {
+        log_info(logger, "No hay CPUs disponibles");
+        queue_push(cola_ready, pcb);
+        return;
+    }
+    pasar_a_exec(pcb, cpu);
+}
+
+
+void ejecutar_RR(t_pcb* pcb)
+{
+    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
+    if (cpu == NULL) {
+        log_info(logger, "No hay CPUs disponibles");
+        queue_push(cola_ready, pcb);
+        return;
+    }
+    pasar_a_exec(pcb, cpu);
+
+    // timer solo acá, nunca toca FIFO
+    t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
+    cpu_trabajando->cpu = cpu;
+    cpu_trabajando->pcb_exec = pcb;
+    pthread_t h_quantum;
+    pthread_create(&h_quantum, NULL, contador_tiempo, (void*)cpu_trabajando);
+    pthread_detach(h_quantum);
+}
+
+
+
+void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
+
+        estados_t estado_anterior = proceso->estado;
+
+        proceso->estado=EXECUTE;
+        cpu_disponible->estado=OCUPADO;
+        log_info(logger,"##(%d) Pasa del estado %s al estado EXECUTE",proceso->pid,estado_anterior);
+
+        enviar_pid(cpu_disponible,proceso);
+}
 
 void pasar_a_ready(t_pcb* pcb){
     char* nombres_estados[] = {"NEW","READY","EXEC","BLOCK","EXIT"};
@@ -71,17 +107,6 @@ void pasar_a_ready(t_pcb* pcb){
 }
 
 
-
-void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
-
-        estados_t estado_anterior = proceso->estado;
-
-        proceso->estado=EXECUTE;
-        cpu_disponible->estado=OCUPADO;
-        log_info(logger,"##(%d) Pasa del estado %s al estado EXECUTE",proceso->pid,estado_anterior);
-
-        enviar_pid(cpu_disponible,proceso);
-}
 
 
 
@@ -171,40 +196,9 @@ enviar_IO(op_code operacion, t_pcb proceso){
 
 
 
-// Falta ejecutar_FIFO
-// Probar con este
 
 // ejecutar_FIFO: solo busca CPU y ejecuta
-void ejecutar_FIFO(t_pcb* pcb)
-{
-    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
-    if (cpu == NULL) {
-        log_info(logger, "No hay CPUs disponibles");
-        queue_push(cola_ready, pcb);
-        return;
-    }
-    pasar_a_exec(pcb, cpu);
-    // sin timer
-}
 
 //Probar este RR
 
 // ejecutar_RR: busca CPU, ejecuta, Y arranca el timer
-// void ejecutar_RR(t_pcb* pcb)
-// {
-//     t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
-//     if (cpu == NULL) {
-//         log_info(logger, "No hay CPUs disponibles");
-//         queue_push(cola_ready, pcb);
-//         return;
-//     }
-//     pasar_a_exec(pcb, cpu);
-
-//     // timer solo acá, nunca toca FIFO
-//     t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
-//     cpu_trabajando->cpu = cpu;
-//     cpu_trabajando->pcb_exec = pcb;
-//     pthread_t h_quantum;
-//     pthread_create(&h_quantum, NULL, contador_tiempo, (void*)cpu_trabajando);
-//     pthread_detach(h_quantum);
-// }

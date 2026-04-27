@@ -38,6 +38,7 @@ extern pthread_mutex_t mtx_lista_procesos;
 extern pthread_mutex_t mtx_cpus;
 extern sem_t sem_hay_cpu_libre;
 extern sem_t sem_hay_proceso_ready;
+extern sem_t sem_hay_proceso_new;
 
 
 t_config* obtener_config();
