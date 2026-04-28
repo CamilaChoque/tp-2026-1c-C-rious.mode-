@@ -11,6 +11,18 @@ int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
 
+pthread_mutex_t mtx_new;
+pthread_mutex_t mtx_ready;
+pthread_mutex_t mtx_block;
+pthread_mutex_t mtx_exec;
+pthread_mutex_t mtx_lista_procesos;
+pthread_mutex_t mtx_cpus;
+pthread_mutex_t mtx_interrupcion;
+sem_t sem_hay_cpu_libre;
+sem_t sem_hay_proceso_ready;
+sem_t sem_hay_proceso_new;
+sem_t sem_hay_proceso_block;
+
 t_config *obtener_config()
 {
     config = config_create("kernel_scheduler.config");
@@ -94,11 +106,11 @@ void inicializar(char* path_proceso_inicial)
     lista_procesos = list_create();
     proximo_pid    = 0;
     cpus_conectadas = list_create();
-    pthread_mutex_init(&mtx_ready, NULL);
-    pthread_mutex_init(&mtx_lista_procesos, NULL);
-    pthread_mutex_init(&mtx_cpus, NULL);
+    inicializar_mutex();
     sem_init(&sem_hay_cpu_libre,      0, 0);
     sem_init(&sem_hay_proceso_ready,  0, 0);
+    sem_init(&sem_hay_proceso_new,    0, 0);
+    sem_init(&sem_hay_proceso_block,  0, 0);
 
     obtener_config();
     logger = iniciar_logger();
@@ -118,4 +130,20 @@ void inicializar(char* path_proceso_inicial)
     t_pcb* proceso_inicial = crear_proceso(0, 0); 
     enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
 
+    /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
+    operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
+    mas volvera a aparecer x eso aparte creamos un hilo que este pendiente en pasar a ready nuevos 
+    procesos*/
+    pasar_a_ready(proceso_inicial);    
+    sem_post(&sem_hay_proceso_ready); //ya que el Proceso inicial esta en cola READY
+}
+
+void inicializar_mutex(){
+    pthread_mutex_init(&mtx_ready, NULL);
+    pthread_mutex_init(&mtx_lista_procesos, NULL);
+    pthread_mutex_init(&mtx_cpus, NULL);
+    pthread_mutex_init(&mtx_block,NULL);
+    pthread_mutex_init(&mtx_exec,NULL);
+    pthread_mutex_init(&mtx_new,NULL);
+    pthread_mutex_init(&mtx_interrupcion,NULL);
 }

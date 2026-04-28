@@ -6,13 +6,21 @@ int main(int argc, char *argv[])
 {
 
     saludar("kernel_scheduler");
-    inicializar(argv[2]);
+    inicializar(argv[2]); //arma las conexiones, inicializa loggers, config y empieza el 1er proceso
     log_info(logger, "Servidor listo para recibir cliente");
 
-    //
-    pthread_t h_planificador;
-    pthread_create(&h_planificador,NULL,(void*)planificador_corto_plazo,NULL);
-    pthread_detach(h_planificador);
+    //creamos un hilo que mande a ready el primer proceso creado como NEW y despues si llegan mas proceso en NEW pasa aca
+    pthread_t h_planificador_largo_plazo;
+    pthread_create(&h_planificador_largo_plazo,NULL,(void*)planificador_largo_plazo,NULL);
+    pthread_detach(h_planificador_largo_plazo);
+    
+    
+    //creamos un hilo que mande a ejeucta el primer proceso creado y despues si llegan mas proceso en ready tambien los ejecute
+    pthread_t h_planificador_corto_plazo;
+    pthread_create(&h_planificador_corto_plazo,NULL,(void*)planificador_corto_plazo,NULL);
+    pthread_detach(h_planificador_corto_plazo);
+    //creado asi xq si ponho un while(1) nunca ira al next while(1)
+
 
     while (1)
     {
