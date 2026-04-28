@@ -30,6 +30,12 @@ typedef enum
     I_EXIT
 } t_instruccion;
 
+typedef struct
+{
+    t_instruccion cod_instruccion;
+    char **args;
+} t_instruccion_deserializada;
+
 void inicializar_diccionario_instrucciones();
 t_instruccion obtener_instruccion_desde_string(char *instruccion_string);
 
