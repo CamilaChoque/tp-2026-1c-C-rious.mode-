@@ -39,10 +39,10 @@ void desalojar_proceso(void *args)
 char *fetch(uint32_t pid, uint32_t pc)
 {
     // Aramo el buffer con el PID y el PC
-    t_paquete paquete = crear_paquete(PROXIMA_INSTRUCCION);
-    paquete->buffer = crear_buffer(sizeof(utin32_t) * 2);
+    t_paquete *paquete = crear_paquete(PROXIMA_INSTRUCCION);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
     agregar_uint32_a_buffer(paquete->buffer, pid);
-    agregar_uint32_a_buffer(pc);
+    agregar_uint32_a_buffer(paquete->buffer, pc);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
@@ -56,10 +56,10 @@ char *fetch(uint32_t pid, uint32_t pc)
     case HANDSHAKE_OK:
         uint32_t payload_size;
         recv(socket_kernel_memory, &payload_size, sizeof(uint32_t), MSG_WAITALL);
-        t_buffer buffer_instruccion = crear_buffer(payload_size);
+        t_buffer *buffer_instruccion = crear_buffer(payload_size);
         recv(socket_kernel_memory, buffer_instruccion->stream, payload_size, MSG_WAITALL);
 
-        ui32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
+        uint32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
         char *instruccion = leer_string_de_buffer(buffer_instruccion, len_instruccion);
         liberar_buffer(buffer_instruccion);
         return instruccion;
