@@ -1,5 +1,8 @@
 #include "../include/instrucciones.h"
 
+/**
+ * @brief Inicializa el diccionario de instrucciones
+ */
 void inicializar_diccionario_instrucciones()
 {
     g_diccionario_instrucciones = dictionary_create();
@@ -43,6 +46,11 @@ void inicializar_diccionario_instrucciones()
     dictionary_put(g_diccionario_instrucciones, "EXIT", &cod_exit);
 }
 
+/**
+ * @brief Obtiene un codigo de instruccion desde un string
+ * @param instruccion_string: string de la instruccion
+ * @return codigo de instruccion decodificado
+ */
 t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
 {
     string_to_upper(instruccion_string);
