@@ -102,53 +102,72 @@ void *atender_cpu(void *arg)
     op_code cod_op = recibir_operacion(socket);
     while(cod_op != HANDSHAKE_ERROR)
     {
-        switch(cod_op)
-        {
-            case SYSCALL_IO_SLEEP: 
+        switch(cod_op){
+
+            case SYSCALL_IO_SLEEP:{
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_SLEEP;
+
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
+
                 if(list_find(l_block,es_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     pasar_a_block(proc_exec);
                 }else{
-                    enviar_IO(IO_SLEEP, proceso);break;
+                    enviar_IO(IO_SLEEP, *proc_exec);
                 }
-            case SYSCALL_IO_STDIN:
+                break;
+            }
+            case SYSCALL_IO_STDIN:{
+
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_STDIN;
+
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
                 
-                if(list_find(l_block,es_io_stdin!=NULL){ 
+                if(list_find(l_block,es_io_stdin!=NULL)){ 
                     pasar_a_block(proc_exec);
                 }else{
-                    enviar_IO(IO_STDIN, proceso);break;
+                    enviar_IO(IO_STDIN, *proc_exec);
                 }
-            case SYSCALL_IO_STDOUT:
+                break;
+            }
+            case SYSCALL_IO_STDOUT:{
+
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_STDOUT;
+
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
                 
                 if(list_find(l_block,es_io_stdout)!=NULL){ 
                     pasar_a_block(proc_exec);
                 }else{
-                    enviar_IO(IO_STDOUT, proceso);break;
+                    enviar_IO(IO_STDOUT, *proc_exec);
                 }
-            case SYSCALL_INIT_PROC: //falta: repensar , la logica planteada esta mal
+                    break;
+            }
+            case SYSCALL_INIT_PROC:{ 
+                //falta: repensar , la logica planteada esta mal
                 t_pcb proceso_nuevo = recibir_pid(socket);
                 
-                pasar_a_ready(proceso_nuevo);break;
+                pasar_a_ready(proceso_nuevo);
+                break;
+            }
             case SYSCALL_EXIT: //es solo de la CPU
                 int pid = recibir_pid(socket);
-                pasar_a_exit(proc_exec);break;
+                pasar_a_exit(proc_exec);
+                break;
             case FIN_IO: //listas -> colas : ready
             //falta: sacar procesos de listas bloqueados - eliminar de esta lista y encolarlo a ready
                 t_pcb* proceso = recibir_proceso(socket); //tiene que mandar el proceso no el pid - recibir PID y buscar x lista
                 log_info(logger,"##<%d> finalizó IO, pasa a READY",proceso->pid);
-                pasar_a_ready(proceso);break;
-            case PROCESO_DESALOJADO:
+                pasar_a_ready(proceso);
+                break;
+            case PROCESO_DESALOJADO:{
                 t_pcb proceso = recibir_pid(socket);
                 t_pcb* proceso = 
-                pasar_a_block(proceso);break; 
+                pasar_a_block(proceso);
+                break;
+            } 
             default:
             {
                 log_error(logger,"Operacion desconocida desde CPU socket %d", socket);
@@ -222,7 +241,7 @@ int recibir_pid(int socket_cliente){
 
 void enviar_IO(op_code operacion, t_pcb proceso){
 
-    t_io* io_disponible=list_find(ios_conectadas,esta_disponible);
+    t_io* io_disponible=list_find(ios_conectadas,esta_disponible_io);
     if(io_disponible!=NULL){
         t_paquete* paquete = crear_paquete(operacion);
         agregar_a_paquete(paquete,&proceso.pid,sizeof(int));

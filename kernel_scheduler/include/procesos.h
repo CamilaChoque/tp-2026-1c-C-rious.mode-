@@ -3,8 +3,6 @@
 
 #include "../../utils/include/utils.h"
 #include "config_kernel_scheduler.h"
-#include "comunicaciones.h"
-
 typedef struct {
     int socket_cpu;
     int id_cpu;

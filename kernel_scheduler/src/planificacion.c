@@ -1,5 +1,4 @@
-
-#include <../include/planificacion.h>
+#include "../include/planificacion.h"
 
 t_queue* q_new; //implementarlo en una funcion con queue_create();
 t_queue* q_ready;
@@ -78,15 +77,6 @@ void ejecutar_RR(t_pcb* pcb)
 }
 
 
-void ejecutar_algoritmo (t_pcb* pcb){
-    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
-        ejecutar_FIFO(pcb);
-    else if (strcmp(algoritmo,"RR") == 0)
-        ejecutar_RR(pcb);    
-}
-
-
-
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
         estados_t estado_anterior = proceso->estado;
@@ -110,9 +100,7 @@ void pasar_a_ready(t_pcb* pcb){
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY",
     pcb->pid, estado_anterior);
-
 }
-
 
 
 void pasar_a_exit(t_pcb* proceso){
@@ -142,11 +130,11 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
 
 
 void* contador_tiempo(void* arg){
-    t_cpu_aux cpu_trabajando = (t_cpu_aux)arg
+    t_cpu_aux* cpu_trabajando = (t_cpu_aux*)arg;
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
     usleep(tiempo_quantum*1000); //pregunta: microsegundos
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
-    enviar_interrupcion(cpu_trabajando);
+    enviar_interrupcion(cpu_trabajando->cpu);
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
     //falta: que se cancele interrupcion cuando llega un opcode=solic_cpu
 }
@@ -160,7 +148,7 @@ void pasar_a_block(t_pcb* proceso){
     list_add(l_block,proceso);
     pthread_mutex_unlock(&mtx_block);
 
-    sem_post(&sem_hay_proceso_block) //metimos proceso en bloqueo
+    sem_post(&sem_hay_proceso_block); //metimos proceso en bloqueo
     log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
     
 }

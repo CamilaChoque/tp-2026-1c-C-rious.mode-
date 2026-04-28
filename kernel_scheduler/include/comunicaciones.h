@@ -2,11 +2,10 @@
 #define COMUNICACIONES_H_
 
 #include "../../utils/include/utils.h"
-//#include "config_kernel_scheduler.h"
-#include "planificacion.h"
 #include "procesos.h"
+#include "globales.h"
 #include "evaluaciones.h"
-
+#include "planificacion.h"
 typedef enum{
     LIBRE,
     OCUPADO

@@ -2,6 +2,7 @@
 #define EVALUACIONES_H_
 
 #include "../../utils/include/utils.h"
+#include "comunicaciones.h"
 
 bool es_io_sleep(void* arg);
 bool es_io_stdin(void* arg);
