@@ -65,15 +65,18 @@ void ejecutar_RR(t_pcb* pcb)
     } // separar esto de RR, para que sea una funcion aparte, esto tambien sirve para FIFO
     pasar_a_exec(pcb, cpu);
 
-    // timer solo acá, nunca toca FIFO
     t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
+
     pthread_mutex_lock(&mtx_exec);
     cpu_trabajando->cpu = cpu;
     cpu_trabajando->pcb_exec = pcb;
-    pthread_t h_quantum;
+    
+    
+    // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
+    pthread_create(&(cpu_trabajando->h_quantum), NULL, contador_tiempo, (void*)cpu_trabajando);
+
+    pthread_detach(cpu_trabajando->h_quantum);
     pthread_mutex_unlock(&mtx_exec);
-    pthread_create(&h_quantum, NULL, contador_tiempo, (void*)cpu_trabajando);
-    pthread_detach(h_quantum);
 }
 
 

@@ -7,6 +7,7 @@ typedef struct {
     int socket_cpu;
     int id_cpu;
     t_pcb* proceso_actual;
+    pthread_t h_quantum;
 } t_cpu_info;
 
 t_pcb* crear_proceso(int pid, int prioridad);

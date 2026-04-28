@@ -3,7 +3,6 @@
 
 #include "../../utils/include/utils.h"
 #include "procesos.h"
-#include "globales.h"
 #include "evaluaciones.h"
 #include "planificacion.h"
 typedef enum{
@@ -11,9 +10,10 @@ typedef enum{
     OCUPADO
 }disponibilidad;
 typedef struct{
-    int id; //cpu_id
+    int id;
     disponibilidad estado;
-    int socket;  //socket_fd
+    int socket;
+    pthread_t h_quantum;
 } t_cpu;
 
 typedef struct{

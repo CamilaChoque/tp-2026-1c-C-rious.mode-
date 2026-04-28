@@ -2,17 +2,16 @@
 #define PLANIFICACION_H_
 
 #include "../../utils/include/utils.h"
-#include "globales.h"
 #include "config_kernel_scheduler.h"
-#include "comunicaciones.h" //en revision, desconozoc si causa recursividad infinita
+#include "comunicaciones.h"
 #include "evaluaciones.h"
-
-
 typedef struct{
     t_cpu cpu;
     t_pcb proceso_exec;
+    pthread_t h_quantum;
 }t_cpu_aux; //creado xq necesito del timer la cpu y el proceso en ejecucion
 
+//revisar si esta bien asi o necesita manejar punteros, habria que revisar donde se utiliza este struct
 
 
 void resolver_bloqueo();
