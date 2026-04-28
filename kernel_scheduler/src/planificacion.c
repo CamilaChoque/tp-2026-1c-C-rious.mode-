@@ -55,9 +55,6 @@ void ejecutar_FIFO(t_pcb* pcb)
     pasar_a_exec(pcb, cpu);
 }
 
-
-
-
 void ejecutar_RR(t_pcb* pcb)
 {
     t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
@@ -76,8 +73,6 @@ void ejecutar_RR(t_pcb* pcb)
     pthread_create(&h_quantum, NULL, contador_tiempo, (void*)cpu_trabajando);
     pthread_detach(h_quantum);
 }
-
-
 
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
@@ -103,8 +98,6 @@ void pasar_a_ready(t_pcb* pcb){
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY",
     pcb->pid, estado_anterior);
-    // Aca el signo de pregunta es un condicional en el log, si el estado anterior era new, entonces imprime NEW, si no BLOCK.
-
 }
 
 void pasar_a_exit(t_pcb* proceso){
