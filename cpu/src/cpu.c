@@ -21,6 +21,9 @@ bool g_interrupciones_pendientes;
 pthread_mutex_t g_mx_estado_cpu;
 pthread_mutex_t g_mx_interrupciones;
 
+// Diccionario de isntrucciones
+t_dictionary *g_diccionario_instrucciones;
+
 int main(int argc, char *argv[])
 {
     // Verificar que se hayan proporcionado los argumentos necesarios
@@ -87,5 +90,6 @@ int main(int argc, char *argv[])
     pthread_mutex_destroy(&g_mx_lista_memory_sticks);
     pthread_mutex_destroy(&g_mx_estado_cpu);
     pthread_mutex_destroy(&g_mx_interrupciones);
+    dictionary_destroy(g_diccionario_instrucciones);
     return 0;
 }

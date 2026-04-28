@@ -1,0 +1,58 @@
+#include "../include/instrucciones.h"
+
+void inicializar_diccionario_instrucciones()
+{
+    g_diccionario_instrucciones = dictionary_create();
+
+    static t_instruccion cod_noop = NOOP;
+    static t_instruccion cod_set = SET;
+    static t_instruccion cod_mov_in = MOV_IN;
+    static t_instruccion cod_mov_out = MOV_OUT;
+    static t_instruccion cod_sum = SUM;
+    static t_instruccion cod_sub = SUB;
+    static t_instruccion cod_jnz = JNZ;
+    static t_instruccion cod_copy_mem = COPY_MEM;
+    static t_instruccion cod_mutex_create = MUTEX_CREATE;
+    static t_instruccion cod_mutex_lock = MUTEX_LOCK;
+    static t_instruccion cod_mutex_unlock = MUTEX_UNLOCK;
+    static t_instruccion cod_mem_alloc = MEM_ALLOC;
+    static t_instruccion cod_mem_free = MEM_FREE;
+    static t_instruccion cod_sleep = SLEEP;
+    static t_instruccion cod_stdout = STDOUT;
+    static t_instruccion cod_stdin = STDIN;
+    static t_instruccion cod_init_proc = INIT_PROC;
+    static t_instruccion cod_exit = I_EXIT;
+
+    dictionary_put(g_diccionario_instrucciones, "NOOP", &cod_noop);
+    dictionary_put(g_diccionario_instrucciones, "SET", &cod_set);
+    dictionary_put(g_diccionario_instrucciones, "MOV_IN", &cod_mov_in);
+    dictionary_put(g_diccionario_instrucciones, "MOV_OUT", &cod_mov_out);
+    dictionary_put(g_diccionario_instrucciones, "SUM", &cod_sum);
+    dictionary_put(g_diccionario_instrucciones, "SUB", &cod_sub);
+    dictionary_put(g_diccionario_instrucciones, "JNZ", &cod_jnz);
+    dictionary_put(g_diccionario_instrucciones, "COPY_MEM", &cod_copy_mem);
+    dictionary_put(g_diccionario_instrucciones, "MUTEX_CREATE", &cod_mutex_create);
+    dictionary_put(g_diccionario_instrucciones, "MUTEX_LOCK", &cod_mutex_lock);
+    dictionary_put(g_diccionario_instrucciones, "MUTEX_UNLOCK", &cod_mutex_unlock);
+    dictionary_put(g_diccionario_instrucciones, "MEM_ALLOC", &cod_mem_alloc);
+    dictionary_put(g_diccionario_instrucciones, "MEM_FREE", &cod_mem_free);
+    dictionary_put(g_diccionario_instrucciones, "SLEEP", &cod_sleep);
+    dictionary_put(g_diccionario_instrucciones, "STDOUT", &cod_stdout);
+    dictionary_put(g_diccionario_instrucciones, "STDIN", &cod_stdin);
+    dictionary_put(g_diccionario_instrucciones, "INIT_PROC", &cod_init_proc);
+    dictionary_put(g_diccionario_instrucciones, "EXIT", &cod_exit);
+}
+
+t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
+{
+    string_to_upper(instruccion_string);
+
+    t_instruccion *cod_instruccion = dictionary_get(g_diccionario_instrucciones, instruccion_string);
+
+    if (cod_instruccion == NULL)
+    {
+        return INVALID;
+    }
+
+    return *cod_instruccion;
+}
