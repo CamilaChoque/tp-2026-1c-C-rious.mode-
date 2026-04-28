@@ -2,7 +2,6 @@
 #define COMUNICACIONES_H_
 
 #include "../../utils/include/utils.h"
-#include "procesos.h"
 #include "evaluaciones.h"
 #include "planificacion.h"
 typedef enum{
@@ -15,6 +14,13 @@ typedef struct{
     int socket;
     pthread_t h_quantum;
 } t_cpu;
+
+typedef struct {
+    int socket_cpu;
+    int id_cpu;
+    t_pcb* proceso_actual;
+    pthread_t h_quantum;
+} t_cpu_info;
 
 typedef struct{
     int io_id;

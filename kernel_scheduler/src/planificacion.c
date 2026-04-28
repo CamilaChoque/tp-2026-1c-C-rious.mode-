@@ -1,12 +1,10 @@
 #include "../include/planificacion.h"
 
-t_queue* q_new; //implementarlo en una funcion con queue_create();
-t_queue* q_ready;
+t_queue* cola_new; //implementarlo en una funcion con queue_create();
+t_queue* cola_ready;
 //t_list* l_execute; //no me importa el orden xq se ejeucta una vez a la vez
 t_pcb* proc_exec;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
-t_queue* q_susp_block;
-t_queue* q_exit; //parece que no es necesario xq el proceso se destruye de una
 char* algoritmos;
 
 
@@ -26,11 +24,13 @@ void planificador_corto_plazo()
     t_pcb* pcb;
     while(1) {
         sem_wait(&sem_hay_proceso_ready);
+        sem_wait(&sem_hay_cpu_libre);
+
         pthread_mutex_lock(&mtx_ready);
         pcb = (t_pcb*)queue_pop(cola_ready);
         pthread_mutex_unlock(&mtx_ready);
 
-        ejecutar_algoritmo()
+        ejecutar_algoritmo(pcb);
     }
 }
 
@@ -43,27 +43,15 @@ void ejecutar_algoritmo (t_pcb* pcb){
 
 void ejecutar_FIFO(t_pcb* pcb)
 {
-    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
-    if (cpu == NULL) {
-        log_info(logger, "No hay CPUs disponibles");
-        queue_push(cola_ready, pcb);
-        return;
-    }
-    pasar_a_exec(pcb, cpu);
+    despachar_proceso(pcb);
 }
 
 
 void ejecutar_RR(t_pcb* pcb)
 {
-    //mutex? no xq se ejeucta una vez  por procesos, no esta desarrollado p/q procesos se avalanchen a usar este recurso
-    //falta: nose si es necesario poner un semaforo de cpu_disponible asi cuando no hay cpu conectada no avanza aqui - aunque tiene mas sentido semaforo de cpu_disponible no conectados (puede estar conectado y estas ocupado)
-    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
-    if (cpu == NULL) {
-        log_info(logger, "No hay CPUs disponibles");
-        queue_push(cola_ready, pcb);
-        return;
-    } // separar esto de RR, para que sea una funcion aparte, esto tambien sirve para FIFO
-    pasar_a_exec(pcb, cpu);
+    t_cpu* cpu = despachar_proceso(pcb);
+
+    if (cpu == NULL) return;
 
     t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
 
@@ -73,13 +61,14 @@ void ejecutar_RR(t_pcb* pcb)
     
     
     // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
-    pthread_create(&(cpu_trabajando->h_quantum), NULL, contador_tiempo, (void*)cpu_trabajando);
+    pthread_create(&(cpu->h_quantum), NULL, contador_tiempo, (void*)cpu_trabajando);
 
-    pthread_detach(cpu_trabajando->h_quantum);
+    pthread_detach(cpu->h_quantum);
     pthread_mutex_unlock(&mtx_exec);
 }
 
-
+// se intenta imprimir un enum(estados_t) directamente con %s, esto imprime char, no numeros, me va a dar segment fault creo
+// falta una funcion aux char* estado_a_string(estados_t estado) por ejemplo, para que me devuelva los estados en texto., sucede lo mismo en pasar_a_ready
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
         estados_t estado_anterior = proceso->estado;
@@ -120,7 +109,7 @@ void pasar_a_exit(t_pcb* proceso){
     list_remove_and_destroy_element(lista_procesos,list_index_of(lista_procesos, proceso),free);
     pthread_mutex_unlock(&mtx_lista_procesos);
 
-    ejecutar_proceso();
+    sem_post(&sem_hay_cpu_libre);
 }
 
 
@@ -138,12 +127,14 @@ void* contador_tiempo(void* arg){
     usleep(tiempo_quantum*1000); //pregunta: microsegundos
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando->cpu);
+    free(cpu_trabajando);
+
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
     //falta: que se cancele interrupcion cuando llega un opcode=solic_cpu
 }
 
 
-void pasar_a_block(t_pcb* proceso){
+void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=BLOCK;
         
@@ -151,7 +142,12 @@ void pasar_a_block(t_pcb* proceso){
     list_add(l_block,proceso);
     pthread_mutex_unlock(&mtx_block);
 
-    sem_post(&sem_hay_proceso_block); //metimos proceso en bloqueo
+    pthread_mutex_lock(&mtx_cpus);
+    cpu->estado = LIBRE;
+    pthread_mutex_unlock(&mtx_cpus);
+
+    sem_post(&sem_hay_proceso_block);
+    sem_post(&sem_hay_cpu_libre);
     log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
     
 }

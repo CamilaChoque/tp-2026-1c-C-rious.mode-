@@ -204,7 +204,7 @@ void *atender_cpu(void *arg)
                 }
                 pthread_mutex_unlock(&mtx_cpus);
                     
-                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proc_exec->pid);
+                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proc_exec->pid)
                 pasar_a_ready(proc_exec);
                 proc_exec = NULL;
 
