@@ -108,12 +108,12 @@ void *atender_cpu(void *arg)
             case SYSCALL_MUTEX_UNLOCK:break;
             case SYSCALL_MUTEX_LOCK:break;
             case SYSCALL_MEM_ALLOC:
-                t_ped_memoria solicitud = recibir_solic_memoria(socket);
-                enviar_KM(solicitud,MEM_ALLOC);
+                t_ped_memoria solicitud = recibir_ped_memoria(socket);
+                enviar_KM(MEM_ALLOC,solicitud,socket);
                 break;
             case SYSCALL_MEM_FREE:     
-                t_ped_memoria solicitud = recibir_solic_memoria(socket);
-                enviar_KM(solicitud,MEM_FREE);
+                t_ped_memoria solicitud = recibir_ped_memoria(socket);
+                enviar_KM(MEM_FREE,solicitud,socket);
                 break;      
             case SYSCALL_IO_SLEEP: 
                 int pid_proceso = recibir_pid(socket);
@@ -232,9 +232,7 @@ int recibir_pid(int socket_cliente){
 }
 
 
-
-
-t_ped_memoria recibir_solic_memoria(int socket_cliente){
+t_ped_memoria recibir_ped_memoria(int socket_cliente){
     t_ped_memoria solicitud;
     
     uint32_t size;
@@ -249,6 +247,12 @@ t_ped_memoria recibir_solic_memoria(int socket_cliente){
     return solicitud;
 }
 
+void enviar_KM(op_code operacion, t_ped_memoria pedido,int socket_fd){
+    t_paquete* paquete = crear_paquete(operacion);
+    agregar_a_paquete(paquete,&pedido,sizeof(int));
+    enviar_paquete(paquete,socket_fd);
+    eliminar_paquete(paquete);
+}
 void enviar_IO(op_code operacion, t_pcb proceso){
 
     t_io* io_disponible=list_find(ios_conectadas,esta_disponible);

@@ -40,4 +40,6 @@ int recibir_pid(int socket_cliente);
 void enviar_IO(op_code operacion, int pid);
 bool proc_block_contiene(t_list* l_block,op_code IO_STDIN);
 void enviar_IO(op_code operacion, t_pcb proceso);
+t_ped_memoria recibir_ped_memoria(int socket_cliente);
+void enviar_KM(op_code operacion, t_ped_memoria pedido,int socket_fd);
 #endif
