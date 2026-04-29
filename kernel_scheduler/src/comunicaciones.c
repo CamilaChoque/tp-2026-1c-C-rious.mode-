@@ -104,6 +104,11 @@ void *atender_cpu(void *arg)
     {
         switch(cod_op)
         {
+            case SYSCALL_MUTEX_CREATE: break;          
+            case SYSCALL_MUTEX_UNLOCK:break;
+            case SYSCALL_MUTEX_LOCK:break;
+            case SYSCALL_MEM_ALLOC:break;
+            case SYSCALL_MEM_FREE:     break;      
             case SYSCALL_IO_SLEEP: 
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_SLEEP;
@@ -111,8 +116,8 @@ void *atender_cpu(void *arg)
                 if(list_find(l_block,es_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     pasar_a_block(proc_exec);
                 }else{
-                    enviar_IO(IO_SLEEP, proceso);break;
-                }
+                    enviar_IO(IO_SLEEP, proceso);
+                }break;
             case SYSCALL_IO_STDIN:
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_STDIN;
@@ -121,8 +126,8 @@ void *atender_cpu(void *arg)
                 if(list_find(l_block,es_io_stdin!=NULL){ 
                     pasar_a_block(proc_exec);
                 }else{
-                    enviar_IO(IO_STDIN, proceso);break;
-                }
+                    enviar_IO(IO_STDIN, proceso);
+                }break;
             case SYSCALL_IO_STDOUT:
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_STDOUT;
@@ -131,8 +136,8 @@ void *atender_cpu(void *arg)
                 if(list_find(l_block,es_io_stdout)!=NULL){ 
                     pasar_a_block(proc_exec);
                 }else{
-                    enviar_IO(IO_STDOUT, proceso);break;
-                }
+                    enviar_IO(IO_STDOUT, proceso);
+                }break;
             case SYSCALL_INIT_PROC: //falta: repensar , la logica planteada esta mal
                 t_pcb proceso_nuevo = recibir_pid(socket);
                 
