@@ -19,11 +19,17 @@ void ejecutar_proceso(void *args)
     while (continuar_ejecutando)
     {
         log_info(logger, "Ejecutando proceso con PID: %d y Program Counter: %d", pid, pc);
+        // Fase Fetch: obtengo la proxima instruccion
         instruccion = fetch(pid, pc);
+
+        // Fase Decode: Deserializo la instrucción en codigo de instruccion y parámetros.
         t_instruccion_deserializada *instruccion_a_ejecutar = decode(instruccion);
-        execute();
-        chequear_interrupciones();
-        break; // TODO: eliminar este break para que el proceso siga ejecutándose
+
+        // Fase Execute: Ejecuto la instrucción correspondiente y actualizo el PC
+        execute(instruccion_a_ejecutar);
+
+        // Fase Check Interrupt: Verifico interrupciones y actúo en consecuencia.
+        continuar_ejecutando = chequear_interrupciones();
     }
 
     free(instruccion);
@@ -84,13 +90,17 @@ t_instruccion_deserializada *decode(char *instruccion_string)
     return instruccion;
 }
 
-void execute()
+/**
+ * @brief Fase de ejecucion de la instruccion obtenida
+ * @param instruccion_a_ejecutar Instrucción deserializada en código de isntrucción y parámetros
+ */
+void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
 {
     // TODO: ejecutar instrucción decodificada
     sleep(1000);
 }
 
-void chequear_interrupciones()
+bool chequear_interrupciones()
 {
     bool hay_interrupciones = false;
     // TODO: verificar si hay interrupciones pendientes
@@ -103,6 +113,7 @@ void chequear_interrupciones()
         g_interrupciones_pendientes = false;
     }
     pthread_mutex_unlock(&g_mx_interrupciones);
+    return !hay_interrupciones;
 }
 
 t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)

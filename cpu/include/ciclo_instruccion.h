@@ -18,8 +18,8 @@ void ejecutar_proceso(void *argumento);
 void desalojar_proceso(void *argumento);
 char *fetch(uint32_t pid, uint32_t pc);
 t_instruccion_deserializada *decode(char *instruccion_string);
-void execute();
-void chequear_interrupciones();
+void execute(t_instruccion_deserializada *instruccion_a_ejecutar);
+bool chequear_interrupciones();
 t_contexto *obtener_contexto_de_ejecucion(uint32_t pid);
 
 #endif /* CICLO_INSTRUCCION_H_ */
