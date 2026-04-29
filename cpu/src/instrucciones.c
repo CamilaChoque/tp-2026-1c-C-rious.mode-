@@ -105,7 +105,7 @@ void ejecutar_set(char *registro, char *valor)
         g_registros->EDX = atoi(valor);
         break;
     default:
-        log_error(logger, "No se puede asignar el registro %s o es inválido", valor);
+        log_error(logger, "No se puede asignar el registro %s o es inválido", registro);
         break;
     }
 }

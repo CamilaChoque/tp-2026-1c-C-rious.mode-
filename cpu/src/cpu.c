@@ -94,5 +94,6 @@ int main(int argc, char *argv[])
     pthread_mutex_destroy(&g_mx_estado_cpu);
     pthread_mutex_destroy(&g_mx_interrupciones);
     dictionary_destroy(g_diccionario_instrucciones);
+    dictionary_destroy(g_diccionario_registros);
     return 0;
 }
