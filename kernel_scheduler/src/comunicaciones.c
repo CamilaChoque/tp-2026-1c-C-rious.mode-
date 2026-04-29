@@ -262,6 +262,7 @@ t_ped_memoria recibir_ped_memoria(int socket_cliente){
     
     leer_buffer(buffer,solicitud.id_segmento ,size);
     leer_buffer(buffer,solicitud.tamanio,size);
+    leer_buffer(buffer,solicitud.pid,size);
     liberar_buffer(buffer);
     return solicitud;
 }

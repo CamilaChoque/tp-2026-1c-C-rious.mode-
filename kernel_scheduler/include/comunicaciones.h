@@ -26,6 +26,7 @@ typedef struct{
 typedef struct{
     int id_segmento;
     int tamanio;
+    int pid;
 }t_ped_memoria;
 //Esto es para hacer una lista con los modulos conectados, implementar mas adelante.
 
