@@ -107,8 +107,14 @@ void *atender_cpu(void *arg)
             case SYSCALL_MUTEX_CREATE: break;          
             case SYSCALL_MUTEX_UNLOCK:break;
             case SYSCALL_MUTEX_LOCK:break;
-            case SYSCALL_MEM_ALLOC:break;
-            case SYSCALL_MEM_FREE:     break;      
+            case SYSCALL_MEM_ALLOC:
+                t_ped_memoria solicitud = recibir_solic_memoria(socket);
+                enviar_KM(solicitud,MEM_ALLOC);
+                break;
+            case SYSCALL_MEM_FREE:     
+                t_ped_memoria solicitud = recibir_solic_memoria(socket);
+                enviar_KM(solicitud,MEM_FREE);
+                break;      
             case SYSCALL_IO_SLEEP: 
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_SLEEP;
@@ -218,11 +224,29 @@ int recibir_pid(int socket_cliente){
     t_buffer buffer=crear_buffer(size);
     int pid_recv;
     recv(socket_cliente,&size,sizeof(uint32_t),MSG_WAITALL);
-    buffer = recibir_buffer(size);
+    buffer = recibir_buffer(size,socket_cliente);
     recv(socket_cliente,buffer,*size,MSG_WAITALL);
-    pid_recv = leer_buffer(buffer,pid_recv,size);
+    leer_buffer(buffer,pid_recv,size);
     liberar_buffer(buffer);
     return pid_recv;
+}
+
+
+
+
+t_ped_memoria recibir_solic_memoria(int socket_cliente){
+    t_ped_memoria solicitud;
+    
+    uint32_t size;
+    t_buffer buffer=crear_buffer(size);
+    recv(socket_cliente,&size,sizeof(uint32_t),MSG_WAITALL);
+    buffer = recibir_buffer(size,socket_cliente);
+    recv(socket_cliente,buffer,*size,MSG_WAITALL);
+    
+    leer_buffer(buffer,solicitud.id_segmento ,size);
+    leer_buffer(buffer,solicitud.tamanio,size);
+    liberar_buffer(buffer);
+    return solicitud;
 }
 
 void enviar_IO(op_code operacion, t_pcb proceso){

@@ -22,6 +22,11 @@ typedef struct{
     disponibilidad estado;
     int socket_fd;
 } t_io;
+
+typedef struct{
+    int id_segmento;
+    int tamanio;
+}t_ped_memoria;
 //Esto es para hacer una lista con los modulos conectados, implementar mas adelante.
 
 extern int socket_cpu;
