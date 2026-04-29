@@ -96,8 +96,15 @@ t_instruccion_deserializada *decode(char *instruccion_string)
  */
 void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
 {
-    // TODO: ejecutar instrucción decodificada
-    sleep(1000);
+    switch (instruccion_a_ejecutar->cod_instruccion)
+    {
+    case NOOP:
+        ejecutar_noop();
+        break;
+
+    default:
+        break;
+    }
 }
 
 bool chequear_interrupciones()

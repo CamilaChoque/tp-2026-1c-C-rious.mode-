@@ -39,4 +39,7 @@ typedef struct
 void inicializar_diccionario_instrucciones();
 t_instruccion obtener_instruccion_desde_string(char *instruccion_string);
 
+// Instrucciones:
+void ejecutar_noop(void);
+
 #endif

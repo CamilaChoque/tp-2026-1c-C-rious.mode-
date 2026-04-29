@@ -64,3 +64,12 @@ t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
 
     return *cod_instruccion;
 }
+
+/**
+ * @brief Instruccion NOOP
+ * @note Representa la instrucción No Operation, es decir, va a consumir solamente el tiempo del ciclo de instrucción.
+ */
+void ejecutar_noop()
+{
+    // NOOP
+}
