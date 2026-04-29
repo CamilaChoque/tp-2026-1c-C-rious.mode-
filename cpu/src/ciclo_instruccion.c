@@ -101,7 +101,8 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     case NOOP:
         ejecutar_noop();
         break;
-
+    case SET:
+        ejecutar_set(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
     default:
         break;
     }

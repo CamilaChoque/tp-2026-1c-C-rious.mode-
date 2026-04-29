@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <commons/string.h>
 #include <commons/collections/dictionary.h>
+#include "../../utils/include/contexto.h"
+#include "registros.h"
 
 extern t_dictionary *g_diccionario_instrucciones;
 
@@ -41,5 +43,6 @@ t_instruccion obtener_instruccion_desde_string(char *instruccion_string);
 
 // Instrucciones:
 void ejecutar_noop(void);
+void ejecutar_set(char *registro, char *valor);
 
 #endif

@@ -1,5 +1,7 @@
 #include "../include/instrucciones.h"
 
+extern t_registros *g_registros;
+
 /**
  * @brief Inicializa el diccionario de instrucciones
  */
@@ -72,4 +74,38 @@ t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
 void ejecutar_noop()
 {
     // NOOP
+}
+
+void ejecutar_set(char *registro, char *valor)
+{
+    switch (obtener_instruccion_desde_string(registro))
+    {
+    case AX:
+        g_registros->AX = atoi(valor);
+        break;
+    case BX:
+        g_registros->BX = atoi(valor);
+        break;
+    case CX:
+        g_registros->CX = atoi(valor);
+        break;
+    case DX:
+        g_registros->DX = atoi(valor);
+        break;
+    case EAX:
+        g_registros->EAX = atoi(valor);
+        break;
+    case EBX:
+        g_registros->EBX = atoi(valor);
+        break;
+    case ECX:
+        g_registros->ECX = atoi(valor);
+        break;
+    case EDX:
+        g_registros->EDX = atoi(valor);
+        break;
+    default:
+        log_error(logger, "No se puede asignar el registro %s o es inválido", valor);
+        break;
+    }
 }
