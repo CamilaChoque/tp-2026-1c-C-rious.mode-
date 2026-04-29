@@ -1,0 +1,47 @@
+#include "../include/registros.h"
+
+extern t_dictionary *g_diccionario_registros;
+
+/**
+ * @brief Inicializa el diccionario de registros con sus códigos
+ */
+void inicializar_diccionario_registros()
+{
+    g_diccionario_registros = dictionary_create();
+    static t_cod_registro registro_PC = PC;
+    static t_cod_registro registro_AX = AX;
+    static t_cod_registro registro_BX = BX;
+    static t_cod_registro registro_CX = CX;
+    static t_cod_registro registro_DX = DX;
+    static t_cod_registro registro_EAX = EAX;
+    static t_cod_registro registro_EBX = EBX;
+    static t_cod_registro registro_ECX = ECX;
+    static t_cod_registro registro_EDX = EDX;
+    static t_cod_registro registro_SI = SI;
+    static t_cod_registro registro_DI = DI;
+    dictionary_put(d_registros, "PC", registro_PC);
+    dictionary_put(d_registros, "AX", registro_AX);
+    dictionary_put(d_registros, "BX", registro_BX);
+    dictionary_put(d_registros, "CX", registro_CX);
+    dictionary_put(d_registros, "DX", registro_DX);
+    dictionary_put(d_registros, "EAX", registro_EAX);
+    dictionary_put(d_registros, "EBX", registro_EBX);
+    dictionary_put(d_registros, "ECX", registro_ECX);
+    dictionary_put(d_registros, "EDX", registro_EDX);
+    dictionary_put(d_registros, "SI", registro_SI);
+    dictionary_put(d_registros, "DI", registro_DI);
+};
+
+/**
+ * @brief Obtiene codigo de registro a partir de un string
+ * @param[in] registro_string String desde donde se obtiene el registro
+ * @warning Se asume que el string siempre es un registro valido
+ */
+t_cod_registro obtener_cod_registros_desde_string(char *registro_string)
+{
+    string_to_upper(registro_string);
+
+    t_cod_registro *registro = dictionary_get(g_diccionario_registros, registro_string);
+
+    return *registro;
+};
