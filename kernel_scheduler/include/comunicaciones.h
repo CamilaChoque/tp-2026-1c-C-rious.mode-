@@ -2,20 +2,25 @@
 #define COMUNICACIONES_H_
 
 #include "../../utils/include/utils.h"
-//#include "config_kernel_scheduler.h"
-#include "planificacion.h"
-#include "procesos.h"
 #include "evaluaciones.h"
-
+#include "planificacion.h"
 typedef enum{
     LIBRE,
     OCUPADO
 }disponibilidad;
 typedef struct{
-    int id; //cpu_id
+    int id;
     disponibilidad estado;
-    int socket;  //socket_fd
+    int socket;
+    pthread_t h_quantum;
 } t_cpu;
+
+typedef struct {
+    int socket_cpu;
+    int id_cpu;
+    t_pcb* proceso_actual;
+    pthread_t h_quantum;
+} t_cpu_info;
 
 typedef struct{
     int io_id;
