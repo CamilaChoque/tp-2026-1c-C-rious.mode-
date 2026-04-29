@@ -107,15 +107,19 @@ void *atender_cpu(void *arg)
             case SYSCALL_MUTEX_CREATE: break;          
             case SYSCALL_MUTEX_UNLOCK:break;
             case SYSCALL_MUTEX_LOCK:break;
-            case SYSCALL_MEM_ALLOC:
+            case SYSCALL_MEM_ALLOC:{
                 t_ped_memoria solicitud = recibir_ped_memoria(socket);
                 enviar_KM(MEM_ALLOC,solicitud,socket);
                 break;
-            case SYSCALL_MEM_FREE:     
+            }
+                
+            case SYSCALL_MEM_FREE:{
                 t_ped_memoria solicitud = recibir_ped_memoria(socket);
                 enviar_KM(MEM_FREE,solicitud,socket);
-                break;      
-            case SYSCALL_IO_SLEEP: 
+                break;
+            }
+                      
+            case SYSCALL_IO_SLEEP: {
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_SLEEP;
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
@@ -124,7 +128,9 @@ void *atender_cpu(void *arg)
                 }else{
                     enviar_IO(IO_SLEEP, proceso);
                 }break;
-            case SYSCALL_IO_STDIN:
+            }
+                
+            case SYSCALL_IO_STDIN:{
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_STDIN;
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
@@ -134,7 +140,9 @@ void *atender_cpu(void *arg)
                 }else{
                     enviar_IO(IO_STDIN, proceso);
                 }break;
-            case SYSCALL_IO_STDOUT:
+            }
+                
+            case SYSCALL_IO_STDOUT:{
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_STDOUT;
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
@@ -144,22 +152,33 @@ void *atender_cpu(void *arg)
                 }else{
                     enviar_IO(IO_STDOUT, proceso);
                 }break;
-            case SYSCALL_INIT_PROC: //falta: repensar , la logica planteada esta mal
+            }
+                
+            case SYSCALL_INIT_PROC:{ //falta: repensar , la logica planteada esta mal
                 t_pcb proceso_nuevo = recibir_pid(socket);
                 
                 pasar_a_ready(proceso_nuevo);break;
-            case SYSCALL_EXIT: //es solo de la CPU
+            }
+                
+            case SYSCALL_EXIT: { //es solo de la CPU
                 int pid = recibir_pid(socket);
                 pasar_a_exit(proc_exec);break;
+            }
+                
             case FIN_IO: //listas -> colas : ready
             //falta: sacar procesos de listas bloqueados - eliminar de esta lista y encolarlo a ready
-                t_pcb* proceso = recibir_proceso(socket); //tiene que mandar el proceso no el pid - recibir PID y buscar x lista
-                log_info(logger,"##<%d> finalizó IO, pasa a READY",proceso->pid);
-                pasar_a_ready(proceso);break;
-            case PROCESO_DESALOJADO:
+                {
+                    t_pcb* proceso = recibir_proceso(socket); //tiene que mandar el proceso no el pid - recibir PID y buscar x lista
+                    log_info(logger,"##<%d> finalizó IO, pasa a READY",proceso->pid);
+                    pasar_a_ready(proceso);break;
+                }
+                
+            case PROCESO_DESALOJADO:{
                 t_pcb proceso = recibir_pid(socket);
                 t_pcb* proceso = 
                 pasar_a_block(proceso);break; 
+            }
+                
             default:
             {
                 log_error(logger,"Operacion desconocida desde CPU socket %d", socket);
@@ -249,7 +268,7 @@ t_ped_memoria recibir_ped_memoria(int socket_cliente){
 
 void enviar_KM(op_code operacion, t_ped_memoria pedido,int socket_fd){
     t_paquete* paquete = crear_paquete(operacion);
-    agregar_a_paquete(paquete,&pedido,sizeof(int));
+    agregar_a_paquete(paquete,&pedido,sizeof(t_ped_memoria);
     enviar_paquete(paquete,socket_fd);
     eliminar_paquete(paquete);
 }
