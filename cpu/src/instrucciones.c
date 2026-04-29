@@ -78,7 +78,7 @@ void ejecutar_noop()
 
 void ejecutar_set(char *registro, char *valor)
 {
-    switch (obtener_instruccion_desde_string(registro))
+    switch (obtener_cod_registros_desde_string(registro))
     {
     case AX:
         g_registros->AX = atoi(valor);
