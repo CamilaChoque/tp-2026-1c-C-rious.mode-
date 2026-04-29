@@ -31,6 +31,8 @@ typedef struct{
 
 extern int socket_cpu;
 extern int socket_io;
+extern int pid_a_buscar;
+extern int socket_a_buscar;
 
 void* atender_cliente(void* arg);
 void* atender_cpu(void* arg);
@@ -40,4 +42,6 @@ int recibir_pid(int socket_cliente);
 void enviar_IO(op_code operacion, int pid);
 bool proc_block_contiene(t_list* l_block,op_code IO_STDIN);
 void enviar_IO(op_code operacion, t_pcb proceso);
+bool socket_cpu_encontrado(void* p);
+bool pid_encontrado(void* p);
 #endif

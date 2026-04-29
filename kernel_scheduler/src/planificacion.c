@@ -43,28 +43,30 @@ void ejecutar_algoritmo (t_pcb* pcb){
 
 void ejecutar_FIFO(t_pcb* pcb)
 {
-    despachar_proceso(pcb);
+    t_cpu* cpu = despachar_proceso(pcb);
+    if (cpu == NULL)
+    log_info(logger, "## (%d) No hay CPU disponible, vuelve a READY", pcb->pid);
 }
+
 
 
 void ejecutar_RR(t_pcb* pcb)
 {
     t_cpu* cpu = despachar_proceso(pcb);
-
-    if (cpu == NULL) return;
+    if (cpu == NULL)
+    {
+        log_info(logger, "## (%d) No hay CPU disponible, vuelve a READY", pcb->pid);
+        return;
+    }
 
     t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
-
-    pthread_mutex_lock(&mtx_exec);
     cpu_trabajando->cpu = cpu;
     cpu_trabajando->pcb_exec = pcb;
     
-    
+
     // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
     pthread_create(&(cpu->h_quantum), NULL, contador_tiempo, (void*)cpu_trabajando);
-
     pthread_detach(cpu->h_quantum);
-    pthread_mutex_unlock(&mtx_exec);
 }
 
 // se intenta imprimir un enum(estados_t) directamente con %s, esto imprime char, no numeros, me va a dar segment fault creo
@@ -106,7 +108,8 @@ void pasar_a_exit(t_pcb* proceso){
     eliminar_paquete(paquete);
 
     pthread_mutex_lock(&mtx_lista_procesos);
-    list_remove_and_destroy_element(lista_procesos,list_index_of(lista_procesos, proceso),free);
+    pid_a_buscar = proceso->pid;
+    list_remove_and_destroy_by_condition(lista_procesos, pid_encontrado,free);
     pthread_mutex_unlock(&mtx_lista_procesos);
 
     sem_post(&sem_hay_cpu_libre);

@@ -102,7 +102,7 @@ void inicializar(char* path_proceso_inicial)
 {
     cola_new       = queue_create();
     cola_ready     = queue_create();
-    cola_block     = queue_create();
+    l_block        = queue_create();
     lista_procesos = list_create();
     proximo_pid    = 0;
     cpus_conectadas = list_create();
@@ -133,9 +133,7 @@ void inicializar(char* path_proceso_inicial)
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
     operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
     mas volvera a aparecer x eso aparte creamos un hilo que este pendiente en pasar a ready nuevos 
-    procesos*/
-    pasar_a_ready(proceso_inicial);    
-    sem_post(&sem_hay_proceso_ready); //ya que el Proceso inicial esta en cola READY
+    procesos*/ 
 }
 
 void inicializar_mutex(){

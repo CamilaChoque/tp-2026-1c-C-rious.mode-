@@ -39,7 +39,6 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
         log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
         pasar_a_exit(pcb);
     }
-    pasar_a_ready(pcb);
 }
 
 t_cpu* despachar_proceso(t_pcb* pcb) {

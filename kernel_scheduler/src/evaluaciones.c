@@ -1,4 +1,4 @@
-#include <../include/evaluaciones.h>
+#include "../include/evaluaciones.h"
 
 bool es_io_sleep(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
