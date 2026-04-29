@@ -6,6 +6,7 @@
 #include "../../utils/include/serializacion.h"
 #include "../../utils/include/contexto.h"
 #include "../../utils/include/protocolo.h"
+#include "instrucciones.h"
 
 extern t_log *logger;
 extern bool g_interrupciones_pendientes;
@@ -16,7 +17,7 @@ extern pthread_mutex_t g_mx_interrupciones;
 void ejecutar_proceso(void *argumento);
 void desalojar_proceso(void *argumento);
 char *fetch(uint32_t pid, uint32_t pc);
-void decode();
+t_instruccion_deserializada *decode(char *instruccion_string);
 void execute();
 void chequear_interrupciones();
 t_contexto *obtener_contexto_de_ejecucion(uint32_t pid);

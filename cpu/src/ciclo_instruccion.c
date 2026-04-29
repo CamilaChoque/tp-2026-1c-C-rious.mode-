@@ -20,10 +20,10 @@ void ejecutar_proceso(void *args)
     {
         log_info(logger, "Ejecutando proceso con PID: %d y Program Counter: %d", pid, pc);
         instruccion = fetch(pid, pc);
-        decode();
+        t_instruccion_deserializada *instruccion_a_ejecutar = decode(instruccion);
         execute();
         chequear_interrupciones();
-        break; // TODO eliminar este break para que el proceso siga ejecutándose
+        break; // TODO: eliminar este break para que el proceso siga ejecutándose
     }
 
     free(instruccion);
@@ -39,10 +39,10 @@ void desalojar_proceso(void *args)
 char *fetch(uint32_t pid, uint32_t pc)
 {
     // Aramo el buffer con el PID y el PC
-    t_paquete paquete = crear_paquete(PROXIMA_INSTRUCCION);
-    paquete->buffer = crear_buffer(sizeof(utin32_t) * 2);
+    t_paquete *paquete = crear_paquete(PROXIMA_INSTRUCCION);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
     agregar_uint32_a_buffer(paquete->buffer, pid);
-    agregar_uint32_a_buffer(pc);
+    agregar_uint32_a_buffer(paquete->buffer, pc);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
@@ -56,11 +56,11 @@ char *fetch(uint32_t pid, uint32_t pc)
     case HANDSHAKE_OK:
         uint32_t payload_size;
         recv(socket_kernel_memory, &payload_size, sizeof(uint32_t), MSG_WAITALL);
-        t_buffer buffer_instruccion = crear_buffer(payload_size);
+        t_buffer *buffer_instruccion = crear_buffer(payload_size);
         recv(socket_kernel_memory, buffer_instruccion->stream, payload_size, MSG_WAITALL);
 
-        ui32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
-        char *instruccion = leer_string_de_buffer(buffer_instruccion, len_instruccion);
+        uint32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
+        char *instruccion = leer_string_de_buffer(buffer_instruccion, &len_instruccion);
         liberar_buffer(buffer_instruccion);
         return instruccion;
     default:
@@ -69,28 +69,37 @@ char *fetch(uint32_t pid, uint32_t pc)
     }
 }
 
-void decode()
+/**
+ * @brief Decodifica la instruccion y sus argumentos a partir de string
+ * @param instruccion_string Instruccion a decodificar
+ * @return La instrucción deserializada en código y argumentos.
+ */
+t_instruccion_deserializada *decode(char *instruccion_string)
 {
-    // TODO decodificar instrucción y parámetros
-    sleep(1000);
+    char **instruccion_decode = string_split(instruccion_string, " ");
+
+    t_instruccion_deserializada *instruccion = malloc(sizeof(t_instruccion_deserializada));
+    instruccion->cod_instruccion = obtener_instruccion_desde_string(instruccion_decode[0]);
+    instruccion->args = instruccion_decode;
+    return instruccion;
 }
 
 void execute()
 {
-    // TODO ejecutar instrucción decodificada
+    // TODO: ejecutar instrucción decodificada
     sleep(1000);
 }
 
 void chequear_interrupciones()
 {
     bool hay_interrupciones = false;
-    // TODO verificar si hay interrupciones pendientes
+    // TODO: verificar si hay interrupciones pendientes
     pthread_mutex_lock(&g_mx_interrupciones);
     hay_interrupciones = g_interrupciones_pendientes;
     if (hay_interrupciones)
     {
         log_info(logger, "##Interrupción recibida");
-        // TODO guardar contexto y desalojar proceso
+        // TODO: guardar contexto y desalojar proceso
         g_interrupciones_pendientes = false;
     }
     pthread_mutex_unlock(&g_mx_interrupciones);

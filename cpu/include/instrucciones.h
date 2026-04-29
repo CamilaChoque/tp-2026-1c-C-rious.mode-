@@ -1,0 +1,42 @@
+#ifndef INSTRUCCIONES_H_
+#define INSTRUCCIONES_H_
+
+#include <stdlib.h>
+#include <commons/string.h>
+#include <commons/collections/dictionary.h>
+
+extern t_dictionary *g_diccionario_instrucciones;
+
+typedef enum
+{
+    INVALID = -1,
+    NOOP,
+    SET,
+    MOV_IN,
+    MOV_OUT,
+    SUM,
+    SUB,
+    JNZ,
+    COPY_MEM,
+    MUTEX_CREATE,
+    MUTEX_LOCK,
+    MUTEX_UNLOCK,
+    MEM_ALLOC,
+    MEM_FREE,
+    SLEEP,
+    STDOUT,
+    STDIN,
+    INIT_PROC,
+    I_EXIT
+} t_instruccion;
+
+typedef struct
+{
+    t_instruccion cod_instruccion;
+    char **args;
+} t_instruccion_deserializada;
+
+void inicializar_diccionario_instrucciones();
+t_instruccion obtener_instruccion_desde_string(char *instruccion_string);
+
+#endif
