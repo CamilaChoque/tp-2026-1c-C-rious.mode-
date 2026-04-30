@@ -80,6 +80,9 @@ void ejecutar_set(char *registro, char *valor)
 {
     switch (obtener_cod_registros_desde_string(registro))
     {
+    case PC:
+        g_registros_cpu->pc = atoi(valor);
+        break;
     case AX:
         g_registros_cpu->AX = atoi(valor);
         break;
@@ -103,6 +106,12 @@ void ejecutar_set(char *registro, char *valor)
         break;
     case EDX:
         g_registros_cpu->EDX = atoi(valor);
+        break;
+    case SI:
+        g_registros_cpu->SI = atoi(valor);
+        break;
+    case DI:
+        g_registros_cpu->DI = atoi(valor);
         break;
     default:
         log_error(logger, "No se puede asignar el registro %s o es inválido", registro);
