@@ -15,7 +15,7 @@ char *puerto_kernel_memory;
 
 // Contexto de ejecución
 bool g_cpu_ocupada;
-t_registros *g_registros;
+t_registros *g_registros_cpu;
 uint32_t g_pid_en_ejecucion;
 bool g_interrupciones_pendientes;
 pthread_mutex_t g_mx_estado_cpu;

@@ -19,17 +19,17 @@ void inicializar_diccionario_registros()
     static t_cod_registro registro_EDX = EDX;
     static t_cod_registro registro_SI = SI;
     static t_cod_registro registro_DI = DI;
-    dictionary_put(d_registros, "PC", registro_PC);
-    dictionary_put(d_registros, "AX", registro_AX);
-    dictionary_put(d_registros, "BX", registro_BX);
-    dictionary_put(d_registros, "CX", registro_CX);
-    dictionary_put(d_registros, "DX", registro_DX);
-    dictionary_put(d_registros, "EAX", registro_EAX);
-    dictionary_put(d_registros, "EBX", registro_EBX);
-    dictionary_put(d_registros, "ECX", registro_ECX);
-    dictionary_put(d_registros, "EDX", registro_EDX);
-    dictionary_put(d_registros, "SI", registro_SI);
-    dictionary_put(d_registros, "DI", registro_DI);
+    dictionary_put(g_diccionario_registros, "PC", &registro_PC);
+    dictionary_put(g_diccionario_registros, "AX", &registro_AX);
+    dictionary_put(g_diccionario_registros, "BX", &registro_BX);
+    dictionary_put(g_diccionario_registros, "CX", &registro_CX);
+    dictionary_put(g_diccionario_registros, "DX", &registro_DX);
+    dictionary_put(g_diccionario_registros, "EAX", &registro_EAX);
+    dictionary_put(g_diccionario_registros, "EBX", &registro_EBX);
+    dictionary_put(g_diccionario_registros, "ECX", &registro_ECX);
+    dictionary_put(g_diccionario_registros, "EDX", &registro_EDX);
+    dictionary_put(g_diccionario_registros, "SI", &registro_SI);
+    dictionary_put(g_diccionario_registros, "DI", &registro_DI);
 };
 
 /**
