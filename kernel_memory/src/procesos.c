@@ -25,20 +25,20 @@ switch (paquete->codigo_operacion) {
     break;
 }
 }*/
-
+//se corrigio agregar concatenar que no lo estaba usando y se cerro el archivo antes ya que no era necesario esperar tanto para cerrarlo, (recuerda siempre que se termina de usar se debe cerrar)
 //fijate que tenga añadido el string.h
 t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
 {
-    char* path_completo = (path_relativo, basepath);
+    char* path_completo = concatenar_paths(path_relativo, basepath);
     FILE* archivo = validar_y_abrir_archivo(path_completo);
     if (archivo != NULL){
     t_list* lista_instrucciones = agregar_a_lista_con_archivo (archivo);
+    fclose(archivo);
     free(path_completo);
     return lista_instrucciones;
     }
     else{
-    free(path_completo);
-    fclose(archivo);    
+    free(path_completo);  
     return NULL;
     }
 }
