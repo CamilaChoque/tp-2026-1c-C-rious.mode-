@@ -6,24 +6,22 @@ void ejecutar_proceso(void *args)
 
     t_contexto *contexto = obtener_contexto_de_ejecucion(pid);
 
-    t_registros registros = *(contexto->registros);
-
-    free(contexto->registros);
-    free(contexto);
-
-    uint32_t pc = registros.pc;
+    g_registros_cpu = contexto->registros;
 
     bool continuar_ejecutando = true;
+    uint32_t pc;
     char *instruccion;
 
     while (continuar_ejecutando)
     {
-        log_info(logger, "Ejecutando proceso con PID: %d y Program Counter: %d", pid, pc);
         // Fase Fetch: obtengo la proxima instruccion
+        pc = g_registros_cpu->pc;
+        log_info(logger, "## PID: <%i> - FETCH - Program Counter: <%i>", pid, pc);
         instruccion = fetch(pid, pc);
 
         // Fase Decode: Deserializo la instrucción en codigo de instruccion y parámetros.
         t_instruccion_deserializada *instruccion_a_ejecutar = decode(instruccion);
+        free(instruccion);
 
         // Fase Execute: Ejecuto la instrucción correspondiente y actualizo el PC
         execute(instruccion_a_ejecutar);
@@ -31,8 +29,6 @@ void ejecutar_proceso(void *args)
         // Fase Check Interrupt: Verifico interrupciones y actúo en consecuencia.
         continuar_ejecutando = chequear_interrupciones();
     }
-
-    free(instruccion);
 }
 
 void desalojar_proceso(void *args)
