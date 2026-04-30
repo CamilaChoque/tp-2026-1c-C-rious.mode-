@@ -105,6 +105,12 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     case MOV_OUT:
         ejecutar_mov_out(instruccion_a_ejecutar->args[1]);
         break;
+    case SUM:
+        ejecutar_sum(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case SUB:
+        ejecutar_sub(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
     default:
         break;
     }

@@ -154,3 +154,31 @@ void ejecutar_mov_out(char *registro_datos)
     // TODO: guardar en memoria
     g_registros_cpu->pc++;
 }
+
+/**
+ * @brief Instruccion SUM
+ * @param registro_destino registro donde se almacena la suma
+ * @param registro_origen registro de suma
+ * @note Suma al Registro Destino el Registro Origen y deja el resultado en el Registro Destino.
+ */
+void ejecutar_sum(char *registro_destino, char *registro_origen)
+{
+    int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
+    int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
+    valor_destino += valor_origen;
+    ejecutar_set(registro_origen, string_itoa(valor_destino));
+}
+
+/**
+ * @brief Instruccion SUB
+ * @param registro_destino registro donde se almacena la resta
+ * @param registro_origen registro de resta
+ * @note Resta al Registro Destino el Registro Origen y deja el resultado en el Registro Destino.
+ */
+void ejecutar_sub(char *registro_destino, char *registro_origen)
+{
+    int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
+    int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
+    valor_destino -= valor_origen;
+    ejecutar_set(registro_origen, string_itoa(valor_destino));
+}

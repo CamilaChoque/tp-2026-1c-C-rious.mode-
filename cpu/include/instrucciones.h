@@ -46,5 +46,7 @@ void ejecutar_noop(void);
 void ejecutar_set(char *registro, char *valor);
 void ejecutar_mov_in(char *registro_datos);
 void ejecutar_mov_out(char *registro_datos);
+void ejecutar_sum(char *registro_destino, char *registro_origen);
+void ejecutar_sub(char *registro_destino, char *registro_origen);
 
 #endif
