@@ -16,7 +16,6 @@ void ejecutar_proceso(void *args)
     {
         // Fase Fetch: obtengo la proxima instruccion
         pc = g_registros_cpu->pc;
-        log_info(logger, "## PID: <%i> - FETCH - Program Counter: <%i>", pid, pc);
         instruccion = fetch(pid, pc);
 
         // Fase Decode: Deserializo la instrucción en codigo de instruccion y parámetros.
@@ -64,6 +63,7 @@ char *fetch(uint32_t pid, uint32_t pc)
         uint32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
         char *instruccion = leer_string_de_buffer(buffer_instruccion, &len_instruccion);
         liberar_buffer(buffer_instruccion);
+        log_info(logger, "## PID: <%i> - FETCH - Program Counter: <%i>", pid, pc);
         return instruccion;
     default:
         log_error(logger, "Mensaje recibi del KM no reconocido");
