@@ -3,7 +3,7 @@
 /*funcion CrearProceso recibir un PID, un PATH y el directorio, va a crear un pcb_memory 
 auxiliar, le va a inicializar en cero los registros, le asigna el PID y al 
 auxiliar.instruccion = ObtenerInstrucciones. Retorna auxiliar*/
-
+pthread_mutex_t mutex_procesos;
 /**
  * @brief crea un proceso 
  * 
@@ -46,17 +46,20 @@ void enviar_op_code(int socket_cliente, op_code codigo){
     enviar_paquete(paquete, socket_kernel_scheduler);
        
 }*/
-
+//obtiene el proceso por pid 
 t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_de_procesos, uint32_t pid_buscado){
     
+    pthread_mutex_lock(&mutex_procesos);
     int cantidad_procesos = list_size(lista_de_procesos);
     for (int i = 0; i < cantidad_procesos; i++) {
         t_pcb_memoria* pcb_actual = list_get(lista_de_procesos, i);
 
         if (pcb_actual->pid == pid_buscado) {
             return pcb_actual; 
+            pthread_mutex_unlock(&mutex_procesos);
         }
     }
+    pthread_mutex_unlock(&mutex_procesos);
     return NULL;
 }
  
