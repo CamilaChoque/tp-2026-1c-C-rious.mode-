@@ -74,14 +74,23 @@ t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
 void ejecutar_noop()
 {
     // NOOP
+    g_registros_cpu->pc++;
 }
 
+/**
+ * @brief Instruccion SET
+ * @param registro registro a asignar
+ * @param valor valor que se va a asignar al registro
+ * @note Asigna al registro el valor pasado como parámetro.
+ */
 void ejecutar_set(char *registro, char *valor)
 {
+    bool modifica_pc = false;
     switch (obtener_cod_registros_desde_string(registro))
     {
     case PC:
         g_registros_cpu->pc = atoi(valor);
+        modifica_pc = true;
         break;
     case AX:
         g_registros_cpu->AX = atoi(valor);
@@ -117,4 +126,31 @@ void ejecutar_set(char *registro, char *valor)
         log_error(logger, "No se puede asignar el registro %s o es inválido", registro);
         break;
     }
+
+    if (!modifica_pc)
+    {
+        g_registros_cpu->pc++;
+    }
+}
+
+/**
+ * @brief Instruccion MOV_IN
+ * @param registro_datos registro donde asignar el valor
+ * @note Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra en el Registro SI y lo almacena en el Registro Datos.
+ */
+void ejecutar_mov_in(char *registro_datos)
+{
+    // TODO: leer de memoria
+    g_registros_cpu->pc++;
+}
+
+/**
+ * @brief Instruccion MOV_OUT
+ * @param registro registro desde donde guardar el valor en memoria
+ * @note Lee el valor del Registro Datos y lo escribe en la dirección física de memoria obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
+ */
+void ejecutar_mov_out(char *registro_datos)
+{
+    // TODO: guardar en memoria
+    g_registros_cpu->pc++;
 }

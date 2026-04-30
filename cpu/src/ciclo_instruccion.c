@@ -103,6 +103,12 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
         break;
     case SET:
         ejecutar_set(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+    case MOV_IN:
+        ejecutar_mov_in(instruccion_a_ejecutar->args[1]);
+        break;
+    case MOV_OUT:
+        ejecutar_mov_out(instruccion_a_ejecutar->args[1]);
+        break;
     default:
         break;
     }

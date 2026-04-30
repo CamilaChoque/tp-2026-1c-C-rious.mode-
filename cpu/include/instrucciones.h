@@ -44,5 +44,7 @@ t_instruccion obtener_instruccion_desde_string(char *instruccion_string);
 // Instrucciones:
 void ejecutar_noop(void);
 void ejecutar_set(char *registro, char *valor);
+void ejecutar_mov_in(char *registro_datos);
+void ejecutar_mov_out(char *registro_datos);
 
 #endif
