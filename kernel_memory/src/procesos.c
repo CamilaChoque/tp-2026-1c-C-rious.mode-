@@ -137,10 +137,13 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
 
 void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos){
     uint32_t pid = leer_uint32_de_buffer(buffer); 
+    log_info(logger, "CPU pidió contexto");
     t_pcb_memoria* auxiliar = buscar_en_lista_por_pid (lista_de_procesos, pid);
-    if(auxiliar != NULL){
+    if(auxiliar == NULL){
+        log_error(logger, "PID no encontrado");
+        return;
+    }
     t_contexto* contexto = armar_contexto_con_pcb(auxiliar);
     enviar_contexto(socket_cliente, contexto);
     free(contexto);
-    }
 }
