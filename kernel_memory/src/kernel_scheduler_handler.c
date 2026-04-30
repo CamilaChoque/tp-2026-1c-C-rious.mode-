@@ -55,8 +55,8 @@ t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_de_procesos, uint32_t pid_
         t_pcb_memoria* pcb_actual = list_get(lista_de_procesos, i);
 
         if (pcb_actual->pid == pid_buscado) {
-            return pcb_actual; 
             pthread_mutex_unlock(&mutex_procesos);
+            return pcb_actual; 
         }
     }
     pthread_mutex_unlock(&mutex_procesos);
