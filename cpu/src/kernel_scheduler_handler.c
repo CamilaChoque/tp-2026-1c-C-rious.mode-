@@ -11,7 +11,7 @@ void kernel_scheduler_handler(void *argumento)
         {
         case EJECUTAR_PROCESO:
             uint32_t size;
-            size = recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
+            recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
 
             if (size <= 0)
             {
