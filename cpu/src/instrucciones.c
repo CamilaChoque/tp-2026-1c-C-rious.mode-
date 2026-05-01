@@ -192,7 +192,7 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
 void ejecutar_jnz(char *registro, uint32_t nuevo_pc)
 {
     int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
-    if (valor > 0)
+    if (valor != 0)
     {
         g_registros_cpu->pc = nuevo_pc;
     }
