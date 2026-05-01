@@ -6,7 +6,7 @@ int pid_a_buscar;
 int socket_a_buscar;
 
 bool socket_cpu_encontrado(void* p){
-    t_cpu_info* cpu = (t_cpu_info*)p;
+    t_cpu* cpu = (t_cpu*)p;
     return cpu->socket_cpu == socket_a_buscar;
 }
 
@@ -41,7 +41,7 @@ void *atender_cliente(void *arg)
 
             recv(socket_cliente,&id_cpu,sizeof(int), MSG_WAITALL);
 
-            t_cpu_info* cpu = malloc(sizeof(t_cpu_info)); //pregunta: ¿t_cpu_info necesario si ya existe t_cpu?
+            t_cpu* cpu = malloc(sizeof(t_cpu));
             
             cpu->socket = socket_cliente;
             cpu->id = id_cpu;
@@ -76,10 +76,6 @@ void *atender_cliente(void *arg)
             op_code respuesta = HANDSHAKE_OK;
             send(socket_cliente,&respuesta, sizeof(op_code), 0);
 
-            // t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            // enviar_paquete(respuesta, socket_cliente);
-            // eliminar_paquete(respuesta);
-
             // Aca habria que implementar lo mismo que en CPU para enlistar los IO.
 
             pthread_t hilo_io;
@@ -103,7 +99,6 @@ void *atender_cliente(void *arg)
     // Revisar como atender todas los mensajes de los modulos, no sirve en las syscall, porque no llevan el cod_op.
 }
 
-//añadir aca ejeuctar_proceso
 void *atender_cpu(void *arg)
 {   
     int socket = *(int *)arg;
@@ -120,31 +115,15 @@ void *atender_cpu(void *arg)
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_SLEEP;
 
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
 
-                //Buscamos la CPU a traves del socket
-                pthread_mutex_lock(&mtx_cpus);
-                socket_a_buscar = socket;
-                t_cpu* cpu = list_find(cpus_conectadas, socket_cpu_encontrado);
-                pthead_mutex_unlock(&mtx_cpus);
-
-                //Cancelamos el quantum 
-                if(cpu != NULL){
-                    if (strcmp(algoritmo,"RR") == 0){
-                        pthread_cancel(cpu->h_quantum);
-                        log_info(logger,"## Quantum cancelado para PID %d",proc_exec->pid);
-                    }
-                    cpu->estado = LIBRE;
-                }
-
+                cancelar_quantum_y_liberar_cpu(socket);
 
                 if(list_find(l_block,es_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     pasar_a_block(proc_exec);
                 }else{
                     enviar_IO(IO_SLEEP, *proc_exec);
                 }
-                sem_post(&sem_hay_cpu_libre);
-
                 break;
             }
             
@@ -153,9 +132,11 @@ void *atender_cpu(void *arg)
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_STDIN;
 
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
                 
-                if(list_find(l_block,es_io_stdin!=NULL)){ 
+                cancelar_quantum_y_liberar_cpu(socket);
+
+                if(list_find(l_block,es_io_stdin)!=NULL){ 
                     pasar_a_block(proc_exec);
                 }else{
                     enviar_IO(IO_STDIN, *proc_exec);
@@ -167,8 +148,10 @@ void *atender_cpu(void *arg)
                 int pid_proceso = recibir_pid(socket);
                 proc_exec->trabajo_externo=IO_STDOUT;
 
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op);
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
                 
+                cancelar_quantum_y_liberar_cpu(socket);
+
                 if(list_find(l_block,es_io_stdout)!=NULL){ 
                     pasar_a_block(proc_exec);
                 }else{
@@ -179,7 +162,6 @@ void *atender_cpu(void *arg)
             case SYSCALL_INIT_PROC:{ 
                 //falta: repensar , la logica planteada esta mal
                 t_pcb proceso_nuevo = recibir_pid(socket);
-                
                 pasar_a_ready(proceso_nuevo);
                 break;
             }
@@ -204,7 +186,7 @@ void *atender_cpu(void *arg)
                 }
                 pthread_mutex_unlock(&mtx_cpus);
                     
-                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proc_exec->pid)
+                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proc_exec->pid);
                 pasar_a_ready(proc_exec);
                 proc_exec = NULL;
 

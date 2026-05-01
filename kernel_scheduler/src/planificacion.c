@@ -77,7 +77,8 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
         proceso->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
-        log_info(logger,"##(%d) Pasa del estado %s al estado EXECUTE",proceso->pid,estado_anterior);
+        cpu_disponible->proceso_actual = proceso;
+        log_info(logger,"## (%d) Pasa del estado %s al estado EXECUTE",proceso->pid, estado_a_string(estado_anterior));
 
         enviar_pid(cpu_disponible,proceso);
 }
@@ -92,27 +93,52 @@ void pasar_a_ready(t_pcb* pcb){
 
     sem_post(&sem_hay_proceso_ready);
 
-    log_info(logger, "## (%d) Pasa del estado %s al estado READY",
-    pcb->pid, estado_anterior);
+    log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
 }
 
+void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
+    estados_t estado_anterior = proceso->estado;
+    proceso->estado=BLOCK;
+        
+    pthread_mutex_lock(&mtx_block);
+    list_add(l_block,proceso);
+    pthread_mutex_unlock(&mtx_block);
 
-void pasar_a_exit(t_pcb* proceso){
+    pthread_mutex_lock(&mtx_cpus);
+    cpu->estado = LIBRE;
+    cpu->proceso_actual = NULL;
+    pthread_mutex_unlock(&mtx_cpus);
+
+    sem_post(&sem_hay_proceso_block);
+    sem_post(&sem_hay_cpu_libre);
+    log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), proceso->estado);
     
+}
+
+void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
+    
+    estados_t estado_anterior = proceso->estado;
     proceso->estado = EXIT;
     log_info(logger, "## (%d) Pasa al estado de EXIT",proceso->pid);
+
+    log_info(logger,"## (%d) Finalizo su ejecucion con motivo de <MOTIVO>");
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
     agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
-    pthread_mutex_lock(&mtx_lista_procesos);
-    pid_a_buscar = proceso->pid;
+
+    pthread_mutex_lock(&mtx_cpus);
+    cpu->estado = LIBRE
+    cpu.proceso_actual = NULL;
+    pthread_mutex_unlock(&mtx_cpus);
+
+    sem_post(&sem_hay_cpu_libre);
+
     list_remove_and_destroy_by_condition(lista_procesos, pid_encontrado,free);
     pthread_mutex_unlock(&mtx_lista_procesos);
 
-    sem_post(&sem_hay_cpu_libre);
 }
 
 
@@ -137,20 +163,21 @@ void* contador_tiempo(void* arg){
 }
 
 
-void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
-    estados_t estado_anterior = proceso->estado;
-    proceso->estado=BLOCK;
-        
-    pthread_mutex_lock(&mtx_block);
-    list_add(l_block,proceso);
-    pthread_mutex_unlock(&mtx_block);
 
+void cancelar_quantum_y_liberar_cpu(int socket)
+{
     pthread_mutex_lock(&mtx_cpus);
-    cpu->estado = LIBRE;
+    socket_a_buscar = socket;
+    t_cpu* cpu = list_find(cpus_conectadas, socket_cpu_encontrado);
+    if (cpu != NULL)
+    {
+        if (strcmp(algoritmo, "RR") == 0)
+        {
+            pthread_cancel(cpu->h_quantum);
+            log_info(logger, "## Quantum cancelado para PID %d", proc_exec->pid);
+        }
+        cpu->estado = LIBRE;
+    }
     pthread_mutex_unlock(&mtx_cpus);
-
-    sem_post(&sem_hay_proceso_block);
     sem_post(&sem_hay_cpu_libre);
-    log_info(logger,"##(%d) Pasa del estado %s al estado %s",proceso->pid,estado_anterior,proceso->estado);
-    
 }

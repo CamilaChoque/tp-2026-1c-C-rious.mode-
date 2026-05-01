@@ -11,9 +11,6 @@ typedef struct{
     pthread_t h_quantum;
 }t_cpu_aux; //creado xq necesito del timer la cpu y el proceso en ejecucion
 
-//revisar si esta bien asi o necesita manejar punteros, habria que revisar donde se utiliza este struct
-
-
 void resolver_bloqueo();
 void planificador_largo_plazo();
 void planificador_corto_plazo();
@@ -26,6 +23,7 @@ void pasar_a_exit(t_pcb* proceso);
 
 
 void* contador_tiempo(void* arg);
+void cancelar_quantum_y_liberar_cpu(int socket);
 void enviar_interrupcion(t_cpu cpu);
 void planificador_corto_plazo();
 

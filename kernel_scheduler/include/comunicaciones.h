@@ -12,16 +12,9 @@ typedef struct{
     int id;
     disponibilidad estado;
     int socket;
-    pthread_t h_quantum;
-} t_cpu;
-
-typedef struct {
-    int socket_cpu;
-    int id_cpu;
     t_pcb* proceso_actual;
     pthread_t h_quantum;
-} t_cpu_info;
-
+} t_cpu;
 typedef struct{
     int io_id;
     disponibilidad estado;
