@@ -111,6 +111,12 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     case SUB:
         ejecutar_sub(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
+    case JNZ:
+        ejecutar_jnz(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case COPY_MEM:
+        ejecutar_copy_mem(instruccion_a_ejecutar->args[1]);
+        break;
     default:
         break;
     }

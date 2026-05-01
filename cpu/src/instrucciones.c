@@ -189,11 +189,24 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
  * @param nuevo_pc nuevo program counter a asignar
  * @note Si el valor del registro es distinto de cero, actualiza el program counter al número de instrucción pasada por parámetro.
  */
-void ejecutar_jnz(char *registro, uint32_t nuevo_pc)
+void ejecutar_jnz(char *registro, char *nuevo_pc)
 {
-    int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
+    int pc = atoi(nuevo_pc) int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
     if (valor != 0)
     {
-        g_registros_cpu->pc = nuevo_pc;
+        g_registros_cpu->pc = pc;
     }
+}
+
+/**
+ * @brief Instruccion COPY_MEM
+ * @param registro_size cantidad de bytes a copiar
+ * @note Toma la dirección apuntada por el registro SI y copia la cantidad de bytes indicadas en el registro tamaño a la posición de memoria apuntada por el registro DI.
+ */
+void ejecutar_copy_mem(char *registro_size)
+{
+    int size = atoi(registro_size);
+    uint32_t registro_si = obtener_valor_de_registro(SI);
+    uitn32_t registro_di = obtener_valor_de_registro(DI);
+    // TODO: realizar copia en memoria
 }
