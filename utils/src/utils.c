@@ -192,8 +192,8 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 void *recibir_buffer(uint32_t size, int socket_cliente)
 {
 	void *buffer;
-	//recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
-	//buffer = malloc(*size);
+	recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
+	buffer = malloc(*size);
 	recv(socket_cliente, buffer, size, MSG_WAITALL);
 	return buffer;
 }
@@ -225,16 +225,17 @@ uint32_t recibir_uint32(int socket_cliente)
  */
 t_paquete *llenar_paquete_para_deserializar (int socket_cliente)
 {
-t_paquete *paquete_a_deserializar = crear_paquete(recibir_operacion(socket_cliente));
+	t_paquete *paquete_a_deserializar = malloc(sizeof(t_paquete));
+	paquete_a_deserializar->codigo_operacion = recibir_operacion(socket_cliente);
 
-//faltaria hacer algun control
-uint32_t size_payload = recibir_uint32(socket_cliente);
+	//faltaria hacer algun control
+	uint32_t size_payload = recibir_uint32(socket_cliente);
 
-//crea y llena el buffer
-paquete_a_deserializar -> buffer = crear_buffer(size_payload);
-paquete_a_deserializar -> buffer -> stream = recibir_buffer(size_payload, socket_cliente);
+	//crea y llena el buffer
+	paquete_a_deserializar -> buffer = crear_buffer(size_payload);
+	recv(socket_cliente, paquete_a_deserializar->buffer->stream, size_payload, MSG_WAITALL);
 
-return paquete_a_deserializar;
+	return paquete_a_deserializar;
 }
 
 void terminar_programa(int conexion, t_log *logger, t_config *config)
