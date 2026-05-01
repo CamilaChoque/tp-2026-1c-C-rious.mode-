@@ -182,3 +182,18 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
     valor_destino -= valor_origen;
     ejecutar_set(registro_origen, string_itoa(valor_destino));
 }
+
+/**
+ * @brief Instruccion JNZ
+ * @param registro registro a comprobar
+ * @param nuevo_pc nuevo program counter a asignar
+ * @note Si el valor del registro es distinto de cero, actualiza el program counter al número de instrucción pasada por parámetro.
+ */
+void ejecutar_jnz(char *registro, uint32_t nuevo_pc)
+{
+    int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
+    if (valor > 0)
+    {
+        g_registros_cpu->pc = nuevo_pc;
+    }
+}

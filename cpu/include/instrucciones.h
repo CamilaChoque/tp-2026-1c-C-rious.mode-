@@ -48,5 +48,6 @@ void ejecutar_mov_in(char *registro_datos);
 void ejecutar_mov_out(char *registro_datos);
 void ejecutar_sum(char *registro_destino, char *registro_origen);
 void ejecutar_sub(char *registro_destino, char *registro_origen);
+void ejecutar_jnz(char *registro, uint32_t nuevo_pc);
 
 #endif
