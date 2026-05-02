@@ -42,3 +42,13 @@ char* estado_a_string(estados_t estado)
     char* nombres[] = {"NEW","READY","EXECUTE","BLOCK","SUSP_BLOCK","SUSP_READY","EXIT"};
     return nombres[estado];
 }
+
+bool socket_cpu_encontrado(void* p){
+    t_cpu* cpu = (t_cpu*)p;
+    return cpu->socket == socket_a_buscar;
+}
+
+bool pid_encontrado(void* p){
+    t_pcb* pcb = (t_pcb*)p;
+    return pcb->pid == pid_a_buscar;
+}

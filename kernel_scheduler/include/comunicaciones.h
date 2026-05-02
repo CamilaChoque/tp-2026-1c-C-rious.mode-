@@ -7,6 +7,12 @@
 #include "config_kernel_scheduler.h"
 //Esto es para hacer una lista con los modulos conectados, implementar mas adelante.
 
+typedef struct{
+    int id_segmento;
+    int tamanio;
+    int pid;
+}t_ped_memoria;
+
 extern int socket_cpu;
 extern int socket_io;
 extern int pid_a_buscar;
@@ -19,8 +25,8 @@ void aceptar_conexion(int socket_cliente);
 int recibir_pid(int socket_cliente);
 bool proc_block_contiene(t_list* l_block,op_code IO_STDIN);
 void enviar_IO(op_code operacion, t_pcb proceso);
-t_ped_memoria recibir_ped_memoria(int socket_cliente);
-void enviar_KM(op_code operacion, t_ped_memoria pedido,int socket_fd);
+t_ped_memoria* recibir_ped_memoria(int socket_cliente);
+void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd);
 bool socket_cpu_encontrado(void* p);
 bool pid_encontrado(void* p);
 #endif

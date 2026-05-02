@@ -7,16 +7,6 @@ int socket_io;
 int pid_a_buscar;
 int socket_a_buscar;
 
-bool socket_cpu_encontrado(void* p){
-    t_cpu* cpu = (t_cpu*)p;
-    return cpu->socket == socket_a_buscar;
-}
-
-bool pid_encontrado(void* p){
-    t_pcb* pcb = (t_pcb*)p;
-    return pcb->pid == pid_a_buscar;
-}
-
 
 void *atender_cliente(void *arg)
 {
@@ -113,17 +103,17 @@ void *atender_cpu(void *arg)
     {
         switch(cod_op)
         {
-            case SYSCALL_MUTEX_CREATE: break;          
-            case SYSCALL_MUTEX_UNLOCK:break;
-            case SYSCALL_MUTEX_LOCK:break;
+            //case SYSCALL_MUTEX_CREATE: break;          
+            //case SYSCALL_MUTEX_UNLOCK:break;
+            //case SYSCALL_MUTEX_LOCK:break;
             case SYSCALL_MEM_ALLOC:{
-                t_ped_memoria solicitud = recibir_ped_memoria(socket);
+                t_ped_memoria* solicitud = recibir_ped_memoria(socket);
                 enviar_KM(MEM_ALLOC,solicitud,socket);
                 break;
             }
                 
             case SYSCALL_MEM_FREE:{
-                t_ped_memoria solicitud = recibir_ped_memoria(socket);
+                t_ped_memoria* solicitud = recibir_ped_memoria(socket);
                 enviar_KM(MEM_FREE,solicitud,socket);
                 break;
             }
@@ -294,29 +284,29 @@ int recibir_pid(int socket_cliente){
     int pid_recv = leer_uint32_de_buffer(buffer);
 
     liberar_buffer(buffer);
-    return solicitud;
+    return pid_recv;
 }
 
 
-t_ped_memoria recibir_ped_memoria(int socket_cliente){
-    t_ped_memoria solicitud;
+t_ped_memoria* recibir_ped_memoria(int socket_cliente){
+    t_ped_memoria* solicitud;
     
     uint32_t size;
-    t_buffer buffer=crear_buffer(size);
+    t_buffer* buffer=crear_buffer(size);
     recv(socket_cliente,&size,sizeof(uint32_t),MSG_WAITALL);
     buffer = recibir_buffer(size,socket_cliente);
-    recv(socket_cliente,buffer,*size,MSG_WAITALL);
+    recv(socket_cliente,buffer->stream,&size,MSG_WAITALL);
     
-    leer_buffer(buffer,solicitud.id_segmento ,size);
-    leer_buffer(buffer,solicitud.tamanio,size);
-    leer_buffer(buffer,solicitud.pid,size);
+    leer_buffer(buffer,solicitud->id_segmento ,size);
+    leer_buffer(buffer,solicitud->tamanio,size);
+    leer_buffer(buffer,solicitud->pid,size);
     liberar_buffer(buffer);
     return solicitud;
 }
 
-void enviar_KM(op_code operacion, t_ped_memoria pedido,int socket_fd){
+void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd){
     t_paquete* paquete = crear_paquete(operacion);
-    agregar_a_paquete(paquete,&pedido,sizeof(t_ped_memoria);
+    agregar_a_paquete(paquete,&pedido,sizeof(t_ped_memoria));
     enviar_paquete(paquete,socket_fd);
     eliminar_paquete(paquete);
 }
