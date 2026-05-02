@@ -1,14 +1,19 @@
 #include "../include/planificacion.h"
 
-t_queue* cola_new; //implementarlo en una funcion con queue_create();
+void ejecutar_algoritmo(t_pcb* pcb);
+void ejecutar_FIFO(t_pcb* pcb);
+void ejecutar_RR(t_pcb* pcb);
+char* estado_a_string(estados_t estado);
+t_cpu* despachar_proceso(t_pcb* pcb);
+
+t_queue* cola_new;
 t_queue* cola_ready;
-//t_list* l_execute; //no me importa el orden xq se ejeucta una vez a la vez
 t_pcb* proc_exec;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 char* algoritmos;
 
 
-void planificador_largo_plazo(){ //saca un elemento de la cola de nuevos
+void planificador_largo_plazo(){ 
     t_pcb* pcb;
     while(1){
         sem_wait(&sem_hay_proceso_new);
@@ -61,7 +66,7 @@ void ejecutar_RR(t_pcb* pcb)
 
     t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
     cpu_trabajando->cpu = cpu;
-    cpu_trabajando->pcb_exec = pcb;
+    cpu_trabajando->proceso_exec = pcb;
     
 
     // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
@@ -111,17 +116,15 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
 
     sem_post(&sem_hay_proceso_block);
     sem_post(&sem_hay_cpu_libre);
-    log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), proceso->estado);
+    log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
     
 }
 
 void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
-    
-    estados_t estado_anterior = proceso->estado;
     proceso->estado = EXIT;
-    log_info(logger, "## (%d) Pasa al estado de EXIT",proceso->pid);
 
-    log_info(logger,"## (%d) Finalizo su ejecucion con motivo de <MOTIVO>");
+    log_info(logger, "## (%d) Pasa al estado de EXIT",proceso->pid);
+    log_info(logger,"## (%d) Finalizo su ejecucion con motivo de %s",proceso->pid,motivo);
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
     agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
@@ -130,23 +133,14 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 
 
     pthread_mutex_lock(&mtx_cpus);
-    cpu->estado = LIBRE
-    cpu.proceso_actual = NULL;
+    cpu->estado = LIBRE;
+    cpu->proceso_actual = NULL;
     pthread_mutex_unlock(&mtx_cpus);
 
     sem_post(&sem_hay_cpu_libre);
 
-    list_remove_and_destroy_by_condition(lista_procesos, pid_encontrado,free);
-    pthread_mutex_unlock(&mtx_lista_procesos);
+    free(proceso);
 
-}
-
-
-void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
-    t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
-    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
-    enviar_paquete(paquete,cpu_disponible->socket_fd);
-    eliminar_paquete(paquete);
 }
 
 
@@ -155,7 +149,7 @@ void* contador_tiempo(void* arg){
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
     usleep(tiempo_quantum*1000); //pregunta: microsegundos
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
-    enviar_interrupcion(cpu_trabajando->cpu);
+    enviar_interrupcion(*cpu_trabajando);
     free(cpu_trabajando);
 
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo

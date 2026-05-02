@@ -1,14 +1,12 @@
 #include "../include/procesos.h"
+#include "../include/planificacion.h"
+
 t_pcb* crear_proceso(int pid, int prioridad){
     t_pcb* pcb = malloc(sizeof(t_pcb));
     memset(pcb, 0, sizeof(t_pcb));
     pcb->pid = pid;
     pcb->estado = NEW;
     pcb->prioridad = prioridad;
-
-    pthread_mutex_lock(&mtx_lista_procesos);
-    list_add(lista_procesos, pcb);
-    pthread_mutex_unlock(&mtx_lista_procesos);
 
     pthread_mutex_lock(&mtx_new);
     queue_push(cola_new,pcb); 
@@ -37,7 +35,7 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     }
     else {
         log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
-        pasar_a_exit(pcb);
+        pasar_a_exit(pcb,NULL, "ERROR_CREACION"); // No me convence hardcodear el motivo 
     }
 }
 
