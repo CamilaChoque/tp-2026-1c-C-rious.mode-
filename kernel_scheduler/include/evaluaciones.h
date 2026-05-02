@@ -2,11 +2,13 @@
 #define EVALUACIONES_H_
 
 #include "../../utils/include/utils.h"
+#include "comunicaciones.h"
 
 bool es_io_sleep(void* arg);
 bool es_io_stdin(void* arg);
 bool es_io_stdout(void* arg);
 bool esta_disponible_cpu(void* arg);
 bool esta_disponible_io(void* arg);
+char* cod_op_a_string(op_code cod_op);
 
 #endif
