@@ -8,8 +8,9 @@ t_cpu* despachar_proceso(t_pcb* pcb);
 
 t_queue* cola_new;
 t_queue* cola_ready;
-t_pcb* proc_exec;
+//t_pcb* proc_exec; Se lo saca xq la CPU ya lleva incorporado el proceso que ejecutara
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
+
 char* algoritmos;
 
 
@@ -82,6 +83,7 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
         proceso->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
+
         cpu_disponible->proceso_actual = proceso;
         log_info(logger,"## (%d) Pasa del estado %s al estado EXECUTE",proceso->pid, estado_a_string(estado_anterior));
 

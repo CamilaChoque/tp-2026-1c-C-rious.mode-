@@ -28,7 +28,6 @@ extern t_queue* cola_ready;
 extern t_queue* cola_block;
 
 extern t_list* l_block;
-extern t_pcb* proc_exec;
 
 extern t_list* cpus_conectadas;
 extern t_list* ios_conectadas;

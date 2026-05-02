@@ -119,27 +119,30 @@ void *atender_cpu(void *arg)
             }
                       
             case SYSCALL_IO_SLEEP: {
-                int pid_proceso = recibir_pid(socket);
-                proc_exec->trabajo_externo=IO_SLEEP;
+                //int pid_proceso = recibir_pid(socket); que no reciba PID, era necesario para saber que proceso debo yo manejar pero la CPU ya me lo dice
+                int tiempo = recibir_ped_sleep(socket);
+                t_pcb* proceso = cpu_actual->proceso_actual;
+                proceso.trabajo_externo=IO_SLEEP;
 
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
 
                 cancelar_quantum_y_liberar_cpu(socket);
 
                 if(list_find(l_block,es_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     pasar_a_block(proc_exec, cpu_actual);
                 }else{
-                    enviar_IO(IO_SLEEP, *proc_exec);
+                    enviar_IO(IO_SLEEP, proceso, tiempo);
                 }
                 break;
             }
             
             case SYSCALL_IO_STDIN:{
+                
+                t_ped_std* pedido = recibir_ped_std(socket);
+                t_pcb* proceso = cpu_actual->proceso_actual;
+                proceso.trabajo_externo=IO_STDIN;
 
-                recibir_pid(socket);
-                proc_exec->trabajo_externo=IO_STDIN;
-
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum_y_liberar_cpu(socket);
 
@@ -147,23 +150,24 @@ void *atender_cpu(void *arg)
 
                     pasar_a_block(proc_exec, cpu_actual);
                 }else{
-                    enviar_IO(IO_STDIN, *proc_exec);
+                    enviar_IO(IO_STDIN, proceso,pedido);
                 }
                 break;
             }
             case SYSCALL_IO_STDOUT:{
 
-                recibir_pid(socket);
-                proc_exec->trabajo_externo=IO_STDOUT;
+                t_ped_std* pedido = recibir_ped_std(socket);
+                t_pcb* proceso = cpu_actual->proceso_actual;
+                proceso.trabajo_externo=IO_STDOUT;
 
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum_y_liberar_cpu(socket);
 
                 if(list_find(l_block,es_io_stdout)!=NULL){ 
                     pasar_a_block(proc_exec, cpu_actual);
                 }else{
-                    enviar_IO(IO_STDOUT, *proc_exec);
+                    enviar_IO(IO_STDOUT, proceso,pedido);
                 }
                     break;
             }
