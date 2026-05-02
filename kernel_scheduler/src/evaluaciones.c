@@ -1,4 +1,4 @@
-#include <../include/evaluaciones.h>
+#include "../include/evaluaciones.h"
 
 bool es_io_sleep(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
@@ -22,3 +22,23 @@ bool esta_disponible_io(void* arg){
     return io->estado==LIBRE;
 }
 
+char* cod_op_a_string(op_code cod_op)
+{
+    switch(cod_op)
+    {
+        case SYSCALL_IO_SLEEP:  return "SYSCALL_IO_SLEEP";
+        case SYSCALL_IO_STDIN:  return "SYSCALL_IO_STDIN";
+        case SYSCALL_IO_STDOUT: return "SYSCALL_IO_STDOUT";
+        case SYSCALL_EXIT:      return "SYSCALL_EXIT";
+        case SYSCALL_INIT_PROC: return "SYSCALL_INIT_PROC";
+        case FIN_IO:            return "FIN_IO";
+        case PROCESO_DESALOJADO: return "PROCESO_DESALOJADO";
+        default:                return "DESCONOCIDO";
+    }
+}
+
+char* estado_a_string(estados_t estado)
+{
+    char* nombres[] = {"NEW","READY","EXECUTE","BLOCK","SUSP_BLOCK","SUSP_READY","EXIT"};
+    return nombres[estado];
+}

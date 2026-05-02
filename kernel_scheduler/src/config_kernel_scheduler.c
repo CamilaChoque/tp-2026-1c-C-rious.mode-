@@ -1,4 +1,7 @@
 #include "../include/config_kernel_scheduler.h"
+#include "../include/procesos.h"
+
+void inicializar_mutex();
 
 t_config *config;
 t_log *logger;
@@ -15,7 +18,6 @@ pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
-pthread_mutex_t mtx_lista_procesos;
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_interrupcion;
 sem_t sem_hay_cpu_libre;
@@ -102,9 +104,7 @@ void inicializar(char* path_proceso_inicial)
 {
     cola_new       = queue_create();
     cola_ready     = queue_create();
-    cola_block     = queue_create();
-    lista_procesos = list_create();
-    proximo_pid    = 0;
+    l_block        = list_create();
     cpus_conectadas = list_create();
     inicializar_mutex();
     sem_init(&sem_hay_cpu_libre,      0, 0);
@@ -133,14 +133,11 @@ void inicializar(char* path_proceso_inicial)
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
     operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
     mas volvera a aparecer x eso aparte creamos un hilo que este pendiente en pasar a ready nuevos 
-    procesos*/
-    pasar_a_ready(proceso_inicial);    
-    sem_post(&sem_hay_proceso_ready); //ya que el Proceso inicial esta en cola READY
+    procesos*/ 
 }
 
 void inicializar_mutex(){
     pthread_mutex_init(&mtx_ready, NULL);
-    pthread_mutex_init(&mtx_lista_procesos, NULL);
     pthread_mutex_init(&mtx_cpus, NULL);
     pthread_mutex_init(&mtx_block,NULL);
     pthread_mutex_init(&mtx_exec,NULL);
