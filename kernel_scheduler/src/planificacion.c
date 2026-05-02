@@ -78,12 +78,6 @@ void ejecutar_RR(t_pcb* pcb)
 }
 
 
-void ejecutar_algoritmo (t_pcb* pcb){
-    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
-        ejecutar_FIFO(pcb);
-    else if (strcmp(algoritmo,"RR") == 0)
-        ejecutar_RR(pcb);    
-}
 
 
 
@@ -130,14 +124,6 @@ void pasar_a_exit(t_pcb* proceso){
     pthread_mutex_unlock(&mtx_lista_procesos);
 
     ejecutar_proceso();
-}
-
-
-void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
-    t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
-    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
-    enviar_paquete(paquete,cpu_disponible->socket_fd);
-    eliminar_paquete(paquete);
 }
 
 
