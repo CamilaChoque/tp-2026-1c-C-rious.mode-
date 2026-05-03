@@ -135,6 +135,15 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     case SLEEP:
         ejecutar_sleep(instruccion_a_ejecutar->args[1]);
         break;
+    case STDOUT:
+        ejecutar_stdout(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case STDIN:
+        ejecutar_stdin(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case INIT_PROC:
+        ejecutar_init_proc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
     default:
         break;
     }

@@ -126,7 +126,25 @@ void ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
  * @param registro_direccion_logica registro con direccion logica donde guardar el contenido.
  * @param registro_size tamaño del dato a guardar.
  */
-void ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
+void ejecutar_stdin(char *registro_direccion_logica, char *registro_size)
 {
     pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDIN);
+}
+
+/**
+ * @brief Instruccion INIT_PROC
+ * @param archivo_instrucciones nombre del archivo de instrucciones
+ * @param prioridad prioridad del proceso a crear
+ */
+void ejecutar_init_proc(char *archivo_instrucciones, char *prioridad)
+{
+    uint32_t len = string_length(archivo_instrucciones);
+    uint8_t prio = atoi(prioridad);
+    t_paquete *paquete = crear_paquete(SYSCALL_INIT_PROC);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2 + len + sizeof(uint8_t));
+    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+    agregar_string_a_buffer(paquete->buffer, len, archivo_instrucciones);
+    agregar_uint8_a_buffer(prio);
+    enviar_paquete(paquete, socket_kernel_scheduler);
+    eliminar_paquete(paquete);
 }
