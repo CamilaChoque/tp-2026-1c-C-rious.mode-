@@ -1,7 +1,7 @@
 #include "../include/procesos.h"
 #include "../include/planificacion.h"
 
-t_pcb* crear_proceso(int pid, int prioridad){
+t_pcb* crear_proceso(int pid, char* path_intrucciones,int prioridad){
     t_pcb* pcb = malloc(sizeof(t_pcb));
     memset(pcb, 0, sizeof(t_pcb));
     pcb->pid = pid;

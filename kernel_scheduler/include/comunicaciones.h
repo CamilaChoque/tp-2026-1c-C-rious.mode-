@@ -4,6 +4,7 @@
 #include "../../utils/include/utils.h"
 #include "evaluaciones.h"
 #include "estructuras.h"
+#include "procesos.h"
 #include "config_kernel_scheduler.h"
 //Esto es para hacer una lista con los modulos conectados, implementar mas adelante.
 
@@ -21,6 +22,11 @@ typedef struct{
     int tiempo;
     int pid;
 }t_ped_sleep;
+
+typedef struct{
+    char* path_intrucciones;
+    int pid;
+}t_ped_init;
 
 extern int socket_cpu;
 extern int socket_io;

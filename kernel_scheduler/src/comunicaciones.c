@@ -131,7 +131,7 @@ void *atender_cpu(void *arg)
                 if(list_find(l_block,es_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     pasar_a_block(proc_exec, cpu_actual);
                 }else{
-                    enviar_IO(IO_SLEEP, proceso, tiempo);
+                    enviar_IO(IO_SLEEP, tiempo);
                 }
                 break;
             }
@@ -150,7 +150,7 @@ void *atender_cpu(void *arg)
 
                     pasar_a_block(proc_exec, cpu_actual);
                 }else{
-                    enviar_IO(IO_STDIN, proceso,pedido);
+                    enviar_IO(IO_STDIN,pedido);
                 }
                 break;
             }
@@ -167,37 +167,32 @@ void *atender_cpu(void *arg)
                 if(list_find(l_block,es_io_stdout)!=NULL){ 
                     pasar_a_block(proc_exec, cpu_actual);
                 }else{
-                    enviar_IO(IO_STDOUT, proceso,pedido);
+                    enviar_IO(IO_STDOUT,pedido);
                 }
                     break;
             }
-            // case SYSCALL_INIT_PROC:{ 
-            //     //falta: repensar , la logica planteada esta mal
-            //     t_pcb proceso_nuevo = recibir_pid(socket);
-            //     pasar_a_ready(proceso_nuevo);
-            //     break;
-            // }
-            case SYSCALL_EXIT: //es solo de la CPU
-                recibir_ped_uint32(socket)
-                pasar_a_exit(proc_exec, cpu_actual, "SUCCESS");
-                break;
-            // case FIN_IO: //listas -> colas : ready
-            // //falta: sacar procesos de listas bloqueados - eliminar de esta lista y encolarlo a ready
-            //     int pid = recibir_proceso(socket); //tiene que mandar el proceso no el pid - recibir PID y buscar x lista
-            //     log_info(logger,"##<%d> finalizó IO, pasa a READY",proceso->pid);
-            //     pasar_a_ready(proceso);
-            //     break;
-            case PROCESO_DESALOJADO:{
-                recibir_ped_uint32(socket)
+            case SYSCALL_INIT_PROC:{ 
+                t_ped_init* pedido = recibir_ped_init(socket);
                 
+                crear_proceso(pid,)
+                 break;
+            }
+            case SYSCALL_EXIT: 
+                int pid = recibir_pid(socket);
+                t_pcb* proceso = list_remove_by_condition(l_exec, pid_encontrado);
+
+                pasar_a_exit(proceso, cpu_actual, "SUCCESS");
+                break;
+            case PROCESO_DESALOJADO:{
+                int pid = recibir_pid(socket);
+                t_pcb* proceso = list_remove_by_condition(l_exec, pid_encontrado);
+
                 if (cpu_actual != NULL){
-                    cpu_actual = LIBRE;
+                    cpu_actual->estado=LIBRE;
                 }
                     
-                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proc_exec->pid);
-                pasar_a_ready(proc_exec);
-                proc_exec = NULL;
-
+                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proceso->pid);
+                pasar_a_ready(proceso);
                 sem_post(&sem_hay_cpu_libre);
 
                 break;
@@ -244,7 +239,7 @@ void *atender_io(void *arg)
                 if(proceso != NULL){
 
                     log_info(logger, "##(%d) finalizo IO, pasa a READY",proceso->pid);
-                    pasar_a_ready(proceso);
+                    pasar_a_ready(proceso); //analizar: luego de fin_io puede pasar a EXIT ?
                 }
                 break;
             }

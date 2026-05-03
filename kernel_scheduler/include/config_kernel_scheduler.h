@@ -25,9 +25,9 @@ extern t_log_level log_level;
 // planificacion.c
 extern t_queue* cola_new;
 extern t_queue* cola_ready;
-extern t_queue* cola_block;
 
 extern t_list* l_block;
+extern t_list* l_exec;
 
 extern t_list* cpus_conectadas;
 extern t_list* ios_conectadas;

@@ -10,7 +10,7 @@ t_queue* cola_new;
 t_queue* cola_ready;
 //t_pcb* proc_exec; Se lo saca xq la CPU ya lleva incorporado el proceso que ejecutara
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
-
+t_list* l_exec;
 char* algoritmos;
 
 
