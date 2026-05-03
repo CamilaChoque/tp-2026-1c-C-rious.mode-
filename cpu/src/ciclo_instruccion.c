@@ -132,6 +132,9 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     case MEM_FREE:
         ejecutar_mem_free(instruccion_a_ejecutar->args[1]);
         break;
+    case SLEEP:
+        ejecutar_sleep(instruccion_a_ejecutar->args[1]);
+        break;
     default:
         break;
     }

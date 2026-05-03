@@ -76,3 +76,18 @@ void ejecutar_mem_free(char *id_segmento)
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
 }
+
+/**
+ * @brief Instruccion SLEEP
+ * @param tiempo tiempo de IO tipo sleep
+ */
+void ejecutar_sleep(char *tiempo)
+{
+    uint32_t tiempo_sleep = atoi(tiempo);
+    t_paquete *paquete = crear_paquete(SYSCALL_MEM_FREE);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
+    agregar_uint32_a_buffer(pauqete->buffer, g_pid_en_ejecucion);
+    agregar_uint32_a_buffer(pauqete->buffer, tiempo_sleep);
+    enviar_paquete(paquete, socket_kernel_scheduler);
+    eliminar_paquete(paquete);
+}
