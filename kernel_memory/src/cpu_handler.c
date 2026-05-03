@@ -39,33 +39,22 @@ void atender_cpu(int socket_cpu)
     }
 }
 
-/*t_pcb_memoria* buscar_proceso(uint32_t pid)
-{} //desarrollarla 
-
-void recibir_solicitud_de_contexto(int socket_cpu, t_buffer* buffer)
-{
-    uint32_t pid = leer_uint32_de_buffer(buffer);
-    log_info(logger, "CPU pidió contexto");
-    t_pcb_memoria* proceso = buscar_proceso(pid);
-    if (proceso == NULL)
-    {
-        log_error(logger, "PID no encontrado");
-        return;
+/**
+ * @brief funcion encargada de responder a obtener_contexto
+ * 
+ * @param socket_cliente socket del kernel scheduler
+ * @param buffer de datos que recibio
+ * @param lista_de_procesos global
+ */
+void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos){
+    uint32_t pid = leer_uint32_de_buffer(buffer); 
+    t_pcb_memoria* auxiliar = buscar_en_lista_por_pid (lista_de_procesos, pid);
+    if(auxiliar != NULL){
+    t_contexto* contexto = armar_contexto_con_pcb(auxiliar);
+    enviar_contexto(socket_cliente, contexto);
+    free(contexto);
     }
-    t_contexto contexto;
-    contexto.pid = proceso->pid;
-    contexto.registros = &(proceso->registros);
-    enviar_contexto(socket_cpu, &contexto);
 }
-*/
-
-t_contexto* armar_contexto_con_pcb (t_pcb_memoria* pcb){
-    t_contexto* auxiliar = malloc (sizeof(t_contexto));
-    auxiliar->pid = pcb->pid;
-    auxiliar->registros = &(pcb->registros);
-    return auxiliar;
-}
-
 
 
 void enviar_contexto(int socket_cpu, t_contexto* contexto)

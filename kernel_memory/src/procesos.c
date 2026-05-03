@@ -1,32 +1,12 @@
 #include "../include/procesos.h"
 
-//tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
-/*void atender_recepcion_paquetes(int socket_cliente)
-{
- t_paquete *paquete = llenar_paquete_para_deserializar(socket_cliente);
-
-switch (paquete->codigo_operacion) {
-
-    case OBTENER_PATH: {
-        obtener_path_handler(socket_cliente, paquete->buffer, basepath, lista_procesos, logger);
-        eliminar_paquete(paquete);
-    break;    
-    }
-    case OBTENER_CONTEXTO: {
-        obtener_contexto_handler(socket_cliente, paquete->buffer, lista_procesos);
-        eliminar_paquete(paquete);
-    break;
-    }
-    case HANDSHAKE_ERROR: {
-    
-    break;    
-    }
-    default: 
-    break;
-}
-}*/
-
-//fijate que tenga añadido el string.h
+/**
+ * @brief arma una lista de instrucciones, leyendo de archivo
+ * 
+ * @param path_relativo para completar el basepath y acceder al archivo
+ * @param basepath script dado en el .config
+ * @return t_list* lista con las instrucciones completas o null
+ */
 t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
 {
     char* path_completo = (path_relativo, basepath);
@@ -42,7 +22,6 @@ t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
     return NULL;
     }
 }
-
 
 /**
  * @brief valida archivo con stat
@@ -116,31 +95,54 @@ t_list* agregar_a_lista_con_archivo (FILE *archivo){
 }
 
 /**
- * @brief hace el trabajo relacionado al op_code del nombre
+ * @brief crea un proceso 
  * 
- * @param socket_cliente con quien se comunica
- * @param buffer del paquete a deserializar
- * @param basepath variable global
- * @param lista_de_procesos variable global
- * @param logger variable global
+ * @param pid del proceso
+ * @param path en el que se encuentran sus instrucciones
+ * @param directorio variable global
+ * @param logger 
+ * @return t_pcb_memoria* 
  */
-void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_de_procesos, t_log* logger){
-    uint32_t len_path;
-    char* path = leer_string_de_buffer(buffer, &len_path);
-    uint32_t pid = leer_uint32_de_buffer(buffer);
-    t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath, logger);
-    list_add (lista_de_procesos, procesoNuevo);
-    //estaria bueno hacer un chequeo de las cosas
-    enviar_op_code(socket_cliente, HANDSHAKE_OK);
-    free(path);
+t_pcb_memoria* crear_proceso(uint32_t pid, char* path, char* directorio, t_log* logger)
+{
+    t_pcb_memoria* auxiliar = malloc(sizeof(t_pcb_memoria));
+    auxiliar->pid = pid;
+    memset(&(auxiliar->registros), 0, sizeof(t_registros));
+    auxiliar->instrucciones = obtener_instrucciones(path, directorio);
+     //auxiliar->tabla_segmentos = NULL;
+    log_info(logger, "## PID: %u - Proceso Creado", pid);
+    return auxiliar;
 }
 
-void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos){
-    uint32_t pid = leer_uint32_de_buffer(buffer); 
-    t_pcb_memoria* auxiliar = buscar_en_lista_por_pid (lista_de_procesos, pid);
-    if(auxiliar != NULL){
-    t_contexto* contexto = armar_contexto_con_pcb(auxiliar);
-    enviar_contexto(socket_cliente, contexto);
-    free(contexto);
+/**
+ * @brief recorre una lista de procesos en base a un pid, buscando un pcb
+ * 
+ * @param lista_de_procesos 
+ * @param pid_buscado 
+ * @return t_pcb_memoria* o null si no lo encuentra
+ */
+t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_de_procesos, uint32_t pid_buscado){
+    
+    int cantidad_procesos = list_size(lista_de_procesos);
+    for (int i = 0; i < cantidad_procesos; i++) {
+        t_pcb_memoria* pcb_actual = list_get(lista_de_procesos, i);
+
+        if (pcb_actual->pid == pid_buscado) {
+            return pcb_actual; 
+        }
     }
+    return NULL;
+}
+
+/**
+ * @brief inicializa la estructura contexto en base a un pcb
+ * 
+ * @param pcb 
+ * @return t_contexto* 
+ */
+t_contexto* armar_contexto_con_pcb (t_pcb_memoria* pcb){
+    t_contexto* auxiliar = malloc (sizeof(t_contexto));
+    auxiliar->pid = pcb->pid;
+    auxiliar->registros = &(pcb->registros);
+    return auxiliar;
 }

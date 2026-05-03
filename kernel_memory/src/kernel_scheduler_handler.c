@@ -1,27 +1,53 @@
 #include "../include/handlers.h"
 
-/*funcion CrearProceso recibir un PID, un PATH y el directorio, va a crear un pcb_memory 
-auxiliar, le va a inicializar en cero los registros, le asigna el PID y al 
-auxiliar.instruccion = ObtenerInstrucciones. Retorna auxiliar*/
+
+void atender_kernel_scheduler(int socket_kernel_scheduler)
+{
+    while (1)
+    {
+        t_paquete* paquete = llenar_paquete_para_deserializar(socket_kernel_scheduler);
+
+        if (paquete == NULL)
+        {
+            log_error(logger, "Kernel Scheduler desconectado");
+            close(socket_kernel_scheduler);
+            return;
+        }
+
+        switch (paquete->codigo_operacion)
+        {
+            case OBTENER_PATH:
+                obtener_path_handler (socket_kernel_scheduler, paquete->buffer, basepath, lista_procesos, logger);
+                break;
+
+
+            default:
+                log_error(logger, "Operacion desconocida CPU");
+                break;
+        }
+
+        eliminar_paquete(paquete);
+    }
+}
 
 /**
- * @brief crea un proceso 
+ * @brief hace el trabajo relacionado al op_code del nombre
  * 
- * @param pid del proceso
- * @param path en el que se encuentran sus instrucciones
- * @param directorio variable global
- * @param logger 
- * @return t_pcb_memoria* 
+ * @param socket_cliente con quien se comunica
+ * @param buffer del paquete a deserializar
+ * @param basepath variable global
+ * @param lista_de_procesos variable global
+ * @param logger variable global
  */
-t_pcb_memoria* crear_proceso(uint32_t pid, char* path, char* directorio, t_log* logger)
-{
-    t_pcb_memoria* auxiliar = malloc(sizeof(t_pcb_memoria));
-    auxiliar->pid = pid;
-    memset(&(auxiliar->registros), 0, sizeof(t_registros));
-    auxiliar->instrucciones = obtener_instrucciones(path, directorio);
-     //auxiliar->tabla_segmentos = NULL;
-    log_info(logger, "## PID: %u - Proceso Creado", pid);
-    return auxiliar;
+void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_de_procesos, t_log* logger){
+    uint32_t len_path;
+    char* path = leer_string_de_buffer(buffer, &len_path);
+    uint32_t pid = leer_uint32_de_buffer(buffer);
+    t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath, logger);
+    list_add (lista_de_procesos, procesoNuevo);
+    //estaria bueno hacer un chequeo de las cosas
+    enviar_op_code(socket_cliente, HANDSHAKE_OK);
+    free(path);
 }
 
 /*send al kernel scheduler que esta listo lo del PID 0*/
@@ -37,29 +63,3 @@ void enviar_op_code(int socket_cliente, op_code codigo){
         perror("ERROR: No se pudo enviar el codigo de operación");
     } 
 }
-
-/*void enviar_proceso_listo(uint32_t pid)
-{
-    t_paquete* paquete = crear_paquete(PROCESO_LISTO);
-    crear_buffer(paquete);
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
-    enviar_paquete(paquete, socket_kernel_scheduler);
-       
-}*/
-
-t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_de_procesos, uint32_t pid_buscado){
-    
-    int cantidad_procesos = list_size(lista_de_procesos);
-    for (int i = 0; i < cantidad_procesos; i++) {
-        t_pcb_memoria* pcb_actual = list_get(lista_de_procesos, i);
-
-        if (pcb_actual->pid == pid_buscado) {
-            return pcb_actual; 
-        }
-    }
-    return NULL;
-}
- 
-
-
-
