@@ -91,3 +91,42 @@ void ejecutar_sleep(char *tiempo)
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
 }
+
+/**
+ * @brief Solicitud de Syscall de tipo IO
+ * @param registro_direccion_logica registro de direccion logica desde deonde solicitar IO
+ * @param registro_size tamaño del registro a operar
+ * @param codigo_syscall_io codigo de operacion de syscall de tipo IO
+ */
+void pedir_syscall_io(char *registro_direccion_logica, char *registro_size, op_code codigo_syscall_io)
+{
+    uint32_t reg_direccion_log = atoi(registro_direccion_logica);
+    uint32_t reg_size = atoi(registro_size);
+    t_paquete *paquete = crear_paquete(codigo_syscall_io);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
+    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+    agregar_uint32_a_buffer(paquete->buffer, reg_direccion_log);
+    agregar_uint32_a_buffer(paquete->buffer, reg_size);
+    enviar_paquete(paquete, socket_kernel_scheduler);
+    eliminar_paquete(paquete);
+}
+
+/**
+ * @brief Instruccion STDOUT
+ * @param registro_direccion_logica registro con direccion logica a leer.
+ * @param registro_size tamaño a leer.
+ */
+void ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
+{
+    pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDOUT);
+}
+
+/**
+ * @brief Instruccion STDIN
+ * @param registro_direccion_logica registro con direccion logica donde guardar el contenido.
+ * @param registro_size tamaño del dato a guardar.
+ */
+void ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
+{
+    pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDIN);
+}
