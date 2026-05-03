@@ -18,7 +18,7 @@ void atender_cpu(int socket_cpu)
         switch (paquete->codigo_operacion)
         {
             case OBTENER_CONTEXTO:
-                obtener_contexto_handler(socket_cpu, paquete->buffer, lista_de_procesos);
+                obtener_contexto_handler(socket_cpu, paquete->buffer, lista_procesos);
                 break;
 
             case ACTUALIZAR_CONTEXTO:
@@ -26,7 +26,7 @@ void atender_cpu(int socket_cpu)
                 break;
 
             case OBTENER_INSTRUCCION:
-                enviar_instruccion_handler(socket_cpu, paquete->buffer, lista_de_procesos);
+                enviar_instruccion_handler(socket_cpu, paquete->buffer, lista_procesos);
                 break;
 
             default:
@@ -47,14 +47,52 @@ void atender_cpu(int socket_cpu)
  */
 void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos){
     uint32_t pid = leer_uint32_de_buffer(buffer); 
+    log_info(logger, "CPU pidió contexto");
     t_pcb_memoria* auxiliar = buscar_en_lista_por_pid (lista_de_procesos, pid);
-    if(auxiliar != NULL){
+    if(auxiliar == NULL){
+        log_error(logger, "PID no encontrado");
+        return;
+    }
     t_contexto* contexto = armar_contexto_con_pcb(auxiliar);
     enviar_contexto(socket_cliente, contexto);
     free(contexto);
-    }
 }
 
+/**
+ * @brief realiza lo pedido por enviar instruccion
+ * 
+ * @param socket_cpu 
+ * @param buffer 
+ * @param lista_de_procesos 
+ */
+void enviar_instruccion_handler(int socket_cpu, t_buffer* buffer, t_list* lista_de_procesos){
+    uint32_t pid = leer_uint32_de_buffer(buffer);
+    pthread_mutex_lock(&mutex_procesos);
+    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_de_procesos, pid);
+    if (pcb == NULL)
+    {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "PID no encontrado");
+        return;
+    }
+    uint32_t pc = pcb->registros.pc;
+    if (pc >= list_size(pcb->instrucciones))
+    {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "PC fuera de rango - PID: %d", pid);
+        return;
+    }
+    char* instruccion = list_get(pcb->instrucciones, pc);
+    pthread_mutex_unlock(&mutex_procesos);
+    log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+    uint32_t len = strlen(instruccion);
+    t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t) + len);
+    agregar_string_a_buffer(buffer_envio, len, instruccion);
+    t_paquete* paquete = crear_paquete(ENVIAR_INSTRUCCION);
+    paquete->buffer = buffer_envio;
+    enviar_paquete(paquete, socket_cpu);
+    eliminar_paquete(paquete);
+}
 
 void enviar_contexto(int socket_cpu, t_contexto* contexto)
 {

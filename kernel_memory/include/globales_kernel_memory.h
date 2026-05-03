@@ -6,5 +6,6 @@
 extern char* basepath;
 extern t_list* lista_procesos;
 extern int socket_kernel_scheduler;
+extern pthread_mutex_t mutex_procesos; 
 
 #endif
