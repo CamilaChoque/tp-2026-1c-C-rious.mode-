@@ -25,3 +25,21 @@ void ejecutar_mutex_create(char *nombre_mutex)
 {
     pedir_syscall_mutex(nombre_mutex, SYSCALL_MUTEX_CREATE);
 }
+
+/**
+ * @brief Instruccion MUTEX_LOCK
+ * @param nombre_mutex nombre del mutex a tomar
+ */
+void ejecutar_mutex_lock(char *nombre_mutex)
+{
+    pedir_syscall_mutex(nombre_mutex, SYSCALL_MUTEX_LOCK);
+}
+
+/**
+ * @brief Instruccion MUTEX_UNLOCK
+ * @param nombre_mutex nombre del mutex a liberar
+ */
+void ejecutar_mutex_unlock(char *nombre_mutex)
+{
+    pedir_syscall_mutex(nombre_mutex, SYSCALL_MUTEX_FREE);
+}
