@@ -1,14 +1,14 @@
 #include "../include/evaluaciones.h"
 
-bool es_io_sleep(void* arg){
+bool en_io_sleep(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
     return pcb->trabajo_externo==IO_SLEEP;
 }
-bool es_io_stdin(void* arg){
+bool en_io_stdin(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
     return pcb->trabajo_externo==IO_STDIN;
 }
-bool es_io_stdout(void* arg){
+bool en_io_stdout(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
     return pcb->trabajo_externo==IO_STDOUT;
 }
@@ -48,7 +48,3 @@ bool socket_cpu_encontrado(void* p){
     return cpu->socket == socket_a_buscar;
 }
 
-bool pid_encontrado(void* p){
-    t_pcb* pcb = (t_pcb*)p;
-    return pcb->pid == pid_a_buscar;
-}

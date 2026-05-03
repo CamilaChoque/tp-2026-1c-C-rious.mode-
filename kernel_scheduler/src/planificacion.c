@@ -176,7 +176,7 @@ void cancelar_quantum_y_liberar_cpu(int socket)
         if (strcmp(algoritmo, "RR") == 0)
         {
             pthread_cancel(cpu->h_quantum);
-            log_info(logger, "## Quantum cancelado para PID %d", proc_exec->pid);
+            log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
         }
         cpu->estado = LIBRE;
     }
