@@ -92,61 +92,90 @@ t_instruccion_deserializada *decode(char *instruccion_string)
  */
 void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
 {
+    char *instruccion_log = string_duplicate(instruccion_a_ejecutar->args[0]);
+    char *parametros_log;
+
     switch (instruccion_a_ejecutar->cod_instruccion)
     {
     case NOOP:
         ejecutar_noop();
+        parametros_log = string_from_format("");
         break;
     case SET:
         ejecutar_set(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
     case MOV_IN:
         ejecutar_mov_in(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case MOV_OUT:
         ejecutar_mov_out(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case SUM:
         ejecutar_sum(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case SUB:
         ejecutar_sub(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case JNZ:
         ejecutar_jnz(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case COPY_MEM:
         ejecutar_copy_mem(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case MUTEX_CREATE:
         ejecutar_mutex_create(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case MUTEX_LOCK:
         ejecutar_mutex_lock(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case MUTEX_UNLOCK:
         ejecutar_mutex_unlock(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case MEM_ALLOC:
         ejecutar_mem_alloc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case MEM_FREE:
         ejecutar_mem_free(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case SLEEP:
         ejecutar_sleep(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case STDOUT:
         ejecutar_stdout(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case STDIN:
         ejecutar_stdin(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case INIT_PROC:
         ejecutar_init_proc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case I_EXIT:
+        ejecutar_exit();
+        parametros_log = string_from_format("");
         break;
     default:
+        log_error(logger, "Instruccion desconocida");
         break;
     }
+    log_info(logger, "## PID: <PID> - Ejecutando: %s - %s", instruccion_log, parametros_log);
+    free(instruccion_log);
+    free(parametros_log);
 }
 
 bool chequear_interrupciones()
