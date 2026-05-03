@@ -8,6 +8,7 @@
 #include "registros.h"
 
 extern t_dictionary *g_diccionario_instrucciones;
+extern t_registros *g_registros_cpu;
 
 typedef enum
 {

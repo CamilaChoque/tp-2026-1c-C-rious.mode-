@@ -1,7 +1,5 @@
 #include "../include/instrucciones.h"
 
-extern t_registros *g_registros_cpu;
-
 /**
  * @brief Inicializa el diccionario de instrucciones
  */
