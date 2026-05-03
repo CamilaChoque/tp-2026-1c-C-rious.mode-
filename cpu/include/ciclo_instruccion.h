@@ -7,6 +7,7 @@
 #include "../../utils/include/contexto.h"
 #include "../../utils/include/protocolo.h"
 #include "instrucciones.h"
+#include "syscalls.h"
 
 extern t_log *logger;
 extern bool g_interrupciones_pendientes;

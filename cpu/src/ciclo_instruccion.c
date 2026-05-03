@@ -117,6 +117,9 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     case COPY_MEM:
         ejecutar_copy_mem(instruccion_a_ejecutar->args[1]);
         break;
+    case MUTEX_CREATE:
+        ejecutar_mutex_create(instruccion_a_ejecutar->args[1]);
+        break;
     default:
         break;
     }

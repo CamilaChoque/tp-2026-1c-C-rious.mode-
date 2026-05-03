@@ -4,7 +4,7 @@
  * @brief Instruccion MUTEX_CREATE
  * @param nombre_mutex nombre del mutex a crear
  */
-void execute_mutex_create(char *nombre_mutex)
+void ejecutar_mutex_create(char *nombre_mutex)
 {
     uint32_t len = string_length(nombre_mutex);
     t_paquete *paquete = crear_paquete(SYSCALL_MUTEX_CREATE);

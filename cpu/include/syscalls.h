@@ -12,15 +12,15 @@ extern int socket_kernel_scheduler;
 extern uint32_t g_pid_en_ejecucion;
 extern t_registros *g_registros_cpu;
 
-void execute_mutex_create(char *nombre_mutex);
-void execute_mutex_lock(char *nombre_mutex);
-void execute_mutex_unlock(char *nombre_mutex);
-void execute_mem_alloc(char *id_segmento, char *segmento_size);
-void execute_mem_free(char *id_segmento);
-void execute_sleep(char *tiempo);
-void execute_stdout(char *registro_direccion_logica, char *registro_size);
-void execute_stdin(char *registro_direccion_logica, char *registro_size);
-void execute_init_proc(char *archivo_instrucciones, char *prioridad);
-void execute_exit(void);
+void ejecutar_mutex_create(char *nombre_mutex);
+void ejecutar_mutex_lock(char *nombre_mutex);
+void ejecutar_mutex_unlock(char *nombre_mutex);
+void ejecutar_mem_alloc(char *id_segmento, char *segmento_size);
+void ejecutar_mem_free(char *id_segmento);
+void ejecutar_sleep(char *tiempo);
+void ejecutar_stdout(char *registro_direccion_logica, char *registro_size);
+void ejecutar_stdin(char *registro_direccion_logica, char *registro_size);
+void ejecutar_init_proc(char *archivo_instrucciones, char *prioridad);
+void ejecutar_exit(void);
 
 #endif /* SYSCALLS_H_ */
