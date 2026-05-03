@@ -277,6 +277,7 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
+/*RECEPCIONES*/
 t_ped_std* recibir_ped_std(int socket_cliente){
     t_ped_std* solicitud = malloc(sizeof(t_ped_std));
     uint32_t size;
@@ -305,7 +306,6 @@ int recibir_ped_uint32(int socket_cliente){
     return valor;
 }
 
-
 t_ped_memoria* recibir_ped_memoria(int socket_cliente){
     t_ped_memoria* solicitud = malloc (sizeof(t_ped_memoria));
     uint32_t size;
@@ -323,13 +323,14 @@ t_ped_memoria* recibir_ped_memoria(int socket_cliente){
     return solicitud;
 }
 
+/*ENVIOS*/
 void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd){
     t_paquete* paquete = crear_paquete(operacion);
     agregar_a_paquete(paquete,&pedido,sizeof(t_ped_memoria));
     enviar_paquete(paquete,socket_fd);
     eliminar_paquete(paquete);
 }
-void enviar_IO(op_code operacion, t_pcb proceso){
+void enviar_IO(op_code operacion, t_pcb proceso, void* pedido){
 
     t_io* io_disponible=list_find(ios_conectadas,esta_disponible_io);
     if(io_disponible!=NULL){

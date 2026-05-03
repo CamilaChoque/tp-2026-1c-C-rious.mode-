@@ -31,10 +31,10 @@ t_ped_std* recibir_ped_std(int socket_cliente);
 t_ped_memoria* recibir_ped_memoria(int socket_cliente);
 int recibir_ped_uint32(int socket_cliente)
 
-bool proc_block_contiene(t_list* l_block,op_code IO_STDIN);
-void enviar_IO(op_code operacion, t_pcb* proceso,void* pedido);
 
+void enviar_IO(op_code operacion, t_pcb* proceso,void* pedido);
 void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd);
-bool socket_cpu_encontrado(void* p);
-bool pid_encontrado(void* p);
+void enviar_interrupcion(t_cpu_aux cpu_trabajando);
+void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
+
 #endif
