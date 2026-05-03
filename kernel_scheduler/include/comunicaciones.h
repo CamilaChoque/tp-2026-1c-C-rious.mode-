@@ -15,7 +15,12 @@ typedef struct{
 typedef struct{
     uint32_t direc_logica;
     int tamanio;
+    int pid;
 }t_ped_std;
+typedef struct{
+    int tiempo;
+    int pid;
+}t_ped_sleep;
 
 extern int socket_cpu;
 extern int socket_io;
@@ -29,10 +34,13 @@ void aceptar_conexion(int socket_cliente);
 
 t_ped_std* recibir_ped_std(int socket_cliente);
 t_ped_memoria* recibir_ped_memoria(int socket_cliente);
-int recibir_ped_uint32(int socket_cliente)
+t_ped_sleep* recibir_ped_sleep(int socket_cliente);
+int recibir_pid(int socket_cliente);
 
 
-void enviar_IO(op_code operacion, t_pcb* proceso,void* pedido);
+void enviar_IO(op_code operacion, void* pedido);
+void cargar_paquete_std(t_paquete* paquete, void* arg);
+void cargar_paquete_sleep(t_paquete* paquete, void* arg);
 void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd);
 void enviar_interrupcion(t_cpu_aux cpu_trabajando);
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);

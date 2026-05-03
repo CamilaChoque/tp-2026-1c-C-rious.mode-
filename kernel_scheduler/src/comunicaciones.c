@@ -290,20 +290,36 @@ t_ped_std* recibir_ped_std(int socket_cliente){
     
     leer_buffer(buffer,&(solicitud->direc_logica),size(uint32_t));
     leer_buffer(buffer,&(solicitud->tamanio),size(int));
+    leer_buffer(buffer,&(solicitud->pid),size(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
+t_ped_sleep* recibir_ped_sleep(int socket_cliente){
+    t_ped_sleep* solicitud = malloc(sizeof(t_ped_sleep));
+    uint32_t size;
+    void* stream_std = recibir_buffer(&size,socket_cliente); //bytes del sockets
+
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_std;
+
+    leer_buffer(buffer,&(solicitud->tiempo),size(int));
+    leer_buffer(buffer,&(solicitud->pid),size(int));
     liberar_buffer(buffer);
     return solicitud;
 }
 
-int recibir_ped_uint32(int socket_cliente){
+int recibir_pid(int socket_cliente){
     uint32_t size = recibir_uint32(socket_cliente);
     t_buffer* buffer = crear_buffer(size);
     
     recv(socket_cliente,buffer->stream,size,MSG_WAITALL);
 
-    int valor = leer_uint32_de_buffer(buffer); //tiempo o pid
+    int pid_recv = leer_uint32_de_buffer(buffer); //tiempo o pid
 
     liberar_buffer(buffer);
-    return valor;
+    return pid_recv;
 }
 
 t_ped_memoria* recibir_ped_memoria(int socket_cliente){
@@ -330,12 +346,18 @@ void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd){
     enviar_paquete(paquete,socket_fd);
     eliminar_paquete(paquete);
 }
-void enviar_IO(op_code operacion, t_pcb proceso, void* pedido){
+void enviar_IO(op_code operacion, void* arg){
 
     t_io* io_disponible=list_find(ios_conectadas,esta_disponible_io);
     if(io_disponible!=NULL){
         t_paquete* paquete = crear_paquete(operacion);
-        agregar_a_paquete(paquete,&proceso.pid,sizeof(int));
+        switch (operacion)
+        {
+            case IO_SLEEP: cargar_paquete_sleep(paquete,arg);break;
+            case IO_STDOUT:
+            case IO_STDIN: cargar_paquete_std(paquete,arg); break; 
+            default: log_warning(logger,"Operación invalida") break;
+        }
         enviar_paquete(paquete,io_disponible->socket_fd);
         eliminar_paquete(paquete);
     }else{
@@ -358,3 +380,15 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
     eliminar_paquete(paquete);
 }
 
+void cargar_paquete_sleep(t_paquete* paquete, void* arg){
+    t_ped_std pedido = (t_ped_std*)arg;        
+    agregar_a_paquete(paquete,&pedido.pid,sizeof(int));
+    agregar_a_paquete(paquete,&pedido.direc_logica,sizeof(uint32_t));
+    agregar_a_paquete(paquete,&pedido.tamanio,sizeof(int));
+}
+void cargar_paquete_std(t_paquete* paquete, void* arg){
+    t_ped_std pedido = (t_ped_std*)arg;        
+    agregar_a_paquete(paquete,&pedido.pid,sizeof(int));
+    agregar_a_paquete(paquete,&pedido.direc_logica,sizeof(uint32_t));
+    agregar_a_paquete(paquete,&pedido.tamanio,sizeof(int));
+}
