@@ -35,9 +35,10 @@ typedef struct
 
 typedef struct{
 	int pid;
+	int prioridad;
+	char* path_instrucciones;
 	estados_t estado;
 	op_code trabajo_externo;
-	int prioridad;
 
 }t_pcb;
 

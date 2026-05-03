@@ -25,6 +25,7 @@ typedef struct{
 
 typedef struct{
     char* path_intrucciones;
+    int prioridad;
     int pid;
 }t_ped_init;
 
@@ -41,6 +42,7 @@ void aceptar_conexion(int socket_cliente);
 t_ped_std* recibir_ped_std(int socket_cliente);
 t_ped_memoria* recibir_ped_memoria(int socket_cliente);
 t_ped_sleep* recibir_ped_sleep(int socket_cliente);
+t_ped_init* recibir_ped_init(socket);
 int recibir_pid(int socket_cliente);
 
 

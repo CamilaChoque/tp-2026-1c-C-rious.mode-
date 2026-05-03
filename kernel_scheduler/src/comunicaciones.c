@@ -174,7 +174,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_INIT_PROC:{ 
                 t_ped_init* pedido = recibir_ped_init(socket);
                 
-                crear_proceso(pid,)
+                crear_proceso(pedido->pid,pedido->prioridad,pedido->path_intrucciones);
                  break;
             }
             case SYSCALL_EXIT: 
@@ -334,6 +334,22 @@ t_ped_memoria* recibir_ped_memoria(int socket_cliente){
     return solicitud;
 }
 
+t_ped_init* recibir_ped_init(socket){
+    t_ped_init* solicitud = malloc(sizeof(t_ped_init));
+    uint32_t size;
+    void* stream_init = recibir_buffer(&size,socket_cliente); //bytes del sockets
+
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_init;
+    
+    leer_buffer(buffer,&(solicitud->path_intrucciones),size(uint32_t));
+    leer_buffer(buffer,&(solicitud->prioridad),size(int));
+    leer_buffer(buffer,&(solicitud->pid),size(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
 /*ENVIOS*/
 void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd){
     t_paquete* paquete = crear_paquete(operacion);
