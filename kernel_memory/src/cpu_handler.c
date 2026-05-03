@@ -18,8 +18,7 @@ void atender_cpu(int socket_cpu)
         switch (paquete->codigo_operacion)
         {
             case OBTENER_CONTEXTO:
-                recibir_solicitud_de_contexto();
-                
+                obtener_contexto_handler(socket_cpu, paquete->buffer, lista_de_procesos);
                 break;
 
             case ACTUALIZAR_CONTEXTO:
@@ -27,7 +26,7 @@ void atender_cpu(int socket_cpu)
                 break;
 
             case OBTENER_INSTRUCCION:
-                enviar_instruccion();
+                enviar_instruccion_handler(socket_cpu, paquete->buffer, lista_de_procesos);
                 break;
 
             default:

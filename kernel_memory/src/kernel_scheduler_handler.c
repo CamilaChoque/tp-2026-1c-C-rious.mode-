@@ -44,7 +44,10 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
     char* path = leer_string_de_buffer(buffer, &len_path);
     uint32_t pid = leer_uint32_de_buffer(buffer);
     t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath, logger);
+    //seccion critica 
+    pthread_mutex_lock(&mutex_procesos);
     list_add (lista_de_procesos, procesoNuevo);
+    pthread_mutex_unlock(&mutex_procesos);
     //estaria bueno hacer un chequeo de las cosas
     enviar_op_code(socket_cliente, HANDSHAKE_OK);
     free(path);
