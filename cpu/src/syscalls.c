@@ -43,3 +43,36 @@ void ejecutar_mutex_unlock(char *nombre_mutex)
 {
     pedir_syscall_mutex(nombre_mutex, SYSCALL_MUTEX_FREE);
 }
+
+/**
+ * @brief Instruccion MEM_ALLOC
+ * @param id_segmento id del segmento a reservar
+ * @param segmento_size tamaño del segmento
+ */
+void ejecutar_mem_alloc(char *id_segmento, char *segmento_size)
+{
+    uit32_t id = atoi(id_segmento);
+    uint32_t size = atoi(segmento_size);
+    t_paquete *paquete = crear_paquete(SYSCALL_MEM_ALLOC);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
+    agregar_uint32_a_buffer(pauqete->buffer, g_pid_en_ejecucion);
+    agregar_uint32_a_buffer(pauqete->buffer, id);
+    agregar_uint32_a_buffer(pauqete->buffer, size);
+    enviar_paquete(paquete, socket_kernel_scheduler);
+    eliminar_paquete(paquete);
+}
+
+/**
+ * @brief Instruccion MEM_FREE
+ * @param id_segmento id del segmento a liberar
+ */
+void ejecutar_mem_free(char *id_segmento)
+{
+    uit32_t id = atoi(id_segmento);
+    t_paquete *paquete = crear_paquete(SYSCALL_MEM_FREE);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
+    agregar_uint32_a_buffer(pauqete->buffer, g_pid_en_ejecucion);
+    agregar_uint32_a_buffer(pauqete->buffer, id);
+    enviar_paquete(paquete, socket_kernel_scheduler);
+    eliminar_paquete(paquete);
+}
