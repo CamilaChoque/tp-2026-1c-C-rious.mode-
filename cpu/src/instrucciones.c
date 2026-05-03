@@ -64,3 +64,147 @@ t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
 
     return *cod_instruccion;
 }
+
+/**
+ * @brief Instruccion NOOP
+ * @note Representa la instrucción No Operation, es decir, va a consumir solamente el tiempo del ciclo de instrucción.
+ */
+void ejecutar_noop()
+{
+    // NOOP
+    g_registros_cpu->pc++;
+}
+
+/**
+ * @brief Instruccion SET
+ * @param registro registro a asignar
+ * @param valor valor que se va a asignar al registro
+ * @note Asigna al registro el valor pasado como parámetro.
+ */
+void ejecutar_set(char *registro, char *valor)
+{
+    bool modifica_pc = false;
+    switch (obtener_cod_registros_desde_string(registro))
+    {
+    case PC:
+        g_registros_cpu->pc = atoi(valor);
+        modifica_pc = true;
+        break;
+    case AX:
+        g_registros_cpu->AX = atoi(valor);
+        break;
+    case BX:
+        g_registros_cpu->BX = atoi(valor);
+        break;
+    case CX:
+        g_registros_cpu->CX = atoi(valor);
+        break;
+    case DX:
+        g_registros_cpu->DX = atoi(valor);
+        break;
+    case EAX:
+        g_registros_cpu->EAX = atoi(valor);
+        break;
+    case EBX:
+        g_registros_cpu->EBX = atoi(valor);
+        break;
+    case ECX:
+        g_registros_cpu->ECX = atoi(valor);
+        break;
+    case EDX:
+        g_registros_cpu->EDX = atoi(valor);
+        break;
+    case SI:
+        g_registros_cpu->SI = atoi(valor);
+        break;
+    case DI:
+        g_registros_cpu->DI = atoi(valor);
+        break;
+    default:
+        log_error(logger, "No se puede asignar el registro %s o es inválido", registro);
+        break;
+    }
+
+    if (!modifica_pc)
+    {
+        g_registros_cpu->pc++;
+    }
+}
+
+/**
+ * @brief Instruccion MOV_IN
+ * @param registro_datos registro donde asignar el valor
+ * @note Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra en el Registro SI y lo almacena en el Registro Datos.
+ */
+void ejecutar_mov_in(char *registro_datos)
+{
+    // TODO: leer de memoria
+    g_registros_cpu->pc++;
+}
+
+/**
+ * @brief Instruccion MOV_OUT
+ * @param registro registro desde donde guardar el valor en memoria
+ * @note Lee el valor del Registro Datos y lo escribe en la dirección física de memoria obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
+ */
+void ejecutar_mov_out(char *registro_datos)
+{
+    // TODO: guardar en memoria
+    g_registros_cpu->pc++;
+}
+
+/**
+ * @brief Instruccion SUM
+ * @param registro_destino registro donde se almacena la suma
+ * @param registro_origen registro de suma
+ * @note Suma al Registro Destino el Registro Origen y deja el resultado en el Registro Destino.
+ */
+void ejecutar_sum(char *registro_destino, char *registro_origen)
+{
+    int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
+    int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
+    valor_destino += valor_origen;
+    ejecutar_set(registro_origen, string_itoa(valor_destino));
+}
+
+/**
+ * @brief Instruccion SUB
+ * @param registro_destino registro donde se almacena la resta
+ * @param registro_origen registro de resta
+ * @note Resta al Registro Destino el Registro Origen y deja el resultado en el Registro Destino.
+ */
+void ejecutar_sub(char *registro_destino, char *registro_origen)
+{
+    int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
+    int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
+    valor_destino -= valor_origen;
+    ejecutar_set(registro_origen, string_itoa(valor_destino));
+}
+
+/**
+ * @brief Instruccion JNZ
+ * @param registro registro a comprobar
+ * @param nuevo_pc nuevo program counter a asignar
+ * @note Si el valor del registro es distinto de cero, actualiza el program counter al número de instrucción pasada por parámetro.
+ */
+void ejecutar_jnz(char *registro, char *nuevo_pc)
+{
+    int pc = atoi(nuevo_pc) int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
+    if (valor != 0)
+    {
+        g_registros_cpu->pc = pc;
+    }
+}
+
+/**
+ * @brief Instruccion COPY_MEM
+ * @param registro_size cantidad de bytes a copiar
+ * @note Toma la dirección apuntada por el registro SI y copia la cantidad de bytes indicadas en el registro tamaño a la posición de memoria apuntada por el registro DI.
+ */
+void ejecutar_copy_mem(char *registro_size)
+{
+    int size = atoi(registro_size);
+    uint32_t registro_si = obtener_valor_de_registro(SI);
+    uitn32_t registro_di = obtener_valor_de_registro(DI);
+    // TODO: realizar copia en memoria
+}

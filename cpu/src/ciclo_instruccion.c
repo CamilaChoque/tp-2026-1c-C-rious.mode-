@@ -6,27 +6,28 @@ void ejecutar_proceso(void *args)
 
     t_contexto *contexto = obtener_contexto_de_ejecucion(pid);
 
-    t_registros registros = *(contexto->registros);
-
-    free(contexto->registros);
-    free(contexto);
-
-    uint32_t pc = registros.pc;
+    g_registros_cpu = contexto->registros;
 
     bool continuar_ejecutando = true;
+    uint32_t pc;
     char *instruccion;
 
     while (continuar_ejecutando)
     {
-        log_info(logger, "Ejecutando proceso con PID: %d y Program Counter: %d", pid, pc);
+        // Fase Fetch: obtengo la proxima instruccion
+        pc = g_registros_cpu->pc;
         instruccion = fetch(pid, pc);
-        t_instruccion_deserializada *instruccion_a_ejecutar = decode(instruccion);
-        execute();
-        chequear_interrupciones();
-        break; // TODO: eliminar este break para que el proceso siga ejecutándose
-    }
 
-    free(instruccion);
+        // Fase Decode: Deserializo la instrucción en codigo de instruccion y parámetros.
+        t_instruccion_deserializada *instruccion_a_ejecutar = decode(instruccion);
+        free(instruccion);
+
+        // Fase Execute: Ejecuto la instrucción correspondiente y actualizo el PC
+        execute(instruccion_a_ejecutar);
+
+        // Fase Check Interrupt: Verifico interrupciones y actúo en consecuencia.
+        continuar_ejecutando = chequear_interrupciones();
+    }
 }
 
 void desalojar_proceso(void *args)
@@ -62,6 +63,7 @@ char *fetch(uint32_t pid, uint32_t pc)
         uint32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
         char *instruccion = leer_string_de_buffer(buffer_instruccion, &len_instruccion);
         liberar_buffer(buffer_instruccion);
+        log_info(logger, "## PID: <%i> - FETCH - Program Counter: <%i>", pid, pc);
         return instruccion;
     default:
         log_error(logger, "Mensaje recibi del KM no reconocido");
@@ -84,13 +86,99 @@ t_instruccion_deserializada *decode(char *instruccion_string)
     return instruccion;
 }
 
-void execute()
+/**
+ * @brief Fase de ejecucion de la instruccion obtenida
+ * @param instruccion_a_ejecutar Instrucción deserializada en código de isntrucción y parámetros
+ */
+void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
 {
-    // TODO: ejecutar instrucción decodificada
-    sleep(1000);
+    char *instruccion_log = string_duplicate(instruccion_a_ejecutar->args[0]);
+    char *parametros_log;
+
+    switch (instruccion_a_ejecutar->cod_instruccion)
+    {
+    case NOOP:
+        ejecutar_noop();
+        parametros_log = string_from_format("");
+        break;
+    case SET:
+        ejecutar_set(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case MOV_IN:
+        ejecutar_mov_in(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        break;
+    case MOV_OUT:
+        ejecutar_mov_out(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        break;
+    case SUM:
+        ejecutar_sum(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case SUB:
+        ejecutar_sub(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case JNZ:
+        ejecutar_jnz(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case COPY_MEM:
+        ejecutar_copy_mem(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        break;
+    case MUTEX_CREATE:
+        ejecutar_mutex_create(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        break;
+    case MUTEX_LOCK:
+        ejecutar_mutex_lock(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        break;
+    case MUTEX_UNLOCK:
+        ejecutar_mutex_unlock(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        break;
+    case MEM_ALLOC:
+        ejecutar_mem_alloc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case MEM_FREE:
+        ejecutar_mem_free(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        break;
+    case SLEEP:
+        ejecutar_sleep(instruccion_a_ejecutar->args[1]);
+        parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        break;
+    case STDOUT:
+        ejecutar_stdout(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case STDIN:
+        ejecutar_stdin(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case INIT_PROC:
+        ejecutar_init_proc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        break;
+    case I_EXIT:
+        ejecutar_exit();
+        parametros_log = string_from_format("");
+        break;
+    default:
+        log_error(logger, "Instruccion desconocida");
+        break;
+    }
+    log_info(logger, "## PID: <PID> - Ejecutando: %s - %s", instruccion_log, parametros_log);
+    free(instruccion_log);
+    free(parametros_log);
 }
 
-void chequear_interrupciones()
+bool chequear_interrupciones()
 {
     bool hay_interrupciones = false;
     // TODO: verificar si hay interrupciones pendientes
@@ -103,6 +191,7 @@ void chequear_interrupciones()
         g_interrupciones_pendientes = false;
     }
     pthread_mutex_unlock(&g_mx_interrupciones);
+    return !hay_interrupciones;
 }
 
 t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)

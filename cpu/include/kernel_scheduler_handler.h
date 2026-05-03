@@ -11,7 +11,7 @@
 extern t_log *logger;
 
 extern bool g_cpu_ocupada;
-extern t_registros g_registros;
+extern t_registros *g_registros_cpu;
 extern uint32_t g_pid_en_ejecucion;
 extern bool g_interrupciones_pendientes;
 extern pthread_mutex_t g_mx_estado_cpu;
