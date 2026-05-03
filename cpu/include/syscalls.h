@@ -12,6 +12,7 @@ extern int socket_kernel_scheduler;
 extern uint32_t g_pid_en_ejecucion;
 extern t_registros *g_registros_cpu;
 
+void pedir_syscall_mutex(char *mutex_nombre, op_code codigo_syscall_mutex);
 void ejecutar_mutex_create(char *nombre_mutex);
 void ejecutar_mutex_lock(char *nombre_mutex);
 void ejecutar_mutex_unlock(char *nombre_mutex);
