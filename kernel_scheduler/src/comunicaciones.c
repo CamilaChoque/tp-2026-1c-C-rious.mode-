@@ -120,7 +120,7 @@ void *atender_cpu(void *arg)
                       
             case SYSCALL_IO_SLEEP: {
                 //int pid_proceso = recibir_pid(socket); que no reciba PID, era necesario para saber que proceso debo yo manejar pero la CPU ya me lo dice
-                int tiempo = recibir_ped_sleep(socket);
+                int tiempo = recibir_ped_uint32(socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
                 proceso.trabajo_externo=IO_SLEEP;
 
@@ -178,7 +178,7 @@ void *atender_cpu(void *arg)
             //     break;
             // }
             case SYSCALL_EXIT: //es solo de la CPU
-                recibir_pid(socket);
+                recibir_ped_uint32(socket)
                 pasar_a_exit(proc_exec, cpu_actual, "SUCCESS");
                 break;
             // case FIN_IO: //listas -> colas : ready
@@ -188,7 +188,7 @@ void *atender_cpu(void *arg)
             //     pasar_a_ready(proceso);
             //     break;
             case PROCESO_DESALOJADO:{
-                recibir_pid(socket);
+                recibir_ped_uint32(socket)
                 
                 if (cpu_actual != NULL){
                     cpu_actual = LIBRE;
@@ -277,33 +277,48 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
+t_ped_std* recibir_ped_std(int socket_cliente){
+    t_ped_std* solicitud = malloc(sizeof(t_ped_std));
+    uint32_t size;
+    void* stream_std = recibir_buffer(&size,socket_cliente); //bytes del sockets
 
-int recibir_pid(int socket_cliente){
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_std;
     
+    leer_buffer(buffer,&(solicitud->direc_logica),size(uint32_t));
+    leer_buffer(buffer,&(solicitud->tamanio),size(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
+
+int recibir_ped_uint32(int socket_cliente){
     uint32_t size = recibir_uint32(socket_cliente);
     t_buffer* buffer = crear_buffer(size);
     
     recv(socket_cliente,buffer->stream,size,MSG_WAITALL);
 
-    int pid_recv = leer_uint32_de_buffer(buffer);
+    int valor = leer_uint32_de_buffer(buffer); //tiempo o pid
 
     liberar_buffer(buffer);
-    return pid_recv;
+    return valor;
 }
 
 
 t_ped_memoria* recibir_ped_memoria(int socket_cliente){
-    t_ped_memoria* solicitud;
-    
+    t_ped_memoria* solicitud = malloc (sizeof(t_ped_memoria));
     uint32_t size;
-    t_buffer* buffer=crear_buffer(size);
-    recv(socket_cliente,&size,sizeof(uint32_t),MSG_WAITALL);
-    buffer = recibir_buffer(size,socket_cliente);
-    recv(socket_cliente,buffer->stream,&size,MSG_WAITALL);
+    void* stream_memo = recibir_buffer(&size,socket_cliente); //bytes del sockets
     
-    leer_buffer(buffer,solicitud->id_segmento ,size);
-    leer_buffer(buffer,solicitud->tamanio,size);
-    leer_buffer(buffer,solicitud->pid,size);
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_memo;
+    
+    leer_buffer(buffer,&(solicitud->id_segmento) ,size);
+    leer_buffer(buffer,&(solicitud->tamanio),size);
+    leer_buffer(buffer,&(solicitud->pid),size);
     liberar_buffer(buffer);
     return solicitud;
 }
