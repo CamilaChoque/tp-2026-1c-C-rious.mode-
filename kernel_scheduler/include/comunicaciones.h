@@ -6,8 +6,6 @@
 #include "estructuras.h"
 #include "procesos.h"
 #include "config_kernel_scheduler.h"
-//Esto es para hacer una lista con los modulos conectados, implementar mas adelante.
-
 typedef struct{
     int id_segmento;
     int tamanio;
