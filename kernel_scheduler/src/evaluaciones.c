@@ -48,3 +48,18 @@ bool socket_cpu_encontrado(void* p){
     return cpu->socket == socket_a_buscar;
 }
 
+t_pcb* extraer_proceso_por_pid(t_list* lista, int pid_buscado, pthread_mutex_t* mutex) {
+    t_pcb* proceso_encontrado = NULL;
+    
+    pthread_mutex_lock(mutex);
+    
+    for(int i = 0; i < list_size(lista); i++) {
+        t_pcb* pcb_actual = list_get(lista, i);
+        if(pcb_actual->pid == pid_buscado) {
+            proceso_encontrado = list_remove(lista, i);
+            break; 
+        }
+    }
+    pthread_mutex_unlock(mutex);
+    return proceso_encontrado;
+}

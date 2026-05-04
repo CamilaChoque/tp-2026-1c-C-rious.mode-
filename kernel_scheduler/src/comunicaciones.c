@@ -163,6 +163,7 @@ void *atender_cpu(void *arg)
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum_y_liberar_cpu(socket);
+                pasar_a_block(proceso,cpu_actual);
 
                 if(list_find(l_block,en_io_stdout)!=NULL){ 
                     pasar_a_block(proceso, cpu_actual);
@@ -177,36 +178,33 @@ void *atender_cpu(void *arg)
                 crear_proceso(contexto->pid,contexto->prioridad,contexto->path_intrucciones);
                  break;
             }
-            case SYSCALL_EXIT: 
+            case SYSCALL_EXIT: {
                 int pid_buscado = recibir_pid(socket);
                 
-                bool pid_encontrado(void* p){
-                    t_pcb* pcb = (t_pcb*)p;
-                    return pcb->pid == pid_buscado;
-                };
-
-                t_pcb* proceso = list_remove_by_condition(l_exec, pid_encontrado);
-
+                t_pcb* proceso = extraer_proceso_por_pid(l_exec, pid_buscado, &mtx_exec);
+                
+                if(proceso != NULL){
                 pasar_a_exit(proceso, cpu_actual, "SUCCESS");
+                } else{
+                    log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
+                }
                 break;
+            }
+            
             case PROCESO_DESALOJADO:{
                 int pid_buscado = recibir_pid(socket);
                 
-                bool pid_encontrado(void* p){
-                    t_pcb* pcb = (t_pcb*)p;
-                    return pcb->pid == pid_buscado;
-                };
+                t_pcb* proceso = extraer_proceso_por_pid(l_exec, pid_buscado, &mtx_exec);
 
-                t_pcb* proceso = list_remove_by_condition(l_exec, pid_encontrado);
-
-                if (cpu_actual != NULL){
-                    cpu_actual->estado=LIBRE;
+                if (proceso !=NULL){
+                    if (cpu_actual != NULL){
+                        cpu_actual->estado=LIBRE;
+                    }
+                        
+                    log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proceso->pid);
+                    pasar_a_ready(proceso);
+                    sem_post(&sem_hay_cpu_libre);
                 }
-                    
-                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proceso->pid);
-                pasar_a_ready(proceso);
-                sem_post(&sem_hay_cpu_libre);
-
                 break;
             } 
             default:
@@ -251,7 +249,7 @@ void *atender_io(void *arg)
 
                 t_pcb* proceso = list_remove_by_condition(l_block, pid_encontrado);
 
-                pthread_mutex_unlock(&mtx_block);
+                t_pcb* proceso = extraer_proceso_por_pid(l_block, pid_buscado, &mtx_block);
 
                 atender_siguiente_en_espera(proceso->peticion_externa); //atiende la prox peticion que el ultimo proceso soltó
 
@@ -259,7 +257,11 @@ void *atender_io(void *arg)
                     
                     log_info(logger, "##(%d) finalizo IO, pasa a READY",proceso->pid);
                     pasar_a_ready(proceso); //analizar: luego de fin_io puede pasar a EXIT ?
+                }  else {
+                    log_warning(logger, "El IO terminó con el PID %d pero no estaba en l_block!", pid_buscado);
                 }
+
+            
                 break;
             }
             default:
@@ -384,7 +386,7 @@ void enviar_IO(op_code operacion, void* arg){
         switch (operacion)
         {
             case IO_SLEEP: cargar_paquete_sleep(paquete,arg);break;
-            case IO_STDOUT:
+            case IO_STDOUT:cargar_paquete_std(paquete, arg); break;
             case IO_STDIN: cargar_paquete_std(paquete,arg); break; 
             default: log_warning(logger,"Operación invalida"); break;
         }
