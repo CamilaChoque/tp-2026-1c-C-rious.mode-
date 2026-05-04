@@ -6,6 +6,7 @@
 #include "structs_kernel_memory.h"
 */
 #include "../include/kernel_memory.h"
+
 #include <sys/stat.h> //deberia estar en utils
 
 
