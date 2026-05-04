@@ -1,0 +1,17 @@
+#ifndef HANDLERS_H
+#define HANDLERS_H
+
+#include "../include/kernel_memory.h"
+
+//del KS handler
+void atender_kernel_scheduler(int socket_kernel_scheduler);
+void obtener_path_handler(int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_de_procesos, t_log* logger);
+void enviar_op_code(int socket_cliente, op_code codigo);
+
+//del CPU handler
+void atender_cpu(int socket_cpu);
+void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos);
+void enviar_instruccion_handler(int socket_cpu, t_buffer* buffer, t_list* lista_de_procesos);
+void enviar_contexto (int socket_cpu, t_contexto* contexto);
+
+#endif
