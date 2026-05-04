@@ -1,27 +1,25 @@
 #include "../include/procesos.h"
+#include "../include/planificacion.h"
 
-
-
-
-t_pcb* crear_proceso(int pid, int prioridad){
+t_pcb* crear_proceso(int pid,int prioridad,char* path){
     t_pcb* pcb = malloc(sizeof(t_pcb));
-    memset(pcb, 0, sizeof(t_pcb)); // memset sirve para inicializar bloques de memoria en 0, en este caso lo use para llenar los registros de la pcb.
+    memset(pcb, 0, sizeof(t_pcb));
     pcb->pid = pid;
     pcb->estado = NEW;
     pcb->prioridad = prioridad;
+    pcb->path_instrucciones=path;
 
-    pthread_mutex_lock(&mtx_lista_procesos);
-    list_add(lista_procesos, pcb); // Esta funcion de enlista un elemento y lo coloca ultimo
-    pthread_mutex_unlock(&mtx_lista_procesos);
+    pthread_mutex_lock(&mtx_new);
+    queue_push(cola_new,pcb); 
+    pthread_mutex_unlock(&mtx_new);
 
-    queue_push(cola_new,pcb); // Aca no se si colocar los mutex para no generar una race condition, repensar la logica de aca.
 
     log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", pid);
 
     return pcb;
 }
 
-void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
+bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
 
     t_paquete* paquete = crear_paquete(NUEVO_PROCESO);
 
@@ -32,9 +30,33 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     eliminar_paquete(paquete);
 
     op_code respuesta = recibir_operacion(socket_kernel_memory);
-    if (respuesta != HANDSHAKE_OK){
-        log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
-        exit(EXIT_FAILURE);
+    if (respuesta == HANDSHAKE_OK){
+        log_info(logger, "Memoria confirmo proceso %d. Pasa a READY", pcb->pid);
+        return true;
+        //pasar_a_ready(pcb);
     }
+    else {
+        log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
+        return false;
+        //pasar_a_exit(pcb,NULL, "ERROR_CREACION"); // No me convence hardcodear el motivo 
+    }
+}
+
+t_cpu* despachar_proceso(t_pcb* pcb) {
+    pthread_mutex_lock(&mtx_cpus);
+    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
+    
+    if (cpu == NULL) {
+        log_info(logger, "No hay CPUs disponibles, el proceso %d vuelve a Ready", pcb->pid);
+        queue_push(cola_ready, pcb);
+        pthread_mutex_unlock(&mtx_cpus);
+        return NULL;
+    }
+
+    cpu->estado = OCUPADO;
+    pthread_mutex_unlock(&mtx_cpus);
+
+    pasar_a_exec(pcb, cpu);
+    return cpu;
 }
 

@@ -1,4 +1,7 @@
 #include "../include/config_kernel_scheduler.h"
+#include "../include/procesos.h"
+
+void inicializar_mutex();
 
 t_config *config;
 t_log *logger;
@@ -10,6 +13,17 @@ char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
+
+pthread_mutex_t mtx_new;
+pthread_mutex_t mtx_ready;
+pthread_mutex_t mtx_block;
+pthread_mutex_t mtx_exec;
+pthread_mutex_t mtx_cpus;
+pthread_mutex_t mtx_interrupcion;
+sem_t sem_hay_cpu_libre;
+sem_t sem_hay_proceso_ready;
+sem_t sem_hay_proceso_new;
+sem_t sem_hay_proceso_block;
 
 t_config *obtener_config()
 {
@@ -90,15 +104,13 @@ void inicializar(char* path_proceso_inicial)
 {
     cola_new       = queue_create();
     cola_ready     = queue_create();
-    cola_block     = queue_create();
-    lista_procesos = list_create();
-    proximo_pid    = 0;
+    l_block        = list_create();
     cpus_conectadas = list_create();
-    pthread_mutex_init(&mtx_ready, NULL);
-    pthread_mutex_init(&mtx_lista_procesos, NULL);
-    pthread_mutex_init(&mtx_cpus, NULL);
+    inicializar_mutex();
     sem_init(&sem_hay_cpu_libre,      0, 0);
     sem_init(&sem_hay_proceso_ready,  0, 0);
+    sem_init(&sem_hay_proceso_new,    0, 0);
+    sem_init(&sem_hay_proceso_block,  0, 0);
 
     obtener_config();
     logger = iniciar_logger();
@@ -115,8 +127,20 @@ void inicializar(char* path_proceso_inicial)
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
 
-    t_pcb* proceso_inicial = crear_proceso(0, 0);
+    t_pcb* proceso_inicial = crear_proceso(0, 0, path_proceso_inicial); 
     enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
-    pasar_a_ready(proceso_inicial);    
 
+    /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
+    operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
+    mas volvera a aparecer x eso aparte creamos un hilo que este pendiente en pasar a ready nuevos 
+    procesos*/ 
+}
+
+void inicializar_mutex(){
+    pthread_mutex_init(&mtx_ready, NULL);
+    pthread_mutex_init(&mtx_cpus, NULL);
+    pthread_mutex_init(&mtx_block,NULL);
+    pthread_mutex_init(&mtx_exec,NULL);
+    pthread_mutex_init(&mtx_new,NULL);
+    pthread_mutex_init(&mtx_interrupcion,NULL);
 }
