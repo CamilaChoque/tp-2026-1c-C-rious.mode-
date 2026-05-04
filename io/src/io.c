@@ -8,6 +8,8 @@ int socket_kernel_scheduler;
 char* puerto_kernel_scheduler;
 char* ip_kernel_scheduler;
 
+
+
 int main(int argc, char* argv[]) {
 
     char* tipo_io = argv[2];
@@ -18,8 +20,12 @@ int main(int argc, char* argv[]) {
     conectar_con_km_handshake (socket_kernel_scheduler, ip_kernel_scheduler, puerto_kernel_scheduler, logger, config);
     inicio_tipo_de_io (tipo_io, logger);
 
+    log_destroy(logger);
+    config_destroy(config);
     return EXIT_SUCCESS;
 }
+
+
 
 void obtener_config(){
     config = config_create("io.config");
@@ -34,18 +40,21 @@ t_log* iniciar_log(void){
     return nuevo_log;
 }
 
-void inicio_tipo_de_io(char* tipo_io, t_log* logger){
+void inicio_tipo_de_io(int socket_kernel_scheduler, char* tipo_io){
     if(strcmp(tipo_io, "STDIN") == 0){
         log_info(logger, "Se conecto la io de STDIN");
-        atencion_io_stdin();
+        atencion_io_stdin(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "STDOUT") == 0){
         log_info(logger, "Se conecto la io de STDOUT");
-        atencion_io_stdout();
+        atencion_io_stdout(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "SLEEP") == 0){
         log_info(logger, "Se conecto la io de SLEEP");
-        atencion_io_sleep();
+        atencion_io_sleep(socket_kernel_scheduler);
     }
-    log_info(logger, "Los tipos de io no coinciden con los preestablecidos. Abortando...");
+    else{
+    log_error(logger, "Tipo de IO '%s' no reconocido. Abortando...", tipo_io);
+    close(socket_kernel_scheduler);
+    }
 }
