@@ -38,8 +38,9 @@ typedef struct{
 	int prioridad;
 	char* path_instrucciones;
 	estados_t estado;
-	op_code trabajo_externo;
-
+	
+	op_code peticion_externa;
+	void* contexto_io;
 }t_pcb;
 
 extern t_log *logger;

@@ -24,6 +24,7 @@ void planificador_largo_plazo(){
         bool confirmacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
         if(confirmacion){
             pasar_a_ready(pcb);
+            
         }else{
             pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
         }
@@ -74,7 +75,6 @@ void ejecutar_RR(t_pcb* pcb)
     t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
     cpu_trabajando->cpu = cpu;
     cpu_trabajando->proceso_exec = pcb;
-    
 
     // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
     pthread_create(&(cpu->h_quantum), NULL, contador_tiempo, (void*)cpu_trabajando);
@@ -104,7 +104,7 @@ void pasar_a_ready(t_pcb* pcb){
     queue_push(cola_ready,pcb);
     pthread_mutex_unlock(&mtx_ready);
 
-    sem_post(&sem_hay_proceso_ready);
+    sem_post(&sem_hay_proceso_ready); //y
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
 }
