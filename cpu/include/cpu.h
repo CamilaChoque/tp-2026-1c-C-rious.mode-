@@ -6,5 +6,7 @@
 #include "../include/configuraciones.h"
 #include "kernel_memory_handler.h"
 #include "kernel_scheduler_handler.h"
+#include "instrucciones.h"
+#include "registros.h"
 
 #endif

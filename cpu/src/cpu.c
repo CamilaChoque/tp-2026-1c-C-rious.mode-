@@ -15,11 +15,15 @@ char *puerto_kernel_memory;
 
 // Contexto de ejecución
 bool g_cpu_ocupada;
-t_registros g_registros;
+t_registros *g_registros_cpu;
 uint32_t g_pid_en_ejecucion;
 bool g_interrupciones_pendientes;
 pthread_mutex_t g_mx_estado_cpu;
 pthread_mutex_t g_mx_interrupciones;
+
+// Diccionario de isntrucciones
+t_dictionary *g_diccionario_instrucciones;
+t_dictionary *g_diccionario_registros;
 
 int main(int argc, char *argv[])
 {
@@ -60,6 +64,8 @@ int main(int argc, char *argv[])
     log_debug(logger, "Logger iniciado");
 
     lista_memory_sticks = list_create();
+    inicializar_diccionario_registros();
+    inicializar_diccionario_instrucciones();
 
     pthread_mutex_init(&g_mx_lista_memory_sticks, NULL);
     pthread_mutex_init(&g_mx_estado_cpu, NULL);
@@ -87,5 +93,7 @@ int main(int argc, char *argv[])
     pthread_mutex_destroy(&g_mx_lista_memory_sticks);
     pthread_mutex_destroy(&g_mx_estado_cpu);
     pthread_mutex_destroy(&g_mx_interrupciones);
+    dictionary_destroy(g_diccionario_instrucciones);
+    dictionary_destroy(g_diccionario_registros);
     return 0;
 }
