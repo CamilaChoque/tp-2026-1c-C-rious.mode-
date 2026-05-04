@@ -1,32 +1,21 @@
 #ifndef PROCESOS_H
 #define PROCESOS_H
 
-#include "../../utils/include/utils.h"
+/*#include "../../utils/include/utils.h"
 #include "../../utils/include/contexto.h"
-#include <sys/stat.h>
-//deberia estar en utils
+#include "structs_kernel_memory.h"
+*/
+#include "../include/kernel_memory.h"
 
-//el struct de registros esta en contexto.h
-
-typedef struct {
-    uint32_t pc;
-    char* instruccion;
-} t_instruccion;
+#include <sys/stat.h> //deberia estar en utils
 
 
-typedef struct {
-    uint32_t pid;
-    t_registros *registros; //duda: Por que seria puntero?
-    t_list* instrucciones;
-    //aca iria luego la tabla de segmentos
-} t_pcb_kernel_memory;
-
-void obtener_path_handler(t_buffer *buffer, char* basepath);
-t_list* obtener_instrucciones(char* path_relativo, char* basepath);
+t_list* obtener_lista_de_instrucciones(char* path_relativo, char* basepath);
 FILE* validar_y_abrir_archivo(char *path_completo);
 char* concatenar_paths(char* path_relativo, char* basepath);
 t_list* agregar_a_lista_con_archivo (FILE *archivo);
-//tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
-void atender_recepcion_paquetes(int socket_cliente, char* basepath);
+t_pcb_memoria* crear_proceso(uint32_t pid, char* path, char* directorio, t_log* logger);
+t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_de_procesos, uint32_t pid_buscado);
+t_contexto* armar_contexto_con_pcb (t_pcb_memoria* pcb);
 
 #endif

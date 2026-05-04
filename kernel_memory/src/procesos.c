@@ -1,48 +1,27 @@
-#include "procesos.h"
+#include "../include/procesos.h"
 
-//tengo que solucionar la entrega de la variable basepath, para no tener que mandarla siempre
-void atender_recepcion_paquetes(int socket_cliente, char* basepath)
+/**
+ * @brief arma una lista de instrucciones, leyendo de archivo
+ * 
+ * @param path_relativo para completar el basepath y acceder al archivo
+ * @param basepath script dado en el .config
+ * @return t_list* lista con las instrucciones completas o null
+ */
+t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
 {
- t_paquete *paquete = llenar_paquete_para_deserializar(socket_cliente);
-
-switch (paquete->codigo_operacion) {
-
-    case OBTENER_PATH: {
-        obtener_path_handler(paquete->buffer, basepath);
-        eliminar_paquete(paquete);
-    break;    
-    }
-
-    case OBTENER_CONTEXTO: {
-
-    break;
-    }
-
-    case HANDSHAKE_ERROR: {
-    
-    break;    
-    }
-    default: 
-    break;
-}
-}
-
-//fijate que tenga añadido el string.h
-t_list* obtener_instrucciones (char* path_relativo, char* basepath)
-{
-    char* path_completo = (path_relativo, basepath);
+    char* path_completo = concatenar_paths(path_relativo, basepath);
     FILE* archivo = validar_y_abrir_archivo(path_completo);
     if (archivo != NULL){
     t_list* lista_instrucciones = agregar_a_lista_con_archivo (archivo);
+    fclose(archivo);
     free(path_completo);
+    return lista_instrucciones;
     }
     else{
-    free(path_completo);
-    fclose(archivo);    
+    free(path_completo);  
     return NULL;
     }
 }
-
 
 /**
  * @brief valida archivo con stat
@@ -80,7 +59,7 @@ FILE* validar_y_abrir_archivo(char *path_completo) {
  */
 char* concatenar_paths(char* path_relativo, char* basepath){
     size_t size_path_completo = strlen(basepath) + strlen(path_relativo) + 2;
-
+//seria util hacer un chequeo si alguno de los dos es NULL
     char *path_completo = malloc(size_path_completo);
     if (path_completo == NULL) {
         perror("Error de memoria al crear la ruta");
@@ -116,15 +95,58 @@ t_list* agregar_a_lista_con_archivo (FILE *archivo){
 }
 
 /**
- * @brief responde a la instruccion del opcode con ese nombre
+ * @brief crea un proceso 
  * 
- * @param buffer del paquete, debe estar completo
- * @param basepath para concatenarlo y acceder
+ * @param pid del proceso
+ * @param path en el que se encuentran sus instrucciones
+ * @param directorio variable global
+ * @param logger 
+ * @return t_pcb_memoria* 
  */
-void obtener_path_handler (t_buffer *buffer, char* basepath){
-    uint32_t len_path;
-    char* path = leer_string_de_buffer(buffer, &len_path);
-    uint32_t pid = leer_uint32_de_buffer(buffer);
-    t_list* lista_instrucciones = obtener_instrucciones(path, basepath); 
+t_pcb_memoria* crear_proceso(uint32_t pid, char* path, char* directorio, t_log* logger)
+{
+    t_pcb_memoria* auxiliar = malloc(sizeof(t_pcb_memoria));
+    auxiliar->pid = pid;
+    memset(&(auxiliar->registros), 0, sizeof(t_registros));
+    auxiliar->instrucciones = obtener_instrucciones(path, directorio);
+     //auxiliar->tabla_segmentos = NULL;
+    log_info(logger, "## PID: %u - Proceso Creado", pid);
+    return auxiliar;
+}
 
+/**
+ * @brief recorre una lista de procesos en base a un pid, buscando un pcb
+ * 
+ * @param lista_de_procesos 
+ * @param pid_buscado 
+ * @return t_pcb_memoria* o null si no lo encuentra
+ */
+t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_de_procesos, uint32_t pid_buscado){
+    
+    pthread_mutex_lock(&mutex_procesos);
+    int cantidad_procesos = list_size(lista_de_procesos);
+    for (int i = 0; i < cantidad_procesos; i++) {
+        t_pcb_memoria* pcb_actual = list_get(lista_de_procesos, i);
+
+        if (pcb_actual->pid == pid_buscado) {
+            pthread_mutex_unlock(&mutex_procesos);
+            return pcb_actual; 
+        }
+    }
+    pthread_mutex_unlock(&mutex_procesos);
+    return NULL;
+}
+ 
+
+/**
+ * @brief inicializa la estructura contexto en base a un pcb
+ * 
+ * @param pcb 
+ * @return t_contexto* 
+ */
+t_contexto* armar_contexto_con_pcb (t_pcb_memoria* pcb){
+    t_contexto* auxiliar = malloc (sizeof(t_contexto));
+    auxiliar->pid = pcb->pid;
+    auxiliar->registros = &(pcb->registros);
+    return auxiliar;
 }

@@ -1,4 +1,5 @@
 #include "../include/kernel_memory.h"
+
 int socket_servidor;
 int socket_cpu;
 int socket_memory_stick;
@@ -8,13 +9,11 @@ char* puerto;
 t_config* config;
 t_log* logger;
 t_log_level log_level;
-char* basepath; //este es el directorio
+char* basepath = NULL; //este es el directorio
 
 
 int main(int argc, char* argv[]) {
     /*declaraciones*/
-    
-    
 
     obtener_config();
     /*archivos de configuracion*/
@@ -23,9 +22,7 @@ int main(int argc, char* argv[]) {
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
-
-    
-
+    t_list* lista_procesos = list_create();
     
     socket_servidor=iniciar_servidor(puerto);
     log_info(logger,"Servidor listo para recibir cliente");
@@ -63,21 +60,44 @@ void esperar_clientes(int socket_servidor, t_log* logger){
 void* atender_cliente(void* arg){
     int socket_cliente = *(int*)arg;
     free(arg); //xq no lo usaremos mas
-    while(1){ //handshake
-        op_code cod= recibir_operacion(socket_cliente);
-        switch (cod){
-            case CPU: log_info(logger,"## CPU <ID> Conectada");break;
-            case MEMORY_STICK: log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
-            case KERNEL_SCHEDULER: log_info(logger,"## Kernel Scheduler Conectado - FD del socket: %d",socket_cliente);break;
-            case SWAP: log_info(logger,"## Swap conectado");break;
-            case HANDSHAKE_ERROR: log_error(logger,"El cliente se desconecto");close(socket_cliente);return NULL;
-            default: log_error(logger,"Operacion desconocida");
-        }
+   // while(1){ //handshake
+  op_code cod = recibir_operacion(socket_cliente);
+
+    switch (cod)
+    {
+        case CPU:
+            log_info(logger, "CPU Conectada");
+            atender_cpu(socket_cliente);
+            break;
+
+        case KERNEL_SCHEDULER:
+            log_info(logger, "Kernel Scheduler Conectado");
+            atender_kernel_scheduler(socket_cliente);
+            break;
+
+        case MEMORY_STICK:
+            log_info(logger, "Memory Stick conectado");
+            atender_memory_stick(socket_cliente);
+            break;
+
+        case SWAP:
+            log_info(logger, "Swap conectado");
+            break;
+
+        case HANDSHAKE_ERROR:
+            log_error(logger, "Cliente desconectado");
+            close(socket_cliente);
+            return NULL;
+
+        default:
+            log_error(logger, "Operacion desconocida");
+            close(socket_cliente);
+            return NULL;
     }
-        // config_destroy(config);
-        // log_destroy(logger);
-        // close(socket_cliente);
+
+    return NULL;
 }
+
 
 
 t_log* iniciar_logger(void){
