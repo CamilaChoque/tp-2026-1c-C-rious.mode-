@@ -1,4 +1,5 @@
 #include "../include/utils.h"
+#include "../include/serializacion.h"
 
 void saludar(char *quien)
 {
@@ -157,7 +158,7 @@ op_code recibir_operacion(int socket_cliente)
 
 void recibir_mensaje(int socket_cliente)
 {
-	int size;
+	uint32_t size;
 	char *buffer = recibir_buffer(&size, socket_cliente);
 	log_info(logger, "Me llego el mensaje %s", buffer);
 	free(buffer);
@@ -189,6 +190,8 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 
 void *recibir_buffer(uint32_t size, int socket_cliente)
 {
+	//aca hay un problema, si lo usamos en otro contexto que no sea el de llenar paquete,
+	//va a hacer un segmentation fault porque no le hace malloc al buffer
 	void *buffer;
 	//recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
 	//buffer = malloc(*size);
