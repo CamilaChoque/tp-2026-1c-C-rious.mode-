@@ -145,12 +145,10 @@ void *atender_cpu(void *arg)
                 
                 cancelar_quantum_y_liberar_cpu(socket);
 
-                if(list_find(l_block,en_io_stdin)!=NULL){
+                pasar_a_block(proceso, cpu_actual);
 
-                    pasar_a_block(proceso, cpu_actual);
-                }else{
-                    enviar_IO(IO_STDIN,pedido);
-                }
+                enviar_IO(IO_STDIN, pedido);
+
                 break;
             }
             case SYSCALL_IO_STDOUT:{
@@ -162,12 +160,14 @@ void *atender_cpu(void *arg)
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum_y_liberar_cpu(socket);
+                pasar_a_block(proceso,cpu_actual);
 
-                if(list_find(l_block,en_io_stdout)!=NULL){ 
-                    pasar_a_block(proceso, cpu_actual);
-                }else{
-                    enviar_IO(IO_STDOUT,pedido);
-                }
+                t_paquete* paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
+                cargar_paquete_std(paquete, pedido); 
+                
+                enviar_paquete(paquete, socket_kernel_memory); 
+                eliminar_paquete(paquete);
+
                     break;
             }
             case SYSCALL_INIT_PROC:{ 
@@ -370,7 +370,7 @@ void enviar_IO(op_code operacion, void* arg){
         switch (operacion)
         {
             case IO_SLEEP: cargar_paquete_sleep(paquete,arg);break;
-            case IO_STDOUT:
+            case IO_STDOUT:cargar_paquete_std(paquete, arg); break;
             case IO_STDIN: cargar_paquete_std(paquete,arg); break; 
             default: log_warning(logger,"Operación invalida"); break;
         }
@@ -406,4 +406,17 @@ void cargar_paquete_std(t_paquete* paquete, void* arg){
     agregar_a_paquete(paquete,&(pedido->pid),sizeof(int));
     agregar_a_paquete(paquete,&(pedido->direc_logica),sizeof(uint32_t));
     agregar_a_paquete(paquete,&(pedido->tamanio),sizeof(int));
+}
+
+
+void enviar_peticion_lecura_a_km(op_code operacion, t_ped_std* pedido, int socket_kernel_memory){
+
+    t_paquete* paquete = crear_paquete(operacion);
+
+    cargar_paquete_std(paquete, pedido);
+
+    enviar_paquete(paquete, socket_kernel_memory);
+
+    eliminar_paquete(paquete);
+
 }
