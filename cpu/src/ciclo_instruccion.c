@@ -129,23 +129,23 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
         ejecutar_copy_mem(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
-    case MUTEX_CREATE:
+    case I_MUTEX_CREATE:
         ejecutar_mutex_create(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
-    case MUTEX_LOCK:
+    case I_MUTEX_LOCK:
         ejecutar_mutex_lock(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
-    case MUTEX_UNLOCK:
+    case I_MUTEX_UNLOCK:
         ejecutar_mutex_unlock(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
-    case MEM_ALLOC:
+    case I_MEM_ALLOC:
         ejecutar_mem_alloc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
-    case MEM_FREE:
+    case I_MEM_FREE:
         ejecutar_mem_free(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
