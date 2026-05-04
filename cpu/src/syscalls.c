@@ -10,7 +10,7 @@ void pedir_syscall_mutex(char *nombre_mutex, op_code codigo_syscall_mutex)
     uint32_t len = string_length(nombre_mutex);
     t_paquete *paquete = crear_paquete(codigo_syscall_mutex);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2 + len);
-    agregar_uint32_a_buffer(paquete->buffer, uint32_t g_pid_en_ejecucion);
+    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     agregar_string_a_buffer(paquete->buffer, len, nombre_mutex);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
@@ -41,7 +41,7 @@ void ejecutar_mutex_lock(char *nombre_mutex)
  */
 void ejecutar_mutex_unlock(char *nombre_mutex)
 {
-    pedir_syscall_mutex(nombre_mutex, SYSCALL_MUTEX_FREE);
+    pedir_syscall_mutex(nombre_mutex, SYSCALL_MUTEX_UNLOCK);
 }
 
 /**
@@ -51,13 +51,13 @@ void ejecutar_mutex_unlock(char *nombre_mutex)
  */
 void ejecutar_mem_alloc(char *id_segmento, char *segmento_size)
 {
-    uit32_t id = atoi(id_segmento);
+    uint32_t id = atoi(id_segmento);
     uint32_t size = atoi(segmento_size);
     t_paquete *paquete = crear_paquete(SYSCALL_MEM_ALLOC);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-    agregar_uint32_a_buffer(pauqete->buffer, g_pid_en_ejecucion);
-    agregar_uint32_a_buffer(pauqete->buffer, id);
-    agregar_uint32_a_buffer(pauqete->buffer, size);
+    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+    agregar_uint32_a_buffer(paquete->buffer, id);
+    agregar_uint32_a_buffer(paquete->buffer, size);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
 }
@@ -68,11 +68,11 @@ void ejecutar_mem_alloc(char *id_segmento, char *segmento_size)
  */
 void ejecutar_mem_free(char *id_segmento)
 {
-    uit32_t id = atoi(id_segmento);
+    uint32_t id = atoi(id_segmento);
     t_paquete *paquete = crear_paquete(SYSCALL_MEM_FREE);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
-    agregar_uint32_a_buffer(pauqete->buffer, g_pid_en_ejecucion);
-    agregar_uint32_a_buffer(pauqete->buffer, id);
+    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+    agregar_uint32_a_buffer(paquete->buffer, id);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
 }
@@ -86,8 +86,8 @@ void ejecutar_sleep(char *tiempo)
     uint32_t tiempo_sleep = atoi(tiempo);
     t_paquete *paquete = crear_paquete(SYSCALL_MEM_FREE);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
-    agregar_uint32_a_buffer(pauqete->buffer, g_pid_en_ejecucion);
-    agregar_uint32_a_buffer(pauqete->buffer, tiempo_sleep);
+    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+    agregar_uint32_a_buffer(paquete->buffer, tiempo_sleep);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
 }
@@ -144,7 +144,7 @@ void ejecutar_init_proc(char *archivo_instrucciones, char *prioridad)
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2 + len + sizeof(uint8_t));
     agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     agregar_string_a_buffer(paquete->buffer, len, archivo_instrucciones);
-    agregar_uint8_a_buffer(prio);
+    agregar_uint8_a_buffer(paquete->buffer, prio);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
 }
@@ -155,7 +155,7 @@ void ejecutar_init_proc(char *archivo_instrucciones, char *prioridad)
 void ejecutar_exit()
 {
     t_paquete *paquete = crear_paquete(SYSCALL_INIT_PROC);
-    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2 + len + sizeof(uint8_t));
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
