@@ -8,8 +8,9 @@ t_cpu* despachar_proceso(t_pcb* pcb);
 
 t_queue* cola_new;
 t_queue* cola_ready;
-t_pcb* proc_exec;
+//t_pcb* proc_exec; Se lo saca xq la CPU ya lleva incorporado el proceso que ejecutara
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
+t_list* l_exec;
 char* algoritmos;
 
 
@@ -20,7 +21,13 @@ void planificador_largo_plazo(){
         pthread_mutex_lock(&mtx_new);
         pcb=(t_pcb*)queue_pop(cola_new);
         pthread_mutex_unlock(&mtx_new);
-        pasar_a_ready(pcb);
+        bool confirmacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
+        if(confirmacion){
+            pasar_a_ready(pcb);
+        }else{
+            pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
+        }
+        
     }
 }
 
@@ -82,6 +89,7 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
         proceso->estado=EXECUTE;
         cpu_disponible->estado=OCUPADO;
+
         cpu_disponible->proceso_actual = proceso;
         log_info(logger,"## (%d) Pasa del estado %s al estado EXECUTE",proceso->pid, estado_a_string(estado_anterior));
 
@@ -168,7 +176,7 @@ void cancelar_quantum_y_liberar_cpu(int socket)
         if (strcmp(algoritmo, "RR") == 0)
         {
             pthread_cancel(cpu->h_quantum);
-            log_info(logger, "## Quantum cancelado para PID %d", proc_exec->pid);
+            log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
         }
         cpu->estado = LIBRE;
     }

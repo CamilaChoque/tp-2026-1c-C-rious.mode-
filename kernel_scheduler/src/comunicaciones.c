@@ -7,16 +7,6 @@ int socket_io;
 int pid_a_buscar;
 int socket_a_buscar;
 
-bool socket_cpu_encontrado(void* p){
-    t_cpu* cpu = (t_cpu*)p;
-    return cpu->socket == socket_a_buscar;
-}
-
-bool pid_encontrado(void* p){
-    t_pcb* pcb = (t_pcb*)p;
-    return pcb->pid == pid_a_buscar;
-}
-
 
 void *atender_cliente(void *arg)
 {
@@ -111,86 +101,108 @@ void *atender_cpu(void *arg)
     op_code cod_op = recibir_operacion(socket);
     while(cod_op != HANDSHAKE_ERROR)
     {
-        switch(cod_op){
+        switch(cod_op)
+        {
+            //case SYSCALL_MUTEX_CREATE: break;          
+            //case SYSCALL_MUTEX_UNLOCK:break;
+            //case SYSCALL_MUTEX_LOCK:break;
+            case SYSCALL_MEM_ALLOC:{
+                t_ped_memoria* solicitud = recibir_ped_memoria(socket);
+                enviar_KM(MEM_ALLOC,solicitud,socket);
+                break;
+            }
+                
+            case SYSCALL_MEM_FREE:{
+                t_ped_memoria* solicitud = recibir_ped_memoria(socket);
+                enviar_KM(MEM_FREE,solicitud,socket);
+                break;
+            }
+                      
+            case SYSCALL_IO_SLEEP: {
+                t_ped_sleep* pedido = recibir_ped_sleep(socket);
+                t_pcb* proceso = cpu_actual->proceso_actual;
+                proceso->trabajo_externo=IO_SLEEP;
 
-            case SYSCALL_IO_SLEEP:{
-                recibir_pid(socket);
-                proc_exec->trabajo_externo=IO_SLEEP;
-
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
 
                 cancelar_quantum_y_liberar_cpu(socket);
 
-                if(list_find(l_block,es_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
-                    pasar_a_block(proc_exec, cpu_actual);
+                if(list_find(l_block,en_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
+                    pasar_a_block(proceso, cpu_actual);
                 }else{
-                    enviar_IO(IO_SLEEP, *proc_exec);
+                    enviar_IO(IO_SLEEP, pedido);
                 }
                 break;
             }
             
             case SYSCALL_IO_STDIN:{
+                
+                t_ped_std* pedido = recibir_ped_std(socket);
+                t_pcb* proceso = cpu_actual->proceso_actual;
+                proceso->trabajo_externo=IO_STDIN;
 
-                recibir_pid(socket);
-                proc_exec->trabajo_externo=IO_STDIN;
-
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum_y_liberar_cpu(socket);
 
-                if(list_find(l_block,es_io_stdin)!=NULL){
+                pasar_a_block(proceso, cpu_actual);
 
-                    pasar_a_block(proc_exec, cpu_actual);
-                }else{
-                    enviar_IO(IO_STDIN, *proc_exec);
-                }
+                enviar_IO(IO_STDIN, pedido);
+
                 break;
             }
             case SYSCALL_IO_STDOUT:{
 
-                recibir_pid(socket);
-                proc_exec->trabajo_externo=IO_STDOUT;
+                t_ped_std* pedido = recibir_ped_std(socket);
+                t_pcb* proceso = cpu_actual->proceso_actual;
+                proceso->trabajo_externo=IO_STDOUT;
 
-                log_info(logger,"##(%d) - Solicitó syscall: %s",proc_exec->pid,cod_op_a_string(cod_op));
+                log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum_y_liberar_cpu(socket);
+                pasar_a_block(proceso,cpu_actual);
 
-                if(list_find(l_block,es_io_stdout)!=NULL){ 
-                    pasar_a_block(proc_exec, cpu_actual);
-                }else{
-                    enviar_IO(IO_STDOUT, *proc_exec);
-                }
+                t_paquete* paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
+                cargar_paquete_std(paquete, pedido); 
+                
+                enviar_paquete(paquete, socket_kernel_memory); 
+                eliminar_paquete(paquete);
+
                     break;
             }
-            // case SYSCALL_INIT_PROC:{ 
-            //     //falta: repensar , la logica planteada esta mal
-            //     t_pcb proceso_nuevo = recibir_pid(socket);
-            //     pasar_a_ready(proceso_nuevo);
-            //     break;
-            // }
-            case SYSCALL_EXIT: //es solo de la CPU
-                recibir_pid(socket);
-                pasar_a_exit(proc_exec, cpu_actual, "SUCCESS");
-                break;
-            // case FIN_IO: //listas -> colas : ready
-            // //falta: sacar procesos de listas bloqueados - eliminar de esta lista y encolarlo a ready
-            //     int pid = recibir_proceso(socket); //tiene que mandar el proceso no el pid - recibir PID y buscar x lista
-            //     log_info(logger,"##<%d> finalizó IO, pasa a READY",proceso->pid);
-            //     pasar_a_ready(proceso);
-            //     break;
-            case PROCESO_DESALOJADO:{
-                recibir_pid(socket);
+            case SYSCALL_INIT_PROC:{ 
+                t_ped_init* pedido = recibir_ped_init(socket);
                 
-                if (cpu_actual != NULL){
-                    cpu_actual = LIBRE;
+                crear_proceso(pedido->pid,pedido->prioridad,pedido->path_intrucciones);
+                 break;
+            }
+            case SYSCALL_EXIT: {
+                int pid_buscado = recibir_pid(socket);
+                
+                t_pcb* proceso = extraer_proceso_por_pid(l_exec, pid_buscado, &mtx_exec);
+                
+                if(proceso != NULL){
+                pasar_a_exit(proceso, cpu_actual, "SUCCESS");
+                } else{
+                    log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
                 }
-                    
-                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proc_exec->pid);
-                pasar_a_ready(proc_exec);
-                proc_exec = NULL;
+                break;
+            }
+            
+            case PROCESO_DESALOJADO:{
+                int pid_buscado = recibir_pid(socket);
+                
+                t_pcb* proceso = extraer_proceso_por_pid(l_exec, pid_buscado, &mtx_exec);
 
-                sem_post(&sem_hay_cpu_libre);
-
+                if (proceso !=NULL){
+                    if (cpu_actual != NULL){
+                        cpu_actual->estado=LIBRE;
+                    }
+                        
+                    log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY",proceso->pid);
+                    pasar_a_ready(proceso);
+                    sem_post(&sem_hay_cpu_libre);
+                }
                 break;
             } 
             default:
@@ -221,22 +233,19 @@ void *atender_io(void *arg)
         {
             case FIN_IO:
             {
-                int pid_recibido;
-                recv(socket,&pid_recibido,sizeof(int),MSG_WAITALL);
+                int pid_buscado = recibir_pid(socket);
 
-                pthread_mutex_lock(&mtx_block);
-
-                pid_a_buscar = pid_recibido;
-
-                t_pcb* proceso = list_remove_by_condition(l_block, pid_encontrado);
-
-                pthread_mutex_unlock(&mtx_block);
+                t_pcb* proceso = extraer_proceso_por_pid(l_block, pid_buscado, &mtx_block);
 
                 if(proceso != NULL){
 
                     log_info(logger, "##(%d) finalizo IO, pasa a READY",proceso->pid);
-                    pasar_a_ready(proceso);
+                    pasar_a_ready(proceso); //analizar: luego de fin_io puede pasar a EXIT ?
+                }  else {
+                    log_warning(logger, "El IO terminó con el PID %d pero no estaba en l_block!", pid_buscado);
                 }
+
+            
                 break;
             }
             default:
@@ -268,26 +277,103 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
+/*RECEPCIONES*/
+t_ped_std* recibir_ped_std(int socket_cliente){
+    t_ped_std* solicitud = malloc(sizeof(t_ped_std));
+    uint32_t size;
+    void* stream_std = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
+
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_std;
+    
+    leer_buffer(buffer,&(solicitud->direc_logica),sizeof(uint32_t));
+    leer_buffer(buffer,&(solicitud->tamanio),sizeof(int));
+    leer_buffer(buffer,&(solicitud->pid),sizeof(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
+t_ped_sleep* recibir_ped_sleep(int socket_cliente){
+    t_ped_sleep* solicitud = malloc(sizeof(t_ped_sleep));
+    uint32_t size;
+    void* stream_std = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
+
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_std;
+
+    leer_buffer(buffer,&(solicitud->tiempo),sizeof(int));
+    leer_buffer(buffer,&(solicitud->pid),sizeof(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
 
 int recibir_pid(int socket_cliente){
-    
     uint32_t size = recibir_uint32(socket_cliente);
     t_buffer* buffer = crear_buffer(size);
     
     recv(socket_cliente,buffer->stream,size,MSG_WAITALL);
 
-    int pid_recv = leer_uint32_de_buffer(buffer);
+    int pid_recv = leer_uint32_de_buffer(buffer); //tiempo o pid
 
     liberar_buffer(buffer);
     return pid_recv;
 }
 
-void enviar_IO(op_code operacion, t_pcb proceso){
+t_ped_memoria* recibir_ped_memoria(int socket_cliente){
+    t_ped_memoria* solicitud = malloc (sizeof(t_ped_memoria));
+    uint32_t size;
+    void* stream_memo = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
+    
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_memo;
+    
+    leer_buffer(buffer,&(solicitud->id_segmento) ,sizeof(int));
+    leer_buffer(buffer,&(solicitud->tamanio),sizeof(int));
+    leer_buffer(buffer,&(solicitud->pid),sizeof(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
+
+t_ped_init* recibir_ped_init(int socket_cliente){
+    t_ped_init* solicitud = malloc(sizeof(t_ped_init));
+    uint32_t size;
+    void* stream_init = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
+
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_init;
+    
+    leer_buffer(buffer,&(solicitud->path_intrucciones),sizeof(uint32_t));
+    leer_buffer(buffer,&(solicitud->prioridad),sizeof(int));
+    leer_buffer(buffer,&(solicitud->pid),sizeof(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
+/*ENVIOS*/
+void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd){
+    t_paquete* paquete = crear_paquete(operacion);
+    agregar_a_paquete(paquete,&pedido,sizeof(t_ped_memoria));
+    enviar_paquete(paquete,socket_fd);
+    eliminar_paquete(paquete);
+}
+void enviar_IO(op_code operacion, void* arg){
 
     t_io* io_disponible=list_find(ios_conectadas,esta_disponible_io);
     if(io_disponible!=NULL){
         t_paquete* paquete = crear_paquete(operacion);
-        agregar_a_paquete(paquete,&proceso.pid,sizeof(int));
+        switch (operacion)
+        {
+            case IO_SLEEP: cargar_paquete_sleep(paquete,arg);break;
+            case IO_STDOUT:cargar_paquete_std(paquete, arg); break;
+            case IO_STDIN: cargar_paquete_std(paquete,arg); break; 
+            default: log_warning(logger,"Operación invalida"); break;
+        }
         enviar_paquete(paquete,io_disponible->socket_fd);
         eliminar_paquete(paquete);
     }else{
@@ -310,3 +396,27 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
     eliminar_paquete(paquete);
 }
 
+void cargar_paquete_sleep(t_paquete* paquete, void* arg){
+    t_ped_sleep* pedido = (t_ped_sleep*)arg;        
+    agregar_a_paquete(paquete,&(pedido->pid),sizeof(int));
+    agregar_a_paquete(paquete,&(pedido->tiempo),sizeof(int));
+}
+void cargar_paquete_std(t_paquete* paquete, void* arg){
+    t_ped_std* pedido = (t_ped_std*)arg;        
+    agregar_a_paquete(paquete,&(pedido->pid),sizeof(int));
+    agregar_a_paquete(paquete,&(pedido->direc_logica),sizeof(uint32_t));
+    agregar_a_paquete(paquete,&(pedido->tamanio),sizeof(int));
+}
+
+
+void enviar_peticion_lecura_a_km(op_code operacion, t_ped_std* pedido, int socket_kernel_memory){
+
+    t_paquete* paquete = crear_paquete(operacion);
+
+    cargar_paquete_std(paquete, pedido);
+
+    enviar_paquete(paquete, socket_kernel_memory);
+
+    eliminar_paquete(paquete);
+
+}

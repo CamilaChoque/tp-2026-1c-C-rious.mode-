@@ -1,12 +1,13 @@
 #include "../include/procesos.h"
 #include "../include/planificacion.h"
 
-t_pcb* crear_proceso(int pid, int prioridad){
+t_pcb* crear_proceso(int pid,int prioridad,char* path){
     t_pcb* pcb = malloc(sizeof(t_pcb));
     memset(pcb, 0, sizeof(t_pcb));
     pcb->pid = pid;
     pcb->estado = NEW;
     pcb->prioridad = prioridad;
+    pcb->path_instrucciones=path;
 
     pthread_mutex_lock(&mtx_new);
     queue_push(cola_new,pcb); 
@@ -18,7 +19,7 @@ t_pcb* crear_proceso(int pid, int prioridad){
     return pcb;
 }
 
-void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
+bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
 
     t_paquete* paquete = crear_paquete(NUEVO_PROCESO);
 
@@ -31,11 +32,13 @@ void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     op_code respuesta = recibir_operacion(socket_kernel_memory);
     if (respuesta == HANDSHAKE_OK){
         log_info(logger, "Memoria confirmo proceso %d. Pasa a READY", pcb->pid);
-        pasar_a_ready(pcb);
+        return true;
+        //pasar_a_ready(pcb);
     }
     else {
         log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
-        pasar_a_exit(pcb,NULL, "ERROR_CREACION"); // No me convence hardcodear el motivo 
+        return false;
+        //pasar_a_exit(pcb,NULL, "ERROR_CREACION"); // No me convence hardcodear el motivo 
     }
 }
 

@@ -166,14 +166,14 @@ void recibir_mensaje(int socket_cliente)
 	free(buffer);
 }
 
-/*
+
 void crear_buffer(t_paquete* paquete)
 {
 	paquete->buffer = malloc(sizeof(t_buffer));
 	paquete->buffer->size = 0;
 	paquete->buffer->stream = NULL;
 }
-*/
+
 
 void *serializar_paquete(t_paquete *paquete, int bytes)
 {

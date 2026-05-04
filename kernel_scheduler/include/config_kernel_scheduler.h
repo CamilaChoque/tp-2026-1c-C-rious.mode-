@@ -15,20 +15,16 @@ extern char* puerto_kernel_memory;
 extern int socket_servidor;
 extern char* algoritmo;
 
-//Esto no esta en el utils.h?
-extern t_log *logger;
+//Esto no esta en el utils.h? Ysaac: no los encontre, esto igual esta desde el check1, creo que el unico que hay es el logger y en utils.c
 extern t_config *config;
 extern t_log_level log_level;
 
-// config_kernel_scheduler.c
-// procesos.c
-// planificacion.c
+
 extern t_queue* cola_new;
 extern t_queue* cola_ready;
-extern t_queue* cola_block;
 
 extern t_list* l_block;
-extern t_pcb* proc_exec;
+extern t_list* l_exec;
 
 extern t_list* cpus_conectadas;
 extern t_list* ios_conectadas;

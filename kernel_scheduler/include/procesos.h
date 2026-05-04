@@ -5,8 +5,8 @@
 #include "config_kernel_scheduler.h"
 #include "comunicaciones.h"
 
-t_pcb* crear_proceso(int pid, int prioridad);
-void enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones);
+t_pcb* crear_proceso(int pid, int prioridad,char* path);
+bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones);
 
 
 #endif

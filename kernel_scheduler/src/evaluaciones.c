@@ -1,14 +1,14 @@
 #include "../include/evaluaciones.h"
 
-bool es_io_sleep(void* arg){
+bool en_io_sleep(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
     return pcb->trabajo_externo==IO_SLEEP;
 }
-bool es_io_stdin(void* arg){
+bool en_io_stdin(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
     return pcb->trabajo_externo==IO_STDIN;
 }
-bool es_io_stdout(void* arg){
+bool en_io_stdout(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
     return pcb->trabajo_externo==IO_STDOUT;
 }
@@ -41,4 +41,25 @@ char* estado_a_string(estados_t estado)
 {
     char* nombres[] = {"NEW","READY","EXECUTE","BLOCK","SUSP_BLOCK","SUSP_READY","EXIT"};
     return nombres[estado];
+}
+
+bool socket_cpu_encontrado(void* p){
+    t_cpu* cpu = (t_cpu*)p;
+    return cpu->socket == socket_a_buscar;
+}
+
+t_pcb* extraer_proceso_por_pid(t_list* lista, int pid_buscado, pthread_mutex_t* mutex) {
+    t_pcb* proceso_encontrado = NULL;
+    
+    pthread_mutex_lock(mutex);
+    
+    for(int i = 0; i < list_size(lista); i++) {
+        t_pcb* pcb_actual = list_get(lista, i);
+        if(pcb_actual->pid == pid_buscado) {
+            proceso_encontrado = list_remove(lista, i);
+            break; 
+        }
+    }
+    pthread_mutex_unlock(mutex);
+    return proceso_encontrado;
 }
