@@ -11,22 +11,12 @@ char* puerto_kernel_memory;
 
 
 int main(int argc, char* argv[]) {
+
     saludar("swap");
-
     obtener_config();
-    logger = log_create("swap.log", "SWAP", true, log_level);
+    logger = iniciar_log();
+    conectar_con_km_handshake(socket_kernel_memory, ip_kernel_memory, puerto_kernel_memory, logger, config);
 
-    /*establezco la conexion con el kernel memory (km)
-    recorda que da -1 si no se conecta, chequeo eso*/
-    if ((socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory))==-1){
-        log_error(logger, "No se pudo establecer la conexion con el Kernel Memory. Abortando...");
-        terminar_programa(socket_kernel_memory, logger, config);
-        return EXIT_FAILURE;
-    }
-    log_info(logger, "## Conectado a Kernel Memory");
-    if(handshake_con_kernel_memory(socket_kernel_memory, logger)==EXIT_FAILURE){
-        terminar_programa(socket_kernel_memory, logger, config);
-    }
     
     return EXIT_SUCCESS;
 }
@@ -38,6 +28,22 @@ void obtener_config(){
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
 }
+
+t_log* iniciar_log(void){
+    t_log* nuevo_log;
+    nuevo_log=log_create("kernel_memory.log","KERNEL_MEMORY",true,log_level);
+    //nuevo_log=log_create("kernel_memory.log","KERNEL_MEMORY",true,LOG_LEVEL_INFO);
+    return nuevo_log;
+}
+
+/**
+ * @brief Analiza si recibio bytes de la comunicacion, -1 si esta mal
+ * 
+ * @param bytes_recibidos 
+ * @param respuesta 
+ * @param logger 
+ * @return int 
+ */
 int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
     if (bytes_recibidos <= 0){
         log_error(logger, "El Kernel memory no respondio o se desconecto");
@@ -46,7 +52,14 @@ int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
     log_info(logger, "recibi el mensaje");
     return 0;
 }
-/*HANDSHAKE*/
+
+/**
+ * @brief hace el hanshake, -1 si da error, 1 si esta bien
+ * 
+ * @param socket_kernel_memory 
+ * @param logger 
+ * @return int 
+ */
 int handshake_con_kernel_memory(int socket_kernel_memory, t_log *logger){ 
     op_code presentacion = SWAP;
     op_code respuesta;
@@ -55,16 +68,29 @@ int handshake_con_kernel_memory(int socket_kernel_memory, t_log *logger){
     if (chequeo_respuesta_recv(bytes_recibidos, logger)==-1){
         return EXIT_FAILURE;
     }
-    if (respuesta == HANDSHAKE_OK) {
+    switch(respuesta){
+        case HANDSHAKE_OK:
         log_info(logger, "¡Handshake exitoso!");
         return EXIT_SUCCESS;
-    } 
-    else if (respuesta == HANDSHAKE_ERROR) {
+        break;
+
+        case HANDSHAKE_ERROR:
         log_error(logger, "El Kernel memory rechazó el Handshake.");
         return EXIT_FAILURE;
-    } 
-    else {
+        break;
+
+        default:
         log_error(logger, "Recibí un código inesperado");
         return EXIT_FAILURE;
+    }
+
+void conectar_con_km_handshake(int socket_kernel_memory, char* ip_kernel_memory, char* puerto_kernel_memory, t_log* logger, t_config* config){
+    if ((socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory))==-1){
+        log_error(logger, "No se pudo establecer la conexion con el Kernel Memory. Abortando...");
+        terminar_programa(socket_kernel_memory, logger, config);
+    }
+    log_info(logger, "## Conectado a Kernel Memory");
+    if(handshake_con_kernel_memory(socket_kernel_memory, logger)==EXIT_FAILURE){
+        terminar_programa(socket_kernel_memory, logger, config);
     }
 }
