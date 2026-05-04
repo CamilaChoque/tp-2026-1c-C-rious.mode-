@@ -31,8 +31,7 @@ void obtener_config(){
 
 t_log* iniciar_log(void){
     t_log* nuevo_log;
-    nuevo_log=log_create("kernel_memory.log","KERNEL_MEMORY",true,log_level);
-    //nuevo_log=log_create("kernel_memory.log","KERNEL_MEMORY",true,LOG_LEVEL_INFO);
+    nuevo_log=log_create("swap.log","SWAP",true,log_level);
     return nuevo_log;
 }
 
@@ -83,6 +82,7 @@ int handshake_con_kernel_memory(int socket_kernel_memory, t_log *logger){
         log_error(logger, "Recibí un código inesperado");
         return EXIT_FAILURE;
     }
+}
 
 void conectar_con_km_handshake(int socket_kernel_memory, char* ip_kernel_memory, char* puerto_kernel_memory, t_log* logger, t_config* config){
     if ((socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory))==-1){
