@@ -103,24 +103,35 @@ void *atender_cpu(void *arg)
     {
         switch(cod_op)
         {
-            //case SYSCALL_MUTEX_CREATE: break;          
+            //case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;          
             //case SYSCALL_MUTEX_UNLOCK:break;
-            //case SYSCALL_MUTEX_LOCK:break;
+            case SYSCALL_MUTEX_LOCK: {
+                t_ctx_mutex* contexto = recv_contexto_mutex(socket);
+                //buscar proceso del pid del contexto sin eliminarlo: eliminarlo de donde esta SI HAY QUE BLOQUEARLO
+                if(list_find(l_mutex_syscall,en_uso_mutex)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
+                    //proceso->contexto_io=(t_cxt_sleep*)contexto;
+                    
+                    pasar_a_block(proceso, cpu_actual);
+                }else{
+                    enviar_IO(IO_SLEEP, contexto);
+                }
+                break;
+            }
             case SYSCALL_MEM_ALLOC:{
-                t_cxt_memoria* solicitud = recibir_contexto_memoria(socket);
-                enviar_KM(MEM_ALLOC,solicitud,socket);
+                t_cxt_memoria* contexto = recv_contexto_memoria(socket);
+                enviar_KM(MEM_ALLOC,contexto,socket);
                 break;
             }
                 
             case SYSCALL_MEM_FREE:{
-                t_cxt_memoria* solicitud = recibir_contexto_memoria(socket);
-                enviar_KM(MEM_FREE,solicitud,socket);
+                t_cxt_memoria* contexto = recv_contexto_memoria(socket);
+                enviar_KM(MEM_FREE,contexto,socket);
                 break;
             }
                       
             case SYSCALL_IO_SLEEP: {
                 //int pid_proceso = recibir_pid(socket); que no reciba PID, era necesario para saber que proceso debo yo manejar pero la CPU ya me lo dice
-                t_cxt_sleep* contexto = recibir_contexto_sleep(socket);
+                t_cxt_sleep* contexto = recv_contexto_sleep(socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa=IO_SLEEP;
 
@@ -129,6 +140,7 @@ void *atender_cpu(void *arg)
                 cancelar_quantum_y_liberar_cpu(socket);
 
                 if(list_find(l_block,en_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
+                    //proceso->contexto_io=(t_cxt_sleep*)contexto;
                     pasar_a_block(proceso, cpu_actual);
                 }else{
                     enviar_IO(IO_SLEEP, contexto);
@@ -138,7 +150,7 @@ void *atender_cpu(void *arg)
             
             case SYSCALL_IO_STDIN:{
                 
-                t_cxt_std* contexto = recibir_contexto_std(socket);
+                t_cxt_std* contexto = recv_contexto_std(socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa=IO_STDIN;
 
@@ -156,7 +168,7 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_IO_STDOUT:{
 
-                t_cxt_std* contexto = recibir_contexto_std(socket);
+                t_cxt_std* contexto = recv_contexto_std(socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa=IO_STDOUT;
 
@@ -173,13 +185,13 @@ void *atender_cpu(void *arg)
                     break;
             }
             case SYSCALL_INIT_PROC:{ 
-                t_cxt_init* contexto = recibir_contexto_init(socket);
+                t_cxt_init* contexto = recv_contexto_init(socket);
                 
                 crear_proceso(contexto->pid,contexto->prioridad,contexto->path_intrucciones);
                  break;
             }
             case SYSCALL_EXIT: {
-                int pid_buscado = recibir_pid(socket);
+                int pid_buscado = recv_pid(socket);
                 
                 t_pcb* proceso = extraer_proceso_por_pid(l_exec, pid_buscado, &mtx_exec);
                 
@@ -192,7 +204,7 @@ void *atender_cpu(void *arg)
             }
             
             case PROCESO_DESALOJADO:{
-                int pid_buscado = recibir_pid(socket);
+                int pid_buscado = recv_pid(socket);
                 
                 t_pcb* proceso = extraer_proceso_por_pid(l_exec, pid_buscado, &mtx_exec);
 
@@ -235,7 +247,7 @@ void *atender_io(void *arg)
         {
             case FIN_IO:
             {
-                int pid_buscado = recibir_pid(socket);
+                int pid_buscado = recv_pid(socket);
                 recv(socket,&pid_buscado,sizeof(int),MSG_WAITALL);
 
                 pthread_mutex_lock(&mtx_block);
@@ -294,7 +306,7 @@ void aceptar_conexion(int socket_cliente)
 }
 
 /*RECEPCIONES*/
-t_cxt_std* recibir_contexto_std(int socket_cliente){
+t_cxt_std* recv_contexto_std(int socket_cliente){
     t_cxt_std* solicitud = malloc(sizeof(t_cxt_std));
     uint32_t size;
     void* stream_std = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
@@ -310,7 +322,7 @@ t_cxt_std* recibir_contexto_std(int socket_cliente){
     liberar_buffer(buffer);
     return solicitud;
 }
-t_cxt_sleep* recibir_contexto_sleep(int socket_cliente){
+t_cxt_sleep* recv_contexto_sleep(int socket_cliente){
     t_cxt_sleep* solicitud = malloc(sizeof(t_cxt_sleep));
     uint32_t size;
     void* stream_std = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
@@ -326,7 +338,7 @@ t_cxt_sleep* recibir_contexto_sleep(int socket_cliente){
     return solicitud;
 }
 
-int recibir_pid(int socket_cliente){
+int recv_pid(int socket_cliente){
     uint32_t size = recibir_uint32(socket_cliente);
     t_buffer* buffer = crear_buffer(size);
     
@@ -338,7 +350,7 @@ int recibir_pid(int socket_cliente){
     return pid_recv;
 }
 
-t_cxt_memoria* recibir_contexto_memoria(int socket_cliente){
+t_cxt_memoria* recv_contexto_memoria(int socket_cliente){
     t_cxt_memoria* solicitud = malloc (sizeof(t_cxt_memoria));
     uint32_t size;
     void* stream_memo = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
@@ -355,7 +367,7 @@ t_cxt_memoria* recibir_contexto_memoria(int socket_cliente){
     return solicitud;
 }
 
-t_cxt_init* recibir_contexto_init(int socket_cliente){
+t_cxt_init* recv_contexto_init(int socket_cliente){
     t_cxt_init* solicitud = malloc(sizeof(t_cxt_init));
     uint32_t size;
     void* stream_init = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets

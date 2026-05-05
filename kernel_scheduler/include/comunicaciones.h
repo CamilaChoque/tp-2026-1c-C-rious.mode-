@@ -6,6 +6,10 @@
 #include "estructuras.h"
 #include "procesos.h"
 #include "config_kernel_scheduler.h"
+#include "admin_mutex.h"
+
+extern t_list* l_mutex_syscall;
+
 typedef struct{
     int id_segmento;
     int tamanio;
@@ -37,11 +41,12 @@ void* atender_cpu(void* arg);
 void* atender_io(void* arg);
 void aceptar_conexion(int socket_cliente);
 
-t_cxt_std* recibir_contexto_std(int socket_cliente);
-t_cxt_memoria* recibir_contexto_memoria(int socket_cliente);
-t_cxt_sleep* recibir_contexto_sleep(int socket_cliente);
-t_cxt_init* recibir_contexto_init(int socket_cliente);
-int recibir_pid(int socket_cliente);
+t_cxt_std* recv_contexto_std(int socket_cliente);
+t_cxt_memoria* recv_contexto_memoria(int socket_cliente);
+t_cxt_sleep* recv_contexto_sleep(int socket_cliente);
+t_cxt_init* recv_contexto_init(int socket_cliente);
+t_ctx_mutex* recv_contexto_mutex(int socket_cliente);
+int recv_pid(int socket_cliente);
 
 
 void enviar_IO(op_code operacion, void* contexto);
