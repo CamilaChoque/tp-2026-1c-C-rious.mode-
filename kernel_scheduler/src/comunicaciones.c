@@ -106,15 +106,8 @@ void *atender_cpu(void *arg)
             //case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;          
             //case SYSCALL_MUTEX_UNLOCK:break;
             case SYSCALL_MUTEX_LOCK: {
-                t_ctx_mutex* contexto = recv_contexto_mutex(socket);
-                //buscar proceso del pid del contexto sin eliminarlo: eliminarlo de donde esta SI HAY QUE BLOQUEARLO
-                if(list_find(l_mutex_syscall,en_uso_mutex)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
-                    //proceso->contexto_io=(t_cxt_sleep*)contexto;
-                    
-                    pasar_a_block(proceso, cpu_actual);
-                }else{
-                    enviar_IO(IO_SLEEP, contexto);
-                }
+                t_syscall_mutex contexto = recv_contexto_mutex(socket);
+                mutex_lock(contexto,cpu_actual);
                 break;
             }
             case SYSCALL_MEM_ALLOC:{
@@ -143,7 +136,7 @@ void *atender_cpu(void *arg)
                     //proceso->contexto_io=(t_cxt_sleep*)contexto;
                     pasar_a_block(proceso, cpu_actual);
                 }else{
-                    enviar_interrupcion(cpu,INTERRUPCION);
+                    enviar_interrupcion(cpu_actual,INTERRUPCION);
                     enviar_IO(IO_SLEEP, contexto);
                 }
                 break;
@@ -163,6 +156,7 @@ void *atender_cpu(void *arg)
 
                     pasar_a_block(proceso, cpu_actual);
                 }else{
+                    enviar_interrupcion(cpu_actual,INTERRUPCION);
                     enviar_IO(IO_STDIN,contexto);
                 }
                 break;
@@ -181,6 +175,7 @@ void *atender_cpu(void *arg)
                 if(list_find(l_block,en_io_stdout)!=NULL){ 
                     pasar_a_block(proceso, cpu_actual);
                 }else{
+                    enviar_interrupcion(cpu_actual,INTERRUPCION);
                     enviar_IO(IO_STDOUT,contexto);
                 }
                     break;
@@ -255,12 +250,12 @@ void *atender_io(void *arg)
 
                 //pid_a_buscar = pid_recibido;
                 
-                bool pid_encontrado(void* p){
+                /*bool pid_encontrado(void* p){
                     t_pcb* pcb = (t_pcb*)p;
                     return pcb->pid == pid_buscado;
-                };
+                };*/
 
-                t_pcb* proceso = list_remove_by_condition(l_block, pid_encontrado);
+                //t_pcb* proceso = list_remove_by_condition(l_block, pid_encontrado);
 
                 t_pcb* proceso = extraer_proceso_por_pid(l_block, pid_buscado, &mtx_block);
 
@@ -411,10 +406,10 @@ void enviar_IO(op_code operacion, void* arg){
     }
 }
 
-void enviar_interrupcion(t_cpu cpu, op_code operacion){
+void enviar_interrupcion(t_cpu* cpu, op_code operacion){
     t_paquete* paquete = crear_paquete(operacion); //se lo manda para que deje de trabajar la CPU 
-    agregar_a_paquete(paquete,&cpu.proceso_actual->pid,sizeof(int));
-    enviar_paquete(paquete,cpu.socket);
+    agregar_a_paquete(paquete,&cpu->proceso_actual->pid,sizeof(int));
+    enviar_paquete(paquete,cpu->socket);
     eliminar_paquete(paquete);
 }
 

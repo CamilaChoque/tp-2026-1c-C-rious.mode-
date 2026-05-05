@@ -2,15 +2,15 @@
 
 bool en_io_sleep(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
-    return pcb->trabajo_externo==IO_SLEEP;
+    return pcb->peticion_externa==IO_SLEEP;
 }
 bool en_io_stdin(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
-    return pcb->trabajo_externo==IO_STDIN;
+    return pcb->peticion_externa==IO_STDIN;
 }
 bool en_io_stdout(void* arg){
     t_pcb* pcb= (t_pcb*)arg;
-    return pcb->trabajo_externo==IO_STDOUT;
+    return pcb->peticion_externa==IO_STDOUT;
 }
 
 bool esta_disponible_cpu(void* arg){
