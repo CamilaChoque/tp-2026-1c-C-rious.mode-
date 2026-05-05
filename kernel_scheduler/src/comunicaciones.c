@@ -441,8 +441,10 @@ void cargar_paquete_std(t_paquete* paquete, void* arg){
 
 
 void atender_siguiente_en_espera(op_code operacion){
+
     //buscamos al 1er proceso que este esperando esa peticion
-    //t_pcb* proceso = list_remove_by_condition(l_block, pid_encontrado); //ESTA LOGICA NO VA : se adaptara con la logic acreada x isaac
-    //enviar_IO(operacion,proceso->contexto_io);
+    t_pcb* proceso = extraer_proceso_por_operacion(operacion);
+    
+    enviar_IO(operacion,proceso->contexto_io);
 }
 

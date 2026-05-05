@@ -63,3 +63,19 @@ t_pcb* extraer_proceso_por_pid(t_list* lista, int pid_buscado, pthread_mutex_t* 
     pthread_mutex_unlock(mutex);
     return proceso_encontrado;
 }
+
+t_pcb* extraer_proceso_por_operacion(op_code operacion) {
+    t_pcb* proceso_encontrado = NULL;
+    
+    pthread_mutex_lock(mtx_block);
+    
+    for(int i = 0; i < list_size(l_block); i++) {
+        t_pcb* pcb_actual = list_get(l_block, i);
+        if(pcb_actual->peticion_externa == operacion) {
+            proceso_encontrado = list_remove(l_block, i);
+            break; 
+        }
+    }
+    pthread_mutex_unlock(mtx_block);
+    return proceso_encontrado;
+}
