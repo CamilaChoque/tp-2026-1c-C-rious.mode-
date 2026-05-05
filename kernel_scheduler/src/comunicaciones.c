@@ -302,6 +302,21 @@ void aceptar_conexion(int socket_cliente)
 }
 
 /*RECEPCIONES*/
+t_syscall_mutex recv_contexto_mutex(int socket_cliente){
+    t_syscall_mutex solicitud = malloc(sizeof(t_cxt_std));
+    uint32_t size;
+    void* stream_std = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
+
+    //creamos buffer para usar el leer_buffer
+    t_buffer* buffer = crear_buffer(size);
+    free(buffer->stream);
+    buffer->stream=stream_std;
+    
+    leer_buffer(buffer,&(solicitud.nombre_mutex),sizeof(uint32_t));
+    leer_buffer(buffer,&(solicitud.proceso->pid),sizeof(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
 t_cxt_std* recv_contexto_std(int socket_cliente){
     t_cxt_std* solicitud = malloc(sizeof(t_cxt_std));
     uint32_t size;
