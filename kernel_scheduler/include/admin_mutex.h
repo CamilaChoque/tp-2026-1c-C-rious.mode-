@@ -10,6 +10,6 @@ typedef struct{
     t_pcb* proceso;
 }t_syscall_mutex;
 
-void mutex_lock(t_syscall_mutex mutex, t_cpu* cpu);
+void mutex_lock(t_syscall_mutex* mutex, t_cpu* cpu);
 
 #endif
