@@ -22,9 +22,5 @@ typedef struct{
     int socket_fd;
 } t_io;
 
-typedef struct{
-    t_cpu* cpu;
-    t_pcb* proceso_exec;
-}t_cpu_aux;
 
 #endif

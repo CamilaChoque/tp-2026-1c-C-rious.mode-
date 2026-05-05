@@ -53,7 +53,7 @@ void enviar_IO(op_code operacion, void* contexto);
 void cargar_paquete_std(t_paquete* paquete, void* arg);
 void cargar_paquete_sleep(t_paquete* paquete, void* arg);
 void enviar_KM(op_code operacion, t_cxt_memoria* pedido,int socket_fd);
-void enviar_interrupcion(t_cpu_aux cpu_trabajando);
+void enviar_interrupcion(t_cpu cpu_trabajando, op_code operacion);
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
 
 void atender_siguiente_en_espera(op_code peticion);

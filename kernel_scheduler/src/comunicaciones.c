@@ -143,6 +143,7 @@ void *atender_cpu(void *arg)
                     //proceso->contexto_io=(t_cxt_sleep*)contexto;
                     pasar_a_block(proceso, cpu_actual);
                 }else{
+                    enviar_interrupcion(cpu,INTERRUPCION);
                     enviar_IO(IO_SLEEP, contexto);
                 }
                 break;
@@ -410,10 +411,10 @@ void enviar_IO(op_code operacion, void* arg){
     }
 }
 
-void enviar_interrupcion(t_cpu_aux cpu_trabajando){
-    t_paquete* paquete = crear_paquete(DESALOJAR_FIN_QUANTUM); //se lo manda para que deje de trabajar la CPU 
-    agregar_a_paquete(paquete,&cpu_trabajando.proceso_exec->pid,sizeof(int));
-    enviar_paquete(paquete,cpu_trabajando.cpu->socket);
+void enviar_interrupcion(t_cpu cpu, op_code operacion){
+    t_paquete* paquete = crear_paquete(operacion); //se lo manda para que deje de trabajar la CPU 
+    agregar_a_paquete(paquete,&cpu.proceso_actual->pid,sizeof(int));
+    enviar_paquete(paquete,cpu.socket);
     eliminar_paquete(paquete);
 }
 
