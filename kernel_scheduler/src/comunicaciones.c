@@ -156,7 +156,7 @@ void *atender_cpu(void *arg)
                 t_ped_std* pedido = recibir_ped_std(socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
                 proceso->trabajo_externo=IO_STDOUT;
-
+                
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum_y_liberar_cpu(socket);
@@ -164,7 +164,6 @@ void *atender_cpu(void *arg)
 
                 t_paquete* paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
                 cargar_paquete_std(paquete, pedido); 
-                
                 enviar_paquete(paquete, socket_kernel_memory); 
                 eliminar_paquete(paquete);
 
@@ -409,14 +408,14 @@ void cargar_paquete_std(t_paquete* paquete, void* arg){
 }
 
 
-void enviar_peticion_lecura_a_km(op_code operacion, t_ped_std* pedido, int socket_kernel_memory){
+// void enviar_peticion_lectura_a_km(op_code operacion, t_ped_std* pedido, int socket_kernel_memory){
 
-    t_paquete* paquete = crear_paquete(operacion);
+//     t_paquete* paquete = crear_paquete(operacion);
 
-    cargar_paquete_std(paquete, pedido);
+//     cargar_paquete_std(paquete, pedido);
 
-    enviar_paquete(paquete, socket_kernel_memory);
+//     enviar_paquete(paquete, socket_kernel_memory);
 
-    eliminar_paquete(paquete);
+//     eliminar_paquete(paquete);
 
-}
+// }
