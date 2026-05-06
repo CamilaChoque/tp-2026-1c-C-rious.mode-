@@ -93,10 +93,9 @@ void *atender_cpu(void *arg)
 
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
 
-    pthread_mutex_lock(&mtx_cpus);
-    socket_a_buscar = socket;
-    t_cpu* cpu_actual = list_find(cpus_conectadas,socket_cpu_encontrado);
-    pthread_mutex_unlock(&mtx_cpus);
+    
+    t_cpu* cpu_actual = extraer_cpu(cpus_conectadas,socket);
+    
 
     op_code cod_op = recibir_operacion(socket);
     while(cod_op != HANDSHAKE_ERROR)
@@ -104,7 +103,11 @@ void *atender_cpu(void *arg)
         switch(cod_op)
         {
             //case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;          
-            //case SYSCALL_MUTEX_UNLOCK:break;
+            case SYSCALL_MUTEX_UNLOCK:{
+                t_syscall_mutex* contexto = recv_contexto_mutex(socket);
+                mutex_unlock(contexto);
+                break;
+            }
             case SYSCALL_MUTEX_LOCK: {
                 t_syscall_mutex* contexto = recv_contexto_mutex(socket);
                 mutex_lock(contexto,cpu_actual);
@@ -304,7 +307,7 @@ t_syscall_mutex* recv_contexto_mutex(int socket_cliente){
     free(buffer->stream);
     buffer->stream=stream_std;
     
-    leer_buffer(buffer,&(solicitud->nombre_mutex),sizeof(uint32_t));
+    leer_buffer(buffer,&(solicitud->nombre),sizeof(uint32_t));
     leer_buffer(buffer,&(solicitud->proceso->pid),sizeof(int));
     liberar_buffer(buffer);
     return solicitud;

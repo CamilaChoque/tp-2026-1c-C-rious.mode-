@@ -14,6 +14,12 @@ int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
 
+t_queue* cola_new;
+t_queue* cola_ready;
+t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
+t_list* l_exec;
+//char* algoritmos;
+
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_block;
@@ -107,10 +113,7 @@ void inicializar(char* path_proceso_inicial)
     l_block        = list_create();
     cpus_conectadas = list_create();
     inicializar_mutex();
-    sem_init(&sem_hay_cpu_libre,      0, 0);
-    sem_init(&sem_hay_proceso_ready,  0, 0);
-    sem_init(&sem_hay_proceso_new,    0, 0);
-    sem_init(&sem_hay_proceso_block,  0, 0);
+    inicializar_semaforos();
 
     obtener_config();
     logger = iniciar_logger();
@@ -143,4 +146,10 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_exec,NULL);
     pthread_mutex_init(&mtx_new,NULL);
     pthread_mutex_init(&mtx_interrupcion,NULL);
+}
+void inicializar_semaforos(){
+    sem_init(&sem_hay_cpu_libre,      0, 0);
+    sem_init(&sem_hay_proceso_ready,  0, 0);
+    sem_init(&sem_hay_proceso_new,    0, 0);
+    sem_init(&sem_hay_proceso_block,  0, 0);
 }

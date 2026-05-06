@@ -6,13 +6,6 @@ void ejecutar_RR(t_pcb* pcb);
 char* estado_a_string(estados_t estado);
 t_cpu* despachar_proceso(t_pcb* pcb);
 
-t_queue* cola_new;
-t_queue* cola_ready;
-//t_pcb* proc_exec; Se lo saca xq la CPU ya lleva incorporado el proceso que ejecutara
-t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
-t_list* l_exec;
-char* algoritmos;
-
 
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
