@@ -43,10 +43,7 @@ char* estado_a_string(estados_t estado)
     return nombres[estado];
 }
 
-bool socket_cpu_encontrado(void* p){
-    t_cpu* cpu = (t_cpu*)p;
-    return cpu->socket == socket_a_buscar;
-}
+
 t_cpu* extraer_cpu(t_list* lista, int socket_buscado) { //mtx_cpu
     t_cpu* cpu_encontrado = NULL;
     
@@ -96,14 +93,14 @@ t_pcb* extraer_proceso_por_operacion(op_code operacion) {
     return proceso_encontrado;
 }
 
-t_pcb* extraer_proceso_por_mutex(t_syscall_mutex mutex) {
+t_pcb* extraer_proceso_por_mutex(t_syscall_mutex* mutex) {
     t_pcb* proceso_encontrado = NULL;
     
     pthread_mutex_lock(&mtx_block);
     
     for(int i = 0; i < list_size(l_block); i++) {
         t_pcb* pcb_actual = list_get(l_block, i);
-        if(strcmp(pcb_actual.uso_mutex,mutex.nombre)==0) {
+        if(strcmp(pcb_actual->uso_mutex,mutex->nombre)==0) {
             proceso_encontrado = list_remove(l_block, i);
             break; 
         }

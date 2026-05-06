@@ -157,11 +157,11 @@ void* contador_tiempo(void* arg){
 
 
 
-void cancelar_quantum_y_liberar_cpu(int socket)
+void cancelar_quantum(int socket)
 {
     pthread_mutex_lock(&mtx_cpus);
-    socket_a_buscar = socket;
-    t_cpu* cpu = list_find(cpus_conectadas, socket_cpu_encontrado);
+    
+    t_cpu* cpu = extraer_cpu(cpus_conectadas,socket);
     if (cpu != NULL)
     {
         if (strcmp(algoritmo, "RR") == 0)

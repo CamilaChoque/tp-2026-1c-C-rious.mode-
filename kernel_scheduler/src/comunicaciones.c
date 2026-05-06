@@ -133,7 +133,7 @@ void *atender_cpu(void *arg)
 
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
 
-                cancelar_quantum_y_liberar_cpu(socket);
+                cancelar_quantum(socket);
 
                 if(list_find(l_block,en_io_sleep)!=NULL){ //si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     //proceso->contexto_io=(t_cxt_sleep*)contexto;
@@ -153,7 +153,7 @@ void *atender_cpu(void *arg)
 
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
-                cancelar_quantum_y_liberar_cpu(socket);
+                cancelar_quantum(socket);
 
                 if(list_find(l_block,en_io_stdin)!=NULL){
 
@@ -172,7 +172,7 @@ void *atender_cpu(void *arg)
 
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
-                cancelar_quantum_y_liberar_cpu(socket);
+                cancelar_quantum(socket);
                 pasar_a_block(proceso,cpu_actual);
 
                 if(list_find(l_block,en_io_stdout)!=NULL){ 
