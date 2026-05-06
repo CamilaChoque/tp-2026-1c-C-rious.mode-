@@ -94,7 +94,7 @@ void *atender_cpu(void *arg)
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
 
     
-    t_cpu* cpu_actual = extraer_elemento(cpus_conectadas,por_cpu,socket);
+    t_cpu* cpu_actual = extraer_elemento(cpus_conectadas,por_cpu,&socket);
     
 
     op_code cod_op = recibir_operacion(socket);
@@ -194,7 +194,7 @@ void *atender_cpu(void *arg)
                 
                 
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb* proceso = extraer_elemento(l_exec,por_pid,pid_buscado);
+                t_pcb* proceso = extraer_elemento(l_exec,por_pid,&pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
 
                 if(proceso != NULL){
@@ -210,7 +210,7 @@ void *atender_cpu(void *arg)
                 
                 
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb* proceso = extraer_elemento(l_exec,por_pid,pid_buscado);
+                t_pcb* proceso = extraer_elemento(l_exec,por_pid,&pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
                 
                 if (proceso !=NULL){
@@ -257,7 +257,7 @@ void *atender_io(void *arg)
 
                 
                 pthread_mutex_lock(&mtx_block);
-                t_pcb* proceso = extraer_elemento(l_block,por_pid,pid_buscado);
+                t_pcb* proceso = extraer_elemento(l_block,por_pid,&pid_buscado);
                 pthread_mutex_unlock(&mtx_block);
 
                 atender_siguiente_en_espera(proceso->peticion_externa); //atiende la prox peticion que el ultimo proceso soltó
@@ -453,7 +453,7 @@ void atender_siguiente_en_espera(op_code operacion){
 
     //buscamos al 1er proceso que este esperando esa peticion
     pthread_mutex_lock(&mtx_block);
-    t_pcb* proceso = extraer_elemento(l_block,por_operacion,operacion);
+    t_pcb* proceso = extraer_elemento(l_block,por_operacion,&operacion);
     pthread_mutex_unlock(&mtx_block);
 
     enviar_IO(operacion,proceso->contexto_io);

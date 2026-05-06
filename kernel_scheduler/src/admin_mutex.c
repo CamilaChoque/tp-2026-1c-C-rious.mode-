@@ -18,7 +18,7 @@ void mutex_lock(t_syscall_mutex* mutex, t_cpu* cpu){
 
 void mutex_unlock(t_syscall_mutex* mutex){
     
-    t_pcb* proceso = extraer_proceso_por_mutex(mutex);
+    t_pcb* proceso = extraer_elemento(l_block,por_mutex,mutex);
     if(proceso==NULL){
         mutex->valor=1;
         mutex->proceso=NULL;

@@ -13,9 +13,9 @@ bool esta_disponible_io(void* arg);
 char* cod_op_a_string(op_code cod_op);
 
 void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado);
-void* por_operacion(t_pcb* proceso, op_code operacion);
-void* por_mutex(t_pcb* proceso,t_syscall_mutex mutex);
-void* por_pid(t_pcb* proceso,int pid_buscado);
-void* por_cpu(t_cpu* cpu, int socket_buscado);
+bool por_operacion(void* arg1,void* arg2);
+bool por_mutex(void* arg1,void* arg2);
+bool por_pid(void* arg1,void* arg2);
+bool por_cpu(void* arg1,void* arg2);
 
 #endif

@@ -17,6 +17,7 @@ bool esta_disponible_cpu(void* arg){
     t_cpu* cpu = (t_cpu*)arg;
     return cpu->estado==LIBRE;
 }
+
 bool esta_disponible_io(void* arg){
     t_io* io = (t_io*)arg;
     return io->estado==LIBRE;
@@ -51,19 +52,15 @@ void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_b
         }
     }
 }
-bool esta_disponible_cpu(void* arg){
-    t_cpu* cpu = (t_cpu*)arg;
-    return cpu->estado==LIBRE;
-}
 
 bool por_operacion(void* arg1, void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    op_code* operacion = *(op_code*)arg2;
+    op_code operacion = *(op_code*)arg2;
     return proceso->peticion_externa==operacion;
 }
 bool por_mutex(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    t_syscall_mutex* mutex = (t_syscall_mutex*)arg2;
+    t_syscall_mutex mutex = *(t_syscall_mutex*)arg2;
     return strcmp(proceso->uso_mutex,mutex.nombre)==0;
 }
 bool por_pid(void* arg1,void* arg2){
