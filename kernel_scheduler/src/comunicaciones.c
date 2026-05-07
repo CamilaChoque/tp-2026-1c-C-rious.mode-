@@ -102,6 +102,30 @@ void *atender_cpu(void *arg)
     {
         switch(cod_op)
         {
+
+            case SYSCALL_MUTEX_CREATE: {
+                
+                int tamanio_nombre;
+                char* nombre_recibido = (char*) recibir_buffer(&tamanio_nombre, socket);
+                t_pcb* proceso = cpu_actual->proceso_actual;
+
+                log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
+
+                t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
+                nuevo_mutex->nombre = malloc(strlen(nombre_recibido)+1);
+
+                nuevo_mutex->valor = 1;
+                nuevo_mutex->proceso_asignado = NULL;
+                nuevo_mutex->cola_bloqueados = queue_create();
+
+                pthread_mutex_lock(&mtx_mutex);
+                list_add(lista_global_mutex, nuevo_mutex);
+                pthread_mutex_unlock(&mtx_mutex);
+
+                free(nombre_recibido);
+                break;
+            }
+
             //case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;          
             case SYSCALL_MUTEX_UNLOCK:{
                 t_syscall_mutex* contexto = recv_contexto_mutex(socket);
@@ -151,17 +175,27 @@ void *atender_cpu(void *arg)
                 t_pcb* proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa=IO_STDIN;
 
+                proceso->contexto_io = (void*)contexto;
+
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum(socket);
 
-                if(list_find(l_block,en_io_stdin)!=NULL){
+                t_paquete* paquete_io = crear_paquete(IO_STDIN);
+                agregar_a_paquete(paquete_io,&(contexto->pid),sizeof(uint32_t));
+                agregar_a_paquete(paquete_io,&(contexto->tamanio),sizeof(uint32_t));
 
+
+                if(list_find(l_block,en_io_stdin)!=NULL){
                     pasar_a_block(proceso, cpu_actual);
                 }else{
                     enviar_interrupcion(cpu_actual,INTERRUPCION);
-                    enviar_IO(IO_STDIN,contexto);
+                    t_io* io_disponible = list_find(ios_conectadas,esta_disponible_io);
+                    if(io_disponible != NULL){
+                        enviar_paquete(paquete_io,io_disponible->socket_fd);
+                    }
                 }
+                eliminar_paquete(paquete_io);
                 break;
             }
             case SYSCALL_IO_STDOUT:{
@@ -176,7 +210,7 @@ void *atender_cpu(void *arg)
                 pasar_a_block(proceso,cpu_actual);
 
                 t_paquete* paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
-                cargar_paquete_std(paquete, pedido); 
+                cargar_paquete_std(paquete, contexto); 
                 enviar_paquete(paquete, socket_kernel_memory); 
                 eliminar_paquete(paquete);
 
@@ -302,7 +336,7 @@ void *atender_memoria(void *arg)
             int pid;
             recv(socket,&pid,sizeof(int),MSG_WAITALL);
 
-            uint32_t tamanio;
+            int tamanio;
             void* string = recibir_buffer((int*)&tamanio,socket);
             t_paquete* paquete_io = crear_paquete(IO_STDOUT);
             agregar_a_paquete(paquete_io,&pid,sizeof(uint32_t));
