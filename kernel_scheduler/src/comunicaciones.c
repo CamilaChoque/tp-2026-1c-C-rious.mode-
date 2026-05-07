@@ -286,6 +286,36 @@ void *atender_io(void *arg)
     return NULL;
 }
 
+void *atender_memoria(void *arg)
+{
+    int socket = *(int *)arg;
+    free(arg);
+
+    op_code cod_op = recibir_operacion(socket);
+
+    while (cod_op != HANDSHAKE_ERROR){
+
+        switch (cod_op){
+            
+            case RESPUESTA_LECTURA_MEMORIA:
+            
+            break;
+
+            case RESPUESTA_ESCRITURA_MEMORIA:
+
+            break;
+
+            default:
+                log_warning(logger, "Kernel Memory ha enviado algo erroneo.");
+                break;
+        }
+        cod_op = recibir_operacion(socket);
+    }
+
+}
+
+
+
 void aceptar_conexion(int socket_cliente)
 {
     pthread_t hilo_cliente;
