@@ -72,7 +72,13 @@ void enviar_op_code(int socket_cliente, op_code codigo){
 }
 
 
-
+/**
+ * @brief Finaliza un proceso 
+ * 
+ * @param socket_kernel_scheduler
+ * @param buffer
+ * @param lista_procesos
+ */
 
 
 
