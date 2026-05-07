@@ -297,13 +297,44 @@ void *atender_memoria(void *arg)
 
         switch (cod_op){
             
-            case RESPUESTA_LECTURA_MEMORIA:
+            case RESPUESTA_LECTURA_MEMORIA:{
             
-            break;
+            int pid;
+            recv(socket,&pid,sizeof(int),MSG_WAITALL);
 
-            case RESPUESTA_ESCRITURA_MEMORIA:
+            uint32_t tamanio;
+            void* string = recibir_buffer((int*)&tamanio,socket);
+            t_paquete* paquete_io = crear_paquete(IO_STDOUT);
+            agregar_a_paquete(paquete_io,&pid,sizeof(uint32_t));
+            agregar_a_paquete(paquete_io,&tamanio,sizeof(uint32_t));
+            agregar_a_paquete(paquete_io,&string,tamanio);
 
+            t_io* io_disponible = list_find(ios_conectadas,esta_disponible_io);
+            if(io_disponible != NULL){
+                enviar_paquete(paquete_io,io_disponible->socket_fd);
+            } else {
+                log_warning(logger, "No hay IO disponible para enviar el STDOUT");
+            }
+            eliminar_paquete(paquete_io);
+            free(string);
             break;
+            }
+        
+
+            case RESPUESTA_ESCRITURA_MEMORIA:{
+                int pid;
+                recv(socket,&pid,sizeof(int), MSG_WAITALL);
+
+                pthread_mutex_lock(&mtx_block);
+                t_pcb* proceso = extraer_elemento(l_block,por_pid,&pid);
+                pthread_mutex_unlock(&mtx_block);
+
+                if (proceso != NULL){
+                    log_info(logger, "## (%d) Finaliza guardado en memoria de STDIN, pasa a READY", proceso->pid);
+                    pasar_a_ready(proceso);
+                }
+            break;
+            }
 
             default:
                 log_warning(logger, "Kernel Memory ha enviado algo erroneo.");
@@ -311,7 +342,7 @@ void *atender_memoria(void *arg)
         }
         cod_op = recibir_operacion(socket);
     }
-
+    return NULL;
 }
 
 

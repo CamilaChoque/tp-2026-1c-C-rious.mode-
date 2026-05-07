@@ -1,5 +1,6 @@
 #include "../include/config_kernel_scheduler.h"
 #include "../include/procesos.h"
+#include "../include/comunicaciones.h"
 
 void inicializar_mutex();
 
@@ -125,7 +126,11 @@ void inicializar(char* path_proceso_inicial)
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory);
     if (socket_kernel_memory == -1)
     {
-        exit(EXIT_FAILURE);
+        pthread_t h_memory;
+        int *socket_kernel_memory_h = malloc(sizeof(int));
+        *socket_kernel_memory_h = socket_kernel_memory;
+        pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);
+        pthread_detach(h_memory);
     }
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
