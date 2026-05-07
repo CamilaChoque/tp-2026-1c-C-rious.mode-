@@ -113,10 +113,12 @@ void *atender_cpu(void *arg)
 
                 t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
                 nuevo_mutex->nombre = malloc(strlen(nombre_recibido)+1);
+                strcpy(nuevo_mutex->nombre, nombre_recibido);
 
                 nuevo_mutex->valor = 1;
                 nuevo_mutex->proceso_asignado = NULL;
                 nuevo_mutex->cola_bloqueados = queue_create();
+                
 
                 pthread_mutex_lock(&mtx_mutex);
                 list_add(lista_global_mutex, nuevo_mutex);
