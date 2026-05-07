@@ -20,6 +20,10 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 obtener_path_handler (socket_kernel_scheduler, paquete->buffer, basepath, lista_procesos, logger);
                 break;
 
+            case FINALIZAR_PROCESO:
+                void finalizar_proceso_handler(int socket_ks, t_buffer* buffer,  t_list* lista_de_procesos);
+                break;
+
 
             default:
                 log_error(logger, "Operacion desconocida CPU");
