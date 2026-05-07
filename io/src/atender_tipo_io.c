@@ -1,5 +1,24 @@
 #include"../include/io.h"
 
+void inicio_tipo_de_io(int socket_kernel_scheduler, char* tipo_io){
+    if(strcmp(tipo_io, "STDIN") == 0){
+        log_info(logger, "Se conecto la io de STDIN");
+        atencion_io_stdin(socket_kernel_scheduler);
+    }
+    else if(strcmp(tipo_io, "STDOUT") == 0){
+        log_info(logger, "Se conecto la io de STDOUT");
+        atencion_io_stdout(socket_kernel_scheduler);
+    }
+    else if(strcmp(tipo_io, "SLEEP") == 0){
+        log_info(logger, "Se conecto la io de SLEEP");
+        atencion_io_sleep(socket_kernel_scheduler);
+    }
+    else{
+    log_error(logger, "Tipo de IO '%s' no reconocido. Abortando...", tipo_io);
+    close(socket_kernel_scheduler);
+    }
+}
+
 void atencion_io_stdin(int socket_kernel_scheduler){
     while (1)
     {
