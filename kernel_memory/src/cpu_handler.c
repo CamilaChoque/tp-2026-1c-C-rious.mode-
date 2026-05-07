@@ -22,7 +22,7 @@ void atender_cpu(int socket_cpu)
                 break;
 
             case ACTUALIZAR_CONTEXTO:
-                recibir_contexto_actualizado();
+                actualizar_contexto_handler(t_buffer* buffer, t_list* lista_de_procesos);
                 break;
 
             case OBTENER_INSTRUCCION:
@@ -106,3 +106,31 @@ void enviar_contexto(int socket_cpu, t_contexto* contexto)
 
     eliminar_paquete(paquete);
 }
+/**
+ * @brief Actualiza el contexto de ejecución de un proceso recibido desde CPU
+ * 
+ * @param buffer 
+ * @param lista_de_procesos 
+ */
+
+void actualizar_contexto_handler(t_buffer* buffer, t_list* lista_de_procesos)
+{
+    t_contexto* contexto_recibido = deserializar_contexto(buffer);
+    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_de_procesos, contexto_recibido->pid);
+     if (pcb == NULL)
+    {
+        log_error(logger,
+                  "PID no encontrado al actualizar contexto");
+        free(contexto_recibido->registros);
+        free(contexto_recibido);
+        return;
+    }
+    pthread_mutex_lock(&mutex_procesos);
+    pcb->registros = *(contexto_recibido->registros);
+    pthread_mutex_unlock(&mutex_procesos);
+    log_info(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
+    free(contexto_recibido->registros);
+    free(contexto_recibido);
+}
+
+
