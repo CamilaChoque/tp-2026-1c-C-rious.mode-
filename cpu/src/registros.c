@@ -55,7 +55,7 @@ t_cod_registro obtener_cod_registros_desde_string(char *registro_string)
 int obtener_valor_de_registro(t_cod_registro registro)
 {
     int valor = 0;
-    switch (obtener_cod_registros_desde_string(registro))
+    switch (registro)
     {
     case PC:
         valor = g_registros_cpu->pc;
