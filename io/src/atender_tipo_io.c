@@ -8,35 +8,15 @@ void atencion_io_stdin(int socket_kernel_scheduler){
 
         uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
         uint32_t cantidad_caracteres = leer_uint32_de_buffer(paquete->buffer);
-        log_info(logger, "## PID: %d - Inicio de IO", pid);
-        log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cantidad_caracteres);
-
-    //esta mal desarrollada esta logica, hace un doble malloc, completar
-        char* buffer_temp [cantidad_caracteres+1];
-        if (fgets(buffer_temporal, sizeof(buffer_temporal), stdin) != NULL) {
-        size_t leido = strlen(buffer_temp);
-        if (leido > 0 && buffer_temp[leido - 1] == '\n') {
-            buffer_temp[leido - 1] = '\0';
-            leido--; 
-        }
-        void* buffer_a_enviar = malloc(cantidad_caracteres);   
-        memset(buffer_a_enviar, 0, cantidad_caracteres);
-        memcpy(buffer_a_enviar, buffer_temp, (leido > tam_solicitado) ? tam_solicitado : leido);
-        }
-
-        log_info(logger, "## PID: %d - Fin de IO", pid);
-
-        t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t));
-        agregar_uint32_a_buffer(buffer_envio, pid);
-        agregar_string_a_buffer(buffer_envio, cantidad_caracteres, buffer_a_enviar);
-        t_paquete* paquete_envio = crear_paquete(FIN_IO);
-        paquete->buffer = buffer_envio;
-        enviar_paquete(paquete_envio, socket_kernel_scheduler);
- 
-        eliminar_paquete(paquete_envio);
+            log_info(logger, "## PID: %d - Inicio de IO", pid);
+            log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cantidad_caracteres);
+        char* mensaje = leer_stdin_io(cantidad_caracteres);
+            log_info(logger, "## PID: %d - Fin de IO", pid);
+        enviar_pid_y_sting_io(socket_kernel_scheduler, pid, cantidad_caracteres, mensaje);
         eliminar_paquete(paquete);
     }
 }
+
 void atencion_io_stdout(int socket_kernel_scheduler){
     while (1)
     {
@@ -46,15 +26,12 @@ void atencion_io_stdout(int socket_kernel_scheduler){
         uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
         uint32_t longitud_string;
         char* string_a_escribir = leer_string_de_buffer(paquete->buffer, &longitud_string);
-        log_info(logger, "## PID: %d - Inicio de IO", pid);
-        log_info(logger, "## PID: %d - %s", pid, string_a_escribir);
-
+            log_info(logger, "## PID: %d - Inicio de IO", pid);
+            log_info(logger, "## PID: %d - %s", pid, string_a_escribir);
         printf("%s", string_a_escribir);
         log_info(logger, "%s", string_a_escribir);
-
-        log_info(logger, "## PID: %d - Fin de IO", pid);
-        enviar_opcode_y_pid(socket_kernel_scheduler, FIN_IO, pid);
-
+            log_info(logger, "## PID: %d - Fin de IO", pid);
+        enviar_pid_io(socket_kernel_scheduler, pid);
         eliminar_paquete(paquete);
     }
 }
@@ -67,15 +44,11 @@ void atencion_io_sleep(int socket_kernel_scheduler){
 
         uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
         uint32_t tiempo_sleep = leer_uint32_de_buffer(paquete->buffer);
-
-        log_info(logger, "## PID: %d - Inicio de IO", pid);
-        log_info(logger, "## PID: %d - Haciendo sleep por %d milisegundos.", pid, tiempo_sleep);
-        
+            log_info(logger, "## PID: %d - Inicio de IO", pid);
+            log_info(logger, "## PID: %d - Haciendo sleep por %d milisegundos.", pid, tiempo_sleep);  
         usleep(tiempo_sleep * 1000);
-
-        log_info(logger, "## PID: %d - Fin de IO", pid);
-        enviar_opcode_y_pid(socket_kernel_scheduler, FIN_IO, pid);
-
+            log_info(logger, "## PID: %d - Fin de IO", pid);
+        enviar_pid_io(socket_kernel_scheduler, pid);
         eliminar_paquete(paquete);
     }
 }
@@ -105,13 +78,77 @@ t_paquete* obtener_y_chequear_paquete_y_opcode(int socket_kernel_scheduler, op_c
     return paquete;
 }
 
-void enviar_opcode_y_pid(int socket_kernel_scheduler, op_code op, uint32_t pid){
+/**
+ * @brief manda un paquete de FIN_IO con el pid
+ * 
+ * @param socket_kernel_scheduler socket a donde lo manda
+ * @param pid pid del proceso sobre el que se realizo la io
+ */
+void enviar_pid_io(int socket_kernel_scheduler, uint32_t pid){
 
         t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t));
         agregar_uint32_a_buffer(buffer_envio, pid);
-        t_paquete* paquete_envio = crear_paquete(op);
+        t_paquete* paquete_envio = crear_paquete(FIN_IO);
         paquete->buffer = buffer_envio;
         enviar_paquete(paquete_envio, socket_kernel_scheduler);
  
         eliminar_paquete(paquete_envio);
+}
+
+/**
+ * @brief manda un paquete de FIN_IO con el pid y el string
+ * 
+ * @param socket_kernel_scheduler socket a donde lo manda
+ * @param pid pid del proceso sobre el que se realizo la io
+ * @param cantidad_caracteres limite de bytes leidos
+ * @param mensaje string leido
+ */
+void enviar_pid_y_sting_io(int socket_kernel_scheduler, uint32_t pid, uint32_t cantidad_caracteres, char* mensaje){
+       
+        t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t)*2 + strlen(mensaje) + 1);
+        agregar_uint32_a_buffer(buffer_envio, pid);
+        agregar_string_a_buffer(buffer_envio, cantidad_caracteres, mensaje);
+        t_paquete* paquete_envio = crear_paquete(FIN_IO);
+        paquete->buffer = buffer_envio;
+        enviar_paquete(paquete_envio, socket_kernel_scheduler);
+ 
+        eliminar_paquete(paquete_envio);
+}
+
+/**
+ * @brief lee el teclado hasta cantidad de caracteres, o /n y rellena con /0
+ * 
+ * @param cantidad_caracteres limite de bytes a leer
+ * @return char* string leido
+ */
+char* leer_stdin_io (uint32_t cantidad_caracteres){
+    //calloc lo inicializa con /0
+    char* buffer = calloc(cantidad_caracteres + 1, sizeof(char));
+        if (buffer == NULL) {
+            log_error(logger, "Falló la asignación de memoria con calloc");
+            return NULL; 
+        }
+    //aca hace la lectura hasta /n, alcanzar la cantidad o el end of file ()
+    if (fgets(buffer, cantidad_caracteres + 1, stdin) != NULL) {
+        //string character busca en el string hasta encontrar el caracter
+        char* posicion_del_barra_n = strchr(buffer, '\n');
+        //si lee un /n, le escribe /0 por encima y completa con /0 hasta cantidad_caracteres
+        if (posicion_del_barra_n != NULL) {
+            *posicion_del_barra_n = '\0';
+            //casteo para que no tire warnings (devolveria ptrdiff_t)
+            uint32_t leidos = (uint32_t) posicion_del_barra_n - buffer;
+            memset(buffer + leidos, '\0', cantidad_caracteres - leidos);    
+        } 
+        //limpio el buffer del stdin para que si escriben de mas, la proxima lectura sea correcta
+        else {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF) {}
+            }
+    }
+    else {
+        log_error(logger, "Fallo o interrupción al leer de stdin con fgets");
+        free(buffer);
+        return NULL;
+    }
+    return buffer;
 }

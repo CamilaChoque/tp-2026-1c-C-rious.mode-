@@ -23,6 +23,8 @@ void atencion_io_sleep(int socket_kernel_scheduler);
 
 //generales de atender_tipo_io
 t_paquete* obtener_y_chequear_paquete_y_opcode(int socket_kernel_scheduler, op_code op);
-void enviar_opcode_y_pid(int socket_kernel_scheduler, op_code op, uint32_t pid);
+void enviar_pid_io(int socket_kernel_scheduler, uint32_t pid);
+void enviar_pid_y_sting_io(int socket_kernel_scheduler, uint32_t pid, uint32_t cantidad_caracteres, char* mensaje);
+char* leer_stdin_io (uint32_t cantidad_caracteres);
 
 #endif
