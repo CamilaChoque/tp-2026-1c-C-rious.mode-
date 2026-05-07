@@ -2,7 +2,8 @@
 #define EVALUACIONES_H_
 
 #include "../../utils/include/utils.h"
-#include "comunicaciones.h"
+#include "estructuras.h"
+#include "config_kernel_scheduler.h" 
 
 bool en_io_sleep(void* arg);
 bool en_io_stdin(void* arg);
@@ -10,7 +11,11 @@ bool en_io_stdout(void* arg);
 bool esta_disponible_cpu(void* arg);
 bool esta_disponible_io(void* arg);
 char* cod_op_a_string(op_code cod_op);
-bool socket_cpu_encontrado(void* p);
-t_pcb* extraer_proceso_por_pid(t_list* lista, int pid_buscado, pthread_mutex_t* mutex);
+
+void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado);
+bool por_operacion(void* arg1,void* arg2);
+bool por_mutex(void* arg1,void* arg2);
+bool por_pid(void* arg1,void* arg2);
+bool por_cpu(void* arg1,void* arg2);
 
 #endif

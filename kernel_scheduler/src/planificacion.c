@@ -6,13 +6,6 @@ void ejecutar_RR(t_pcb* pcb);
 char* estado_a_string(estados_t estado);
 t_cpu* despachar_proceso(t_pcb* pcb);
 
-t_queue* cola_new;
-t_queue* cola_ready;
-//t_pcb* proc_exec; Se lo saca xq la CPU ya lleva incorporado el proceso que ejecutara
-t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
-t_list* l_exec;
-char* algoritmos;
-
 
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
@@ -24,6 +17,7 @@ void planificador_largo_plazo(){
         bool confirmacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
         if(confirmacion){
             pasar_a_ready(pcb);
+            
         }else{
             pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
         }
@@ -71,13 +65,10 @@ void ejecutar_RR(t_pcb* pcb)
         return;
     }
 
-    t_cpu_aux* cpu_trabajando = malloc(sizeof(t_cpu_aux));
-    cpu_trabajando->cpu = cpu;
-    cpu_trabajando->proceso_exec = pcb;
-    
+    cpu->proceso_actual=pcb;
 
     // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
-    pthread_create(&(cpu->h_quantum), NULL, contador_tiempo, (void*)cpu_trabajando);
+    pthread_create(&(cpu->h_quantum), NULL, contador_tiempo, (void*)cpu);
     pthread_detach(cpu->h_quantum);
 }
 
@@ -104,7 +95,7 @@ void pasar_a_ready(t_pcb* pcb){
     queue_push(cola_ready,pcb);
     pthread_mutex_unlock(&mtx_ready);
 
-    sem_post(&sem_hay_proceso_ready);
+    sem_post(&sem_hay_proceso_ready); //y
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
 }
@@ -153,11 +144,11 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 
 
 void* contador_tiempo(void* arg){
-    t_cpu_aux* cpu_trabajando = (t_cpu_aux*)arg;
+    t_cpu* cpu_trabajando = (t_cpu*)arg;
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
     usleep(tiempo_quantum*1000); //pregunta: microsegundos
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
-    enviar_interrupcion(*cpu_trabajando);
+    enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
     free(cpu_trabajando);
 
     return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
@@ -166,11 +157,11 @@ void* contador_tiempo(void* arg){
 
 
 
-void cancelar_quantum_y_liberar_cpu(int socket)
+void cancelar_quantum(int socket)
 {
     pthread_mutex_lock(&mtx_cpus);
-    socket_a_buscar = socket;
-    t_cpu* cpu = list_find(cpus_conectadas, socket_cpu_encontrado);
+    
+    t_cpu* cpu = extraer_elemento(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL)
     {
         if (strcmp(algoritmo, "RR") == 0)

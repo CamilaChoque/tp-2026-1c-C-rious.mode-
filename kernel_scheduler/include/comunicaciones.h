@@ -6,26 +6,30 @@
 #include "estructuras.h"
 #include "procesos.h"
 #include "config_kernel_scheduler.h"
+#include "admin_mutex.h"
+
+extern t_list* l_mutex_syscall;
+
 typedef struct{
     int id_segmento;
     int tamanio;
     int pid;
-}t_ped_memoria;
+}t_cxt_memoria;
 typedef struct{
     uint32_t direc_logica;
     int tamanio;
     int pid;
-}t_ped_std;
+}t_cxt_std;
 typedef struct{
     int tiempo;
     int pid;
-}t_ped_sleep;
+}t_cxt_sleep;
 
 typedef struct{
     char* path_intrucciones;
     int prioridad;
     int pid;
-}t_ped_init;
+}t_cxt_init;
 
 extern int socket_cpu;
 extern int socket_io;
@@ -37,18 +41,21 @@ void* atender_cpu(void* arg);
 void* atender_io(void* arg);
 void aceptar_conexion(int socket_cliente);
 
-t_ped_std* recibir_ped_std(int socket_cliente);
-t_ped_memoria* recibir_ped_memoria(int socket_cliente);
-t_ped_sleep* recibir_ped_sleep(int socket_cliente);
-t_ped_init* recibir_ped_init(int socket_cliente);
-int recibir_pid(int socket_cliente);
+t_cxt_std* recv_contexto_std(int socket_cliente);
+t_cxt_memoria* recv_contexto_memoria(int socket_cliente);
+t_cxt_sleep* recv_contexto_sleep(int socket_cliente);
+t_cxt_init* recv_contexto_init(int socket_cliente);
+t_syscall_mutex* recv_contexto_mutex(int socket_cliente);
+int recv_pid(int socket_cliente);
 
 
-void enviar_IO(op_code operacion, void* pedido);
+void enviar_IO(op_code operacion, void* contexto);
 void cargar_paquete_std(t_paquete* paquete, void* arg);
 void cargar_paquete_sleep(t_paquete* paquete, void* arg);
-void enviar_KM(op_code operacion, t_ped_memoria* pedido,int socket_fd);
-void enviar_interrupcion(t_cpu_aux cpu_trabajando);
+void enviar_KM(op_code operacion, t_cxt_memoria* pedido,int socket_fd);
+void enviar_interrupcion(t_cpu* cpu_trabajando, op_code operacion);
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
+
+void atender_siguiente_en_espera(op_code peticion);
 
 #endif

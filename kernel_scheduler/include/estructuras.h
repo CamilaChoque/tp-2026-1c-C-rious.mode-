@@ -17,14 +17,16 @@ typedef struct{
 } t_cpu;
 
 typedef struct{
+    char* nombre;
+    int valor;
+    t_pcb* proceso;
+}t_syscall_mutex;
+
+typedef struct{
     int io_id;
     disponibilidad estado;
     int socket_fd;
 } t_io;
 
-typedef struct{
-    t_cpu* cpu;
-    t_pcb* proceso_exec;
-}t_cpu_aux;
 
 #endif
