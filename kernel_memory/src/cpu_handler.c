@@ -22,7 +22,7 @@ void atender_cpu(int socket_cpu)
                 break;
 
             case ACTUALIZAR_CONTEXTO:
-                actualizar_contexto_handler(t_buffer* buffer, t_list* lista_de_procesos);
+                actualizar_contexto_handler(paquete->buffer, lista_procesos);
                 break;
 
             case OBTENER_INSTRUCCION:
@@ -43,12 +43,12 @@ void atender_cpu(int socket_cpu)
  * 
  * @param socket_cliente socket del kernel scheduler
  * @param buffer de datos que recibio
- * @param lista_de_procesos global
+ * @param lista_procesos global
  */
-void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_de_procesos){
+void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lista_procesos){
     uint32_t pid = leer_uint32_de_buffer(buffer); 
     log_info(logger, "CPU pidió contexto");
-    t_pcb_memoria* auxiliar = buscar_en_lista_por_pid (lista_de_procesos, pid);
+    t_pcb_memoria* auxiliar = buscar_en_lista_por_pid (lista_procesos, pid);
     if(auxiliar == NULL){
         log_error(logger, "PID no encontrado");
         return;
@@ -63,12 +63,12 @@ void obtener_contexto_handler (int socket_cliente, t_buffer *buffer, t_list* lis
  * 
  * @param socket_cpu 
  * @param buffer 
- * @param lista_de_procesos 
+ * @param lista_procesos
  */
-void enviar_instruccion_handler(int socket_cpu, t_buffer* buffer, t_list* lista_de_procesos){
+void enviar_instruccion_handler(int socket_cpu, t_buffer* buffer, t_list* lista_procesos){
     uint32_t pid = leer_uint32_de_buffer(buffer);
     pthread_mutex_lock(&mutex_procesos);
-    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_de_procesos, pid);
+    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_procesos, pid);
     if (pcb == NULL)
     {
         pthread_mutex_unlock(&mutex_procesos);
@@ -110,13 +110,13 @@ void enviar_contexto(int socket_cpu, t_contexto* contexto)
  * @brief Actualiza el contexto de ejecución de un proceso recibido desde CPU
  * 
  * @param buffer 
- * @param lista_de_procesos 
+ * @param lista_procesos 
  */
 
-void actualizar_contexto_handler(t_buffer* buffer, t_list* lista_de_procesos)
+void actualizar_contexto_handler(t_buffer* buffer, t_list* lista_procesos)
 {
     t_contexto* contexto_recibido = deserializar_contexto(buffer);
-    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_de_procesos, contexto_recibido->pid);
+    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_procesos, contexto_recibido->pid);
      if (pcb == NULL)
     {
         log_error(logger,
