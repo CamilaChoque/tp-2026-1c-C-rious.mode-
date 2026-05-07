@@ -139,3 +139,5 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
     free(contexto_recibido->registros);
     free(contexto_recibido);
 }
+
+
