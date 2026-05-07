@@ -71,7 +71,7 @@ char *fetch(uint32_t pid, uint32_t pc)
     case HANDSHAKE_ERROR:
         log_error(logger, "Error al recibir la proxima instrucción");
         return NULL;
-    case HANDSHAKE_OK:
+    case ENVIAR_CONTEXTO:
         uint32_t payload_size;
         recv(socket_kernel_memory, &payload_size, sizeof(uint32_t), MSG_WAITALL);
         t_buffer *buffer_instruccion = crear_buffer(payload_size);
