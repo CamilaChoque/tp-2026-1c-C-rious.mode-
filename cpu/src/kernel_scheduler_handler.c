@@ -11,7 +11,7 @@ void kernel_scheduler_handler(void *argumento)
         {
         case EJECUTAR_PROCESO:
             uint32_t size;
-            size = recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
+            recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
 
             if (size <= 0)
             {
@@ -19,7 +19,7 @@ void kernel_scheduler_handler(void *argumento)
                 // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
                 break;
             }
-            t_buffer *buffer = recibir_buffer(&size, socket_kernel_scheduler);
+            t_buffer *buffer = recibir_buffer(size, socket_kernel_scheduler);
             uint32_t pid_recibido = leer_uint32_de_buffer(buffer);
             liberar_buffer(buffer);
             pthread_mutex_lock(&g_mx_estado_cpu);

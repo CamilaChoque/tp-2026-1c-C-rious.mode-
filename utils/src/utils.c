@@ -114,7 +114,7 @@ t_paquete *crear_paquete(op_code codigo)
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 	paquete->codigo_operacion = codigo;
 	// crear_buffer(paquete);
-	//recibir_buffer
+	// recibir_buffer
 	return paquete;
 }
 
@@ -126,7 +126,7 @@ void agregar_a_paquete(t_paquete *paquete, void *valor, int tamanio)
 	memcpy(paquete->buffer->stream + paquete->buffer->size + sizeof(int), valor, tamanio);
 
 	paquete->buffer->size += tamanio + sizeof(int);
-	//iria agregar_buffer
+	// iria agregar_buffer
 }
 
 void enviar_paquete(t_paquete *paquete, int socket_cliente)
@@ -160,12 +160,11 @@ op_code recibir_operacion(int socket_cliente)
 
 void recibir_mensaje(int socket_cliente)
 {
-	int size;
+	uint32_t size;
 	char *buffer = recibir_buffer(&size, socket_cliente);
 	log_info(logger, "Me llego el mensaje %s", buffer);
 	free(buffer);
 }
-
 
 void *serializar_paquete(t_paquete *paquete, int bytes)
 {
@@ -184,6 +183,8 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 
 void *recibir_buffer(int *size, int socket_cliente)
 {
+	// aca hay un problema, si lo usamos en otro contexto que no sea el de llenar paquete,
+	// va a hacer un segmentation fault porque no le hace malloc al buffer
 	void *buffer;
 	recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
 	buffer = malloc(*size);
@@ -191,41 +192,42 @@ void *recibir_buffer(int *size, int socket_cliente)
 	return buffer;
 }
 
-
 /**
  * @brief obtiene un int32 de un recv, da 0 si falla
- * 
- * @param socket_cliente 
- * @return uint32_t 
+ *
+ * @param socket_cliente
+ * @return uint32_t
  */
 uint32_t recibir_uint32(int socket_cliente)
 {
 	uint32_t int_a_recibir;
-		if (recv(socket_cliente, &int_a_recibir, sizeof(uint32_t), MSG_WAITALL) == sizeof(uint32_t)){
+	if (recv(socket_cliente, &int_a_recibir, sizeof(uint32_t), MSG_WAITALL) == sizeof(uint32_t))
+	{
 		return int_a_recibir;
-		}
-		else {
-        close(socket_cliente);
-        return 0;
-    }
+	}
+	else
+	{
+		close(socket_cliente);
+		return 0;
+	}
 }
 
 /**
  * @brief arma un paquete y obtiene sus campos
- * 
+ *
  * @param socket_cliente del que se recibe el mensaje
  * @return t_paquete* completo con op_code y buffer
  */
-t_paquete *llenar_paquete_para_deserializar (int socket_cliente)
+t_paquete *llenar_paquete_para_deserializar(int socket_cliente)
 {
 	t_paquete *paquete_a_deserializar = malloc(sizeof(t_paquete));
 	paquete_a_deserializar->codigo_operacion = recibir_operacion(socket_cliente);
 
-	//faltaria hacer algun control
+	// faltaria hacer algun control
 	uint32_t size_payload = recibir_uint32(socket_cliente);
 
-	//crea y llena el buffer
-	paquete_a_deserializar -> buffer = crear_buffer(size_payload);
+	// crea y llena el buffer
+	paquete_a_deserializar->buffer = crear_buffer(size_payload);
 	recv(socket_cliente, paquete_a_deserializar->buffer->stream, size_payload, MSG_WAITALL);
 
 	return paquete_a_deserializar;
