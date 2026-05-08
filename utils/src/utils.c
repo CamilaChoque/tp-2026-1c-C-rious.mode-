@@ -160,8 +160,8 @@ op_code recibir_operacion(int socket_cliente)
 
 void recibir_mensaje(int socket_cliente)
 {
-	uint32_t size;
-	char *buffer = recibir_buffer(&size, socket_cliente);
+	uint32_t size = 0;
+	char *buffer = (char*) recibir_buffer((int*)&size, socket_cliente);
 	log_info(logger, "Me llego el mensaje %s", buffer);
 	free(buffer);
 }

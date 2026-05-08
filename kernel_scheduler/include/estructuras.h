@@ -35,6 +35,6 @@ typedef struct {
     t_queue* cola_bloqueados; // Procesos esperando este mutex
 } t_mutex;
 
-t_list* lista_global_mutex; // Se debe inizializar en la funcion inicializar()
+extern t_list* lista_global_mutex; // Se debe inizializar en la funcion inicializar()
 
 #endif
