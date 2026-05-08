@@ -117,16 +117,16 @@ t_pcb_memoria* crear_proceso(uint32_t pid, char* path, char* directorio, t_log* 
 /**
  * @brief recorre una lista de procesos en base a un pid, buscando un pcb
  * 
- * @param lista_de_procesos 
+ * @param lista_procesos
  * @param pid_buscado 
  * @return t_pcb_memoria* o null si no lo encuentra
  */
-t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_de_procesos, uint32_t pid_buscado){
+t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_procesos, uint32_t pid_buscado){
     
     pthread_mutex_lock(&mutex_procesos);
-    int cantidad_procesos = list_size(lista_de_procesos);
+    int cantidad_procesos = list_size(lista_procesos);
     for (int i = 0; i < cantidad_procesos; i++) {
-        t_pcb_memoria* pcb_actual = list_get(lista_de_procesos, i);
+        t_pcb_memoria* pcb_actual = list_get(lista_procesos, i);
 
         if (pcb_actual->pid == pid_buscado) {
             pthread_mutex_unlock(&mutex_procesos);
@@ -150,3 +150,16 @@ t_contexto* armar_contexto_con_pcb (t_pcb_memoria* pcb){
     auxiliar->registros = &(pcb->registros);
     return auxiliar;
 }
+
+
+/**
+ * @brief Libera todas las estructuras asociadas a un proceso
+ * @param pcb 
+ */
+
+void destruir_proceso(t_pcb_memoria* pcb)
+{
+    list_destroy_and_destroy_elements(pcb->instrucciones,free);
+   free(pcb);
+}
+

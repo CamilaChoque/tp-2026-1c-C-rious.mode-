@@ -20,6 +20,10 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 obtener_path_handler (socket_kernel_scheduler, paquete->buffer, basepath, lista_procesos, logger);
                 break;
 
+            case FINALIZAR_PROCESO:
+                finalizar_proceso_handler(socket_kernel_scheduler, paquete->buffer, lista_procesos);
+                break;
+
 
             default:
                 log_error(logger, "Operacion desconocida CPU");
@@ -36,17 +40,17 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
  * @param socket_cliente con quien se comunica
  * @param buffer del paquete a deserializar
  * @param basepath variable global
- * @param lista_de_procesos variable global
+ * @param lista_procesos variable global
  * @param logger variable global
  */
-void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_de_procesos, t_log* logger){
+void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_procesos, t_log* logger){
     uint32_t len_path;
     char* path = leer_string_de_buffer(buffer, &len_path);
     uint32_t pid = leer_uint32_de_buffer(buffer);
     t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath, logger);
     //seccion critica 
     pthread_mutex_lock(&mutex_procesos);
-    list_add (lista_de_procesos, procesoNuevo);
+    list_add (lista_procesos, procesoNuevo);
     pthread_mutex_unlock(&mutex_procesos);
     //estaria bueno hacer un chequeo de las cosas
     enviar_op_code(socket_cliente, HANDSHAKE_OK);
@@ -65,4 +69,45 @@ void enviar_op_code(int socket_cliente, op_code codigo){
     if (bytes_enviados == -1) {
         perror("ERROR: No se pudo enviar el codigo de operación");
     } 
+}
+
+
+/**
+ * @brief Finaliza un proceso 
+ * 
+ * @param socket_kernel_scheduler
+ * @param buffer
+ * @param lista_procesos
+ */
+
+
+
+void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer* buffer,  t_list* lista_procesos)
+{
+    uint32_t pid = leer_uint32_de_buffer(buffer);
+    t_pcb_memoria* pcb = NULL;
+    int indice = -1;
+    pthread_mutex_lock(&mutex_procesos);
+    int cantidad = list_size(lista_procesos);
+    for (int i = 0; i < cantidad; i++)
+    {
+        t_pcb_memoria* actual = list_get(lista_procesos, i);
+        if (actual->pid == pid)
+        {
+            pcb = actual;
+            indice = i;
+            break;
+        }
+    }
+    if (pcb == NULL)
+    {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger,"PID no encontrado");
+        return;
+    }
+    list_remove(lista_procesos, indice);
+    pthread_mutex_unlock(&mutex_procesos);
+    destruir_proceso(pcb);
+    log_info(logger,"## PID: %d - Proceso Finalizado",pid);
+    enviar_op_code(socket_kernel_scheduler,PROCESO_FINALIZADO);
 }
