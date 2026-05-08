@@ -1,5 +1,6 @@
 #include "../include/config_kernel_scheduler.h"
 #include "../include/procesos.h"
+#include "../include/comunicaciones.h"
 
 void inicializar_mutex();
 
@@ -25,6 +26,7 @@ pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_cpus;
+pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
 sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
@@ -112,6 +114,9 @@ void inicializar(char* path_proceso_inicial)
     cola_ready     = queue_create();
     l_block        = list_create();
     cpus_conectadas = list_create();
+
+    lista_global_mutex = list_create();
+
     inicializar_mutex();
     inicializar_semaforos();
 
@@ -123,8 +128,15 @@ void inicializar(char* path_proceso_inicial)
         exit(EXIT_FAILURE);
     }
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory);
-    if (socket_kernel_memory == -1)
+    if (socket_kernel_memory != -1)
     {
+        pthread_t h_memory;
+        int *socket_kernel_memory_h = malloc(sizeof(int));
+        *socket_kernel_memory_h = socket_kernel_memory;
+        pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);
+        pthread_detach(h_memory);
+    }
+    else{
         exit(EXIT_FAILURE);
     }
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
@@ -146,6 +158,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_exec,NULL);
     pthread_mutex_init(&mtx_new,NULL);
     pthread_mutex_init(&mtx_interrupcion,NULL);
+    pthread_mutex_init(&mtx_mutex, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpu_libre,      0, 0);

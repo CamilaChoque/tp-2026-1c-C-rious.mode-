@@ -1,0 +1,211 @@
+#include "../include/instrucciones.h"
+
+/**
+ * @brief Inicializa el diccionario de instrucciones
+ */
+void inicializar_diccionario_instrucciones()
+{
+    g_diccionario_instrucciones = dictionary_create();
+
+    static t_instruccion cod_noop = NOOP;
+    static t_instruccion cod_set = SET;
+    static t_instruccion cod_mov_in = MOV_IN;
+    static t_instruccion cod_mov_out = MOV_OUT;
+    static t_instruccion cod_sum = SUM;
+    static t_instruccion cod_sub = SUB;
+    static t_instruccion cod_jnz = JNZ;
+    static t_instruccion cod_copy_mem = COPY_MEM;
+    static t_instruccion cod_mutex_create = I_MUTEX_CREATE;
+    static t_instruccion cod_mutex_lock = I_MUTEX_LOCK;
+    static t_instruccion cod_mutex_unlock = I_MUTEX_UNLOCK;
+    static t_instruccion cod_mem_alloc = I_MEM_ALLOC;
+    static t_instruccion cod_mem_free = I_MEM_FREE;
+    static t_instruccion cod_sleep = SLEEP;
+    static t_instruccion cod_stdout = STDOUT;
+    static t_instruccion cod_stdin = STDIN;
+    static t_instruccion cod_init_proc = INIT_PROC;
+    static t_instruccion cod_exit = I_EXIT;
+
+    dictionary_put(g_diccionario_instrucciones, "NOOP", &cod_noop);
+    dictionary_put(g_diccionario_instrucciones, "SET", &cod_set);
+    dictionary_put(g_diccionario_instrucciones, "MOV_IN", &cod_mov_in);
+    dictionary_put(g_diccionario_instrucciones, "MOV_OUT", &cod_mov_out);
+    dictionary_put(g_diccionario_instrucciones, "SUM", &cod_sum);
+    dictionary_put(g_diccionario_instrucciones, "SUB", &cod_sub);
+    dictionary_put(g_diccionario_instrucciones, "JNZ", &cod_jnz);
+    dictionary_put(g_diccionario_instrucciones, "COPY_MEM", &cod_copy_mem);
+    dictionary_put(g_diccionario_instrucciones, "MUTEX_CREATE", &cod_mutex_create);
+    dictionary_put(g_diccionario_instrucciones, "MUTEX_LOCK", &cod_mutex_lock);
+    dictionary_put(g_diccionario_instrucciones, "MUTEX_UNLOCK", &cod_mutex_unlock);
+    dictionary_put(g_diccionario_instrucciones, "MEM_ALLOC", &cod_mem_alloc);
+    dictionary_put(g_diccionario_instrucciones, "MEM_FREE", &cod_mem_free);
+    dictionary_put(g_diccionario_instrucciones, "SLEEP", &cod_sleep);
+    dictionary_put(g_diccionario_instrucciones, "STDOUT", &cod_stdout);
+    dictionary_put(g_diccionario_instrucciones, "STDIN", &cod_stdin);
+    dictionary_put(g_diccionario_instrucciones, "INIT_PROC", &cod_init_proc);
+    dictionary_put(g_diccionario_instrucciones, "EXIT", &cod_exit);
+}
+
+/**
+ * @brief Obtiene un codigo de instruccion desde un string
+ * @param instruccion_string: string de la instruccion
+ * @return codigo de instruccion decodificado
+ */
+t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
+{
+    string_to_upper(instruccion_string);
+
+    t_instruccion *cod_instruccion = dictionary_get(g_diccionario_instrucciones, instruccion_string);
+
+    if (cod_instruccion == NULL)
+    {
+        return INVALID;
+    }
+
+    return *cod_instruccion;
+}
+
+/**
+ * @brief Instruccion NOOP
+ * @note Representa la instrucción No Operation, es decir, va a consumir solamente el tiempo del ciclo de instrucción.
+ */
+void ejecutar_noop()
+{
+    // NOOP
+    g_registros_cpu->pc++;
+}
+
+/**
+ * @brief Instruccion SET
+ * @param registro registro a asignar
+ * @param valor valor que se va a asignar al registro
+ * @note Asigna al registro el valor pasado como parámetro.
+ */
+void ejecutar_set(char *registro, char *valor)
+{
+    bool modifica_pc = false;
+    switch (obtener_cod_registros_desde_string(registro))
+    {
+    case PC:
+        g_registros_cpu->pc = atoi(valor);
+        modifica_pc = true;
+        break;
+    case AX:
+        g_registros_cpu->AX = atoi(valor);
+        break;
+    case BX:
+        g_registros_cpu->BX = atoi(valor);
+        break;
+    case CX:
+        g_registros_cpu->CX = atoi(valor);
+        break;
+    case DX:
+        g_registros_cpu->DX = atoi(valor);
+        break;
+    case EAX:
+        g_registros_cpu->EAX = atoi(valor);
+        break;
+    case EBX:
+        g_registros_cpu->EBX = atoi(valor);
+        break;
+    case ECX:
+        g_registros_cpu->ECX = atoi(valor);
+        break;
+    case EDX:
+        g_registros_cpu->EDX = atoi(valor);
+        break;
+    case SI:
+        g_registros_cpu->SI = atoi(valor);
+        break;
+    case DI:
+        g_registros_cpu->DI = atoi(valor);
+        break;
+    default:
+        log_error(logger, "No se puede asignar el registro %s o es inválido", registro);
+        break;
+    }
+
+    if (!modifica_pc)
+    {
+        g_registros_cpu->pc++;
+    }
+}
+
+/**
+ * @brief Instruccion MOV_IN
+ * @param registro_datos registro donde asignar el valor
+ * @note Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra en el Registro SI y lo almacena en el Registro Datos.
+ */
+void ejecutar_mov_in(char *registro_datos)
+{
+    // TODO: leer de memoria
+    g_registros_cpu->pc++;
+}
+
+/**
+ * @brief Instruccion MOV_OUT
+ * @param registro registro desde donde guardar el valor en memoria
+ * @note Lee el valor del Registro Datos y lo escribe en la dirección física de memoria obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
+ */
+void ejecutar_mov_out(char *registro_datos)
+{
+    // TODO: guardar en memoria
+    g_registros_cpu->pc++;
+}
+
+/**
+ * @brief Instruccion SUM
+ * @param registro_destino registro donde se almacena la suma
+ * @param registro_origen registro de suma
+ * @note Suma al Registro Destino el Registro Origen y deja el resultado en el Registro Destino.
+ */
+void ejecutar_sum(char *registro_destino, char *registro_origen)
+{
+    int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
+    int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
+    valor_destino += valor_origen;
+    ejecutar_set(registro_origen, string_itoa(valor_destino));
+}
+
+/**
+ * @brief Instruccion SUB
+ * @param registro_destino registro donde se almacena la resta
+ * @param registro_origen registro de resta
+ * @note Resta al Registro Destino el Registro Origen y deja el resultado en el Registro Destino.
+ */
+void ejecutar_sub(char *registro_destino, char *registro_origen)
+{
+    int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
+    int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
+    valor_destino -= valor_origen;
+    ejecutar_set(registro_origen, string_itoa(valor_destino));
+}
+
+/**
+ * @brief Instruccion JNZ
+ * @param registro registro a comprobar
+ * @param nuevo_pc nuevo program counter a asignar
+ * @note Si el valor del registro es distinto de cero, actualiza el program counter al número de instrucción pasada por parámetro.
+ */
+void ejecutar_jnz(char *registro, char *nuevo_pc)
+{
+    int pc = atoi(nuevo_pc);
+    int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
+    if (valor != 0)
+    {
+        g_registros_cpu->pc = pc;
+    }
+}
+
+/**
+ * @brief Instruccion COPY_MEM
+ * @param registro_size cantidad de bytes a copiar
+ * @note Toma la dirección apuntada por el registro SI y copia la cantidad de bytes indicadas en el registro tamaño a la posición de memoria apuntada por el registro DI.
+ */
+void ejecutar_copy_mem(char *registro_size)
+{
+    int size = atoi(registro_size);
+    uint32_t registro_si = obtener_valor_de_registro(SI);
+    uint32_t registro_di = obtener_valor_de_registro(DI);
+    // TODO: realizar copia en memoria
+}

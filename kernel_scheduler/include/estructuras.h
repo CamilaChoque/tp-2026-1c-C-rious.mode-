@@ -28,5 +28,13 @@ typedef struct{
     int socket_fd;
 } t_io;
 
+typedef struct {
+    char* nombre;
+    int valor; //Esto podria ser un boole?
+    t_pcb* proceso_asignado;
+    t_queue* cola_bloqueados; // Procesos esperando este mutex
+} t_mutex;
+
+extern t_list* lista_global_mutex; // Se debe inizializar en la funcion inicializar()
 
 #endif

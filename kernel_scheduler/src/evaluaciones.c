@@ -51,6 +51,7 @@ void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_b
             return list_remove(l_block, i);
         }
     }
+    return NULL;
 }
 
 bool por_operacion(void* arg1, void* arg2){

@@ -39,6 +39,7 @@ extern int socket_a_buscar;
 void* atender_cliente(void* arg);
 void* atender_cpu(void* arg);
 void* atender_io(void* arg);
+void *atender_memoria(void *arg);
 void aceptar_conexion(int socket_cliente);
 
 t_cxt_std* recv_contexto_std(int socket_cliente);
