@@ -2,6 +2,7 @@
 
 t_list* cpus_conectadas;
 t_list* ios_conectadas;
+t_list* lista_global_mutex;
 
 int main(int argc, char *argv[])
 {
@@ -9,6 +10,7 @@ int main(int argc, char *argv[])
     saludar("kernel_scheduler");
     inicializar(argv[1]); //arma las conexiones, inicializa loggers, config y empieza el 1er proceso
     log_info(logger, "Servidor listo para recibir cliente");
+
 
     //creamos un hilo que mande a ready el primer proceso creado como NEW y despues si llegan mas proceso en NEW pasa aca
     pthread_t h_planificador_largo_plazo;

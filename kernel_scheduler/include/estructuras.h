@@ -17,14 +17,24 @@ typedef struct{
 } t_cpu;
 
 typedef struct{
+    char* nombre;
+    int valor;
+    t_pcb* proceso;
+}t_syscall_mutex;
+
+typedef struct{
     int io_id;
     disponibilidad estado;
     int socket_fd;
 } t_io;
 
-typedef struct{
-    t_cpu* cpu;
-    t_pcb* proceso_exec;
-}t_cpu_aux;
+typedef struct {
+    char* nombre;
+    int valor; //Esto podria ser un boole?
+    t_pcb* proceso_asignado;
+    t_queue* cola_bloqueados; // Procesos esperando este mutex
+} t_mutex;
+
+extern t_list* lista_global_mutex; // Se debe inizializar en la funcion inicializar()
 
 #endif

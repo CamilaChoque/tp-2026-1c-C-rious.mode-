@@ -19,8 +19,8 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo);
 
 
 void* contador_tiempo(void* arg);
-void cancelar_quantum_y_liberar_cpu(int socket);
-void enviar_interrupcion(t_cpu_aux cpu);
+void cancelar_quantum(int socket);
+
 void planificador_corto_plazo();
 
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
