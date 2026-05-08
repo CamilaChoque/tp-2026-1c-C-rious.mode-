@@ -165,6 +165,7 @@ void ejecutar_sum(char *registro_destino, char *registro_origen)
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
     valor_destino += valor_origen;
     ejecutar_set(registro_origen, string_itoa(valor_destino));
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -179,6 +180,7 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
     valor_destino -= valor_origen;
     ejecutar_set(registro_origen, string_itoa(valor_destino));
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -208,4 +210,5 @@ void ejecutar_copy_mem(char *registro_size)
     uint32_t registro_si = obtener_valor_de_registro(SI);
     uint32_t registro_di = obtener_valor_de_registro(DI);
     // TODO: realizar copia en memoria
+    g_registros_cpu->pc++;
 }

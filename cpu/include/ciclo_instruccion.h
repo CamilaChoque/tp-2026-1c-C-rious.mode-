@@ -14,13 +14,14 @@ extern bool g_interrupciones_pendientes;
 extern int socket_kernel_memory;
 extern t_registros *g_registros_cpu;
 extern pthread_mutex_t g_mx_interrupciones;
+extern bool g_cpu_ocupada;
 
 void ejecutar_proceso(void *argumento);
-void desalojar_proceso(void *argumento);
+void guardar_contexto(void);
 char *fetch(uint32_t pid, uint32_t pc);
 t_instruccion_deserializada *decode(char *instruccion_string);
 void execute(t_instruccion_deserializada *instruccion_a_ejecutar);
-bool chequear_interrupciones();
+bool chequear_interrupciones(void);
 t_contexto *obtener_contexto_de_ejecucion(uint32_t pid);
 
 #endif /* CICLO_INSTRUCCION_H_ */
