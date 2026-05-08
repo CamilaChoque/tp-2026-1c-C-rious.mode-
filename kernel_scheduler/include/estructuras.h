@@ -16,24 +16,19 @@ typedef struct{
     pthread_t h_quantum;
 } t_cpu;
 
-typedef struct{
+typedef struct {
     char* nombre;
-    int valor;
-    t_pcb* proceso;
-}t_syscall_mutex;
-
+    bool valor; //Esto podria ser un boole?
+    t_pcb* proceso_asignado;
+    t_list* bloqueados; // Procesos esperando este mutex
+} t_mutex;
 typedef struct{
     int io_id;
     disponibilidad estado;
     int socket_fd;
 } t_io;
 
-typedef struct {
-    char* nombre;
-    int valor; //Esto podria ser un boole?
-    t_pcb* proceso_asignado;
-    t_queue* cola_bloqueados; // Procesos esperando este mutex
-} t_mutex;
+
 
 extern t_list* lista_global_mutex; // Se debe inizializar en la funcion inicializar()
 
