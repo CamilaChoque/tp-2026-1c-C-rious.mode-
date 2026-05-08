@@ -108,33 +108,17 @@ void *atender_cpu(void *arg)
                 int tamanio_nombre;
                 char* nombre_recibido = (char*) recibir_buffer(&tamanio_nombre, socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
-
-                log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
-
-                t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
-                nuevo_mutex->nombre = malloc(strlen(nombre_recibido)+1);
-                strcpy(nuevo_mutex->nombre, nombre_recibido);
-
-                nuevo_mutex->valor = 1;
-                nuevo_mutex->proceso_asignado = NULL;
-                nuevo_mutex->cola_bloqueados = queue_create();
-                
-
-                pthread_mutex_lock(&mtx_mutex);
-                list_add(lista_global_mutex, nuevo_mutex);
-                pthread_mutex_unlock(&mtx_mutex);
-
-                free(nombre_recibido);
+                mutex_create(nombre_recibido,proceso);
                 break;
             }
             case SYSCALL_MUTEX_UNLOCK:{
-                t_syscall_mutex* contexto = recv_contexto_mutex(socket);
+                t_mutex* contexto = recv_contexto_mutex(socket);
                 
                 mutex_unlock(contexto);
                 break;
             }
             case SYSCALL_MUTEX_LOCK: {
-                t_syscall_mutex* contexto = recv_contexto_mutex(socket);
+                t_mutex* contexto = recv_contexto_mutex(socket);
                 mutex_lock(contexto,cpu_actual);
                 break;
             }
@@ -398,8 +382,8 @@ void aceptar_conexion(int socket_cliente)
 }
 
 /*RECEPCIONES*/
-t_syscall_mutex* recv_contexto_mutex(int socket_cliente){
-    t_syscall_mutex* solicitud = malloc(sizeof(t_syscall_mutex));
+t_mutex* recv_contexto_mutex(int socket_cliente){
+    t_mutex* solicitud = malloc(sizeof(t_mutex));
     uint32_t size;
     void* stream_std = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
 
@@ -409,7 +393,7 @@ t_syscall_mutex* recv_contexto_mutex(int socket_cliente){
     buffer->stream=stream_std;
     
     leer_buffer(buffer,&(solicitud->nombre),sizeof(uint32_t));
-    leer_buffer(buffer,&(solicitud->proceso->pid),sizeof(int));
+    leer_buffer(buffer,&(solicitud->proceso_asignado->pid),sizeof(int));
     liberar_buffer(buffer);
     return solicitud;
 }
