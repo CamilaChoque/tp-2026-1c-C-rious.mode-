@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
-    t_list* lista_procesos = list_create();
+    //t_list* lista_procesos = list_create();
     
     socket_servidor=iniciar_servidor(puerto);
     log_info(logger,"Servidor listo para recibir cliente");
@@ -77,7 +77,7 @@ void* atender_cliente(void* arg){
 
         case MEMORY_STICK:
             log_info(logger, "Memory Stick conectado");
-            atender_memory_stick(socket_cliente);
+            //atender_memory_stick(socket_cliente);
             break;
 
         case SWAP:

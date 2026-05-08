@@ -109,5 +109,5 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer* buffer,  t
     pthread_mutex_unlock(&mutex_procesos);
     destruir_proceso(pcb);
     log_info(logger,"## PID: %d - Proceso Finalizado",pid);
-    enviar_op_code(socket_kernel_scheduler,PROCESO_FINALIZADO);
+    enviar_op_code(socket_kernel_scheduler, PROCESO_FINALIZADO);
 }
