@@ -105,6 +105,7 @@ void *atender_cpu(void *arg)
             //case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;          
             case SYSCALL_MUTEX_UNLOCK:{
                 t_syscall_mutex* contexto = recv_contexto_mutex(socket);
+                
                 mutex_unlock(contexto);
                 break;
             }
