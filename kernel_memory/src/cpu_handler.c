@@ -27,6 +27,12 @@ void atender_cpu(int socket_cpu)
             enviar_instruccion_handler(socket_cpu, paquete->buffer, lista_procesos);
             break;
 
+        case HANDSHAKE_ERROR:
+            log_error(logger, "Handshake inváldo. Se desconectó la CPU");
+            eliminar_paquete(paquete);
+            close(socket_cpu);
+            return;
+
         default:
             log_error(logger, "Operacion desconocida CPU");
             break;
