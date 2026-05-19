@@ -24,21 +24,20 @@ void *atender_cliente(void *arg)
 
         case CPU:
         {
-            int id_cpu;
+            t_paquete* paquete_recibido = llenar_paquete_para_deserializar(socket_cliente);
 
-            recv(socket_cliente,&id_cpu,sizeof(int), MSG_WAITALL);
+            uint32_t id_cpu = leer_uint32_de_buffer(paquete_recibido->buffer);
+            eliminar_paquete(paquete_recibido);
 
             t_cpu* cpu = malloc(sizeof(t_cpu));
-            
             cpu->socket = socket_cliente;
-            cpu->id = id_cpu;
+            cpu->id = (int)id_cpu;
             cpu->proceso_actual = NULL;
 
             pthread_mutex_lock(&mtx_cpus);
             list_add(cpus_conectadas, cpu);
             pthread_mutex_unlock(&mtx_cpus);
-            //sem_post(&sem_cpu_disponible); //cuenta la cant de veces que se van conectando cpu
-
+            
             log_info(logger, "## CPU %d Conectada",id_cpu);
 
             sem_post(&sem_hay_cpu_libre);
@@ -66,22 +65,23 @@ void *atender_cliente(void *arg)
 
             io->socket_fd = socket_cliente;
             io->io_id = id_io;
-            io->estado = NULL;
+            io->estado = LIBRE;
 
-            pthread_mutex_lock(&mtx_io);
+            pthread_mutex_lock(&mtx_ios);
             list_add(ios_conectadas, io);
-            pthread_mutex_unlock(&mtx_io);
+            pthread_mutex_unlock(&mtx_ios);
 
-            log_info(logger, "## IO <ID> Conectada");
-            op_code respuesta = HANDSHAKE_OK;
-            send(socket_cliente,&respuesta, sizeof(op_code), 0);
+            log_info(logger, "## IO %d Conectada",id_io);
 
-            // Aca habria que implementar lo mismo que en CPU para enlistar los IO.
+            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+            enviar_paquete(respuesta,socket_cliente);
+            eliminar_paquete(respuesta);
+            
 
+            t_io *io_hilo = malloc(sizeof(t_io));
+            *io_hilo = *io;
             pthread_t hilo_io;
-            int *socket_io_hilo = malloc(sizeof(int));
-            *socket_io_hilo = socket_cliente;
-            pthread_create(&hilo_io, NULL, atender_io, socket_io_hilo);
+            pthread_create(&hilo_io, NULL, atender_io, io_hilo);
             pthread_detach(hilo_io);
 
             break;
@@ -121,17 +121,34 @@ void *atender_cpu(void *arg)
                 int tamanio_nombre;
                 char* nombre_recibido = (char*) recibir_buffer(&tamanio_nombre, socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
-                mutex_create(nombre_recibido,proceso);
+
+                log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
+
+                t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
+                nuevo_mutex->nombre = malloc(strlen(nombre_recibido)+1);
+                strcpy(nuevo_mutex->nombre, nombre_recibido);
+
+                nuevo_mutex->valor = 1;
+                nuevo_mutex->proceso_asignado = NULL;
+                nuevo_mutex->cola_bloqueados = queue_create();
+                
+
+                pthread_mutex_lock(&mtx_mutex);
+                list_add(lista_global_mutex, nuevo_mutex);
+                pthread_mutex_unlock(&mtx_mutex);
+
+                free(nombre_recibido);
                 break;
             }
+
+            //case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;          
             case SYSCALL_MUTEX_UNLOCK:{
-                t_mutex* contexto = recv_contexto_mutex(socket);
-                
+                t_syscall_mutex* contexto = recv_contexto_mutex(socket);
                 mutex_unlock(contexto);
                 break;
             }
             case SYSCALL_MUTEX_LOCK: {
-                t_mutex* contexto = recv_contexto_mutex(socket);
+                t_syscall_mutex* contexto = recv_contexto_mutex(socket);
                 mutex_lock(contexto,cpu_actual);
                 break;
             }
@@ -271,7 +288,8 @@ void *atender_cpu(void *arg)
 
 void *atender_io(void *arg)
 {
-    int socket = *(int *)arg;
+    t_io* io = *(t_io *)arg;
+    int socket = io->socket_fd;
     free(arg);
 
     log_info(logger, "Se conecto io al kernel en socket %d", socket);
@@ -283,7 +301,7 @@ void *atender_io(void *arg)
         {
             case FIN_IO:
             {
-                int pid_buscado = recv_pid(socket);
+                int pid_buscado;
                 recv(socket,&pid_buscado,sizeof(int),MSG_WAITALL);
 
                 
@@ -291,12 +309,12 @@ void *atender_io(void *arg)
                 t_pcb* proceso = extraer_elemento(l_block,por_pid,&pid_buscado);
                 pthread_mutex_unlock(&mtx_block);
 
-                atender_siguiente_en_espera(proceso->peticion_externa); //atiende la prox peticion que el ultimo proceso soltó
+                if(proceso != NULL){     
 
-                if(proceso != NULL){
-                    
+                    atender_siguiente_en_espera(proceso->peticion_externa); //atiende la prox peticion que el ultimo proceso soltó
                     log_info(logger, "##(%d) finalizo IO, pasa a READY",proceso->pid);
                     pasar_a_ready(proceso); //analizar: luego de fin_io puede pasar a EXIT ?
+           
                 }  else {
                     log_warning(logger, "El IO terminó con el PID %d pero no estaba en l_block!", pid_buscado);
                 }
@@ -395,8 +413,8 @@ void aceptar_conexion(int socket_cliente)
 }
 
 /*RECEPCIONES*/
-t_mutex* recv_contexto_mutex(int socket_cliente){
-    t_mutex* solicitud = malloc(sizeof(t_mutex));
+t_syscall_mutex* recv_contexto_mutex(int socket_cliente){
+    t_syscall_mutex* solicitud = malloc(sizeof(t_syscall_mutex));
     uint32_t size;
     void* stream_std = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
 
@@ -406,7 +424,7 @@ t_mutex* recv_contexto_mutex(int socket_cliente){
     buffer->stream=stream_std;
     
     leer_buffer(buffer,&(solicitud->nombre),sizeof(uint32_t));
-    leer_buffer(buffer,&(solicitud->proceso_asignado->pid),sizeof(int));
+    leer_buffer(buffer,&(solicitud->proceso->pid),sizeof(int));
     liberar_buffer(buffer);
     return solicitud;
 }
