@@ -58,6 +58,19 @@ void *atender_cliente(void *arg)
 
         case IO:
         {
+            int id_io;
+
+            recv(socket_cliente,&id_io,sizeof(int), MSG_WAITALL);
+
+            t_io* io = malloc(sizeof(t_io));
+
+            io->socket_fd = socket_cliente;
+            io->io_id = id_io;
+            io->estado = NULL;
+
+            pthread_mutex_lock(&mtx_io);
+            list_add(ios_conectadas, io);
+            pthread_mutex_unlock(&mtx_io);
 
             log_info(logger, "## IO <ID> Conectada");
             op_code respuesta = HANDSHAKE_OK;
