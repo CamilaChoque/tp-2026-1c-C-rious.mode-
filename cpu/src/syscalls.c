@@ -42,6 +42,7 @@ void ejecutar_mutex_lock(char *nombre_mutex)
 void ejecutar_mutex_unlock(char *nombre_mutex)
 {
     pedir_syscall_mutex(nombre_mutex, SYSCALL_MUTEX_UNLOCK);
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -60,6 +61,7 @@ void ejecutar_mem_alloc(char *id_segmento, char *segmento_size)
     agregar_uint32_a_buffer(paquete->buffer, size);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -75,6 +77,7 @@ void ejecutar_mem_free(char *id_segmento)
     agregar_uint32_a_buffer(paquete->buffer, id);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -90,6 +93,7 @@ void ejecutar_sleep(char *tiempo)
     agregar_uint32_a_buffer(paquete->buffer, tiempo_sleep);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -109,6 +113,7 @@ void pedir_syscall_io(char *registro_direccion_logica, char *registro_size, op_c
     agregar_uint32_a_buffer(paquete->buffer, reg_size);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -119,6 +124,7 @@ void pedir_syscall_io(char *registro_direccion_logica, char *registro_size, op_c
 void ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
 {
     pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDOUT);
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -129,6 +135,7 @@ void ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
 void ejecutar_stdin(char *registro_direccion_logica, char *registro_size)
 {
     pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDIN);
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -147,6 +154,7 @@ void ejecutar_init_proc(char *archivo_instrucciones, char *prioridad)
     agregar_uint8_a_buffer(paquete->buffer, prio);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -159,4 +167,5 @@ void ejecutar_exit()
     agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
+    g_registros_cpu->pc++;
 }

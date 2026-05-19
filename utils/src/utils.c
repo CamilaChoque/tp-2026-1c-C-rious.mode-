@@ -181,7 +181,7 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 	return magic;
 }
 
-void *recibir_buffer(int *size, int socket_cliente)
+void *recibir_buffer(uint32_t *size, int socket_cliente)
 {
 	// aca hay un problema, si lo usamos en otro contexto que no sea el de llenar paquete,
 	// va a hacer un segmentation fault porque no le hace malloc al buffer

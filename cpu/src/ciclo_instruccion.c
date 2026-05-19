@@ -27,14 +27,31 @@ void ejecutar_proceso(void *args)
 
         // Fase Check Interrupt: Verifico interrupciones y actúo en consecuencia.
         continuar_ejecutando = chequear_interrupciones();
+
+        if (!continuar_ejecutando)
+        {
+            guardar_contexto();
+        }
+
+        string_array_destroy(instruccion_a_ejecutar->args);
     }
+
+    g_cpu_ocupada = false;
+    pthread_mutex_lock(&g_mx_interrupciones);
+    g_interrupciones_pendientes = false;
+    pthread_mutex_unlock(&g_mx_interrupciones);
 }
 
-void desalojar_proceso(void *args)
+void guardar_contexto()
 {
-    int pid = 1234;
-    log_info(logger, "## Interrupción recibida");
-    log_trace(logger, "Desalojando proceso con PID: %d", pid);
+    t_contexto *contexto = malloc(sizeof(t_contexto));
+    t_paquete *paquete = crear_paquete(ENVIAR_CONTEXTO);
+    contexto->pid = g_pid_en_ejecucion;
+    contexto->registros = g_registros_cpu;
+    paquete->buffer = serializar_contexto(contexto);
+    enviar_paquete(paquete, socket_kernel_memory);
+    free(contexto);
+    eliminar_paquete(paquete);
 }
 
 char *fetch(uint32_t pid, uint32_t pc)
@@ -54,7 +71,7 @@ char *fetch(uint32_t pid, uint32_t pc)
     case HANDSHAKE_ERROR:
         log_error(logger, "Error al recibir la proxima instrucción");
         return NULL;
-    case HANDSHAKE_OK:
+    case ENVIAR_CONTEXTO:
         uint32_t payload_size;
         recv(socket_kernel_memory, &payload_size, sizeof(uint32_t), MSG_WAITALL);
         t_buffer *buffer_instruccion = crear_buffer(payload_size);
@@ -63,7 +80,7 @@ char *fetch(uint32_t pid, uint32_t pc)
         uint32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
         char *instruccion = leer_string_de_buffer(buffer_instruccion, &len_instruccion);
         liberar_buffer(buffer_instruccion);
-        log_info(logger, "## PID: <%i> - FETCH - Program Counter: <%i>", pid, pc);
+        log_info(logger, "## PID: %i - FETCH - Program Counter: %i", pid, pc);
         return instruccion;
     default:
         log_error(logger, "Mensaje recibi del KM no reconocido");
@@ -173,7 +190,7 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
         log_error(logger, "Instruccion desconocida");
         break;
     }
-    log_info(logger, "## PID: <PID> - Ejecutando: %s - %s", instruccion_log, parametros_log);
+    log_info(logger, "## PID: %d - Ejecutando: %s - %s", g_pid_en_ejecucion, instruccion_log, parametros_log);
     free(instruccion_log);
     free(parametros_log);
 }
@@ -181,17 +198,15 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
 bool chequear_interrupciones()
 {
     bool hay_interrupciones = false;
-    // TODO: verificar si hay interrupciones pendientes
     pthread_mutex_lock(&g_mx_interrupciones);
     hay_interrupciones = g_interrupciones_pendientes;
     if (hay_interrupciones)
     {
         log_info(logger, "##Interrupción recibida");
-        // TODO: guardar contexto y desalojar proceso
         g_interrupciones_pendientes = false;
     }
     pthread_mutex_unlock(&g_mx_interrupciones);
-    return !hay_interrupciones;
+    return hay_interrupciones;
 }
 
 t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)

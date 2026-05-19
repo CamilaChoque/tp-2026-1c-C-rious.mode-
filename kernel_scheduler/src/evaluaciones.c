@@ -61,7 +61,7 @@ bool por_operacion(void* arg1, void* arg2){
 }
 bool por_mutex(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    t_syscall_mutex mutex = *(t_syscall_mutex*)arg2;
+    t_mutex mutex = *(t_mutex*)arg2;
     return strcmp(proceso->uso_mutex,mutex.nombre)==0;
 }
 bool por_pid(void* arg1,void* arg2){

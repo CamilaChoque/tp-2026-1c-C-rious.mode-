@@ -46,7 +46,7 @@ t_cxt_std* recv_contexto_std(int socket_cliente);
 t_cxt_memoria* recv_contexto_memoria(int socket_cliente);
 t_cxt_sleep* recv_contexto_sleep(int socket_cliente);
 t_cxt_init* recv_contexto_init(int socket_cliente);
-t_syscall_mutex* recv_contexto_mutex(int socket_cliente);
+t_mutex* recv_contexto_mutex(int socket_cliente);
 int recv_pid(int socket_cliente);
 
 
