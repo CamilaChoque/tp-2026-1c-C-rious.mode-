@@ -491,6 +491,7 @@ void enviar_IO(op_code operacion, void* arg){
     t_io* io_disponible=list_find(ios_conectadas,esta_disponible_io);
     if(io_disponible!=NULL){
         t_paquete* paquete = crear_paquete(operacion);
+        paquete->buffer=crear_buffer(0);
         switch (operacion)
         {
             case IO_SLEEP: cargar_paquete_sleep(paquete,arg);break;
@@ -522,14 +523,14 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
 
 void cargar_paquete_sleep(t_paquete* paquete, void* arg){
     t_cxt_sleep* contexto = (t_cxt_sleep*)arg;        
-    agregar_a_paquete(paquete,&(contexto->pid),sizeof(int));
-    agregar_a_paquete(paquete,&(contexto->tiempo),sizeof(int));
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->pid);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->tiempo);
 }
 void cargar_paquete_std(t_paquete* paquete, void* arg){
-    t_cxt_std* contexto = (t_cxt_std*)arg;        
-    agregar_a_paquete(paquete,&(contexto->pid),sizeof(int));
-    agregar_a_paquete(paquete,&(contexto->direc_logica),sizeof(uint32_t));
-    agregar_a_paquete(paquete,&(contexto->tamanio),sizeof(int));
+    t_cxt_std* contexto = (t_cxt_std*)arg;
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->pid);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->direc_logica);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->tamanio);
 }
 
 
