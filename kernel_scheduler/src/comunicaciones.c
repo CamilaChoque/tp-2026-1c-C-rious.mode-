@@ -509,7 +509,9 @@ void enviar_IO(op_code operacion, void* arg){
 
 void enviar_interrupcion(t_cpu* cpu, op_code operacion){
     t_paquete* paquete = crear_paquete(operacion); //se lo manda para que deje de trabajar la CPU 
-    agregar_a_paquete(paquete,&cpu->proceso_actual->pid,sizeof(int));
+    paquete->buffer=crear_buffer(0);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)cpu->proceso_actual->pid);
+
     enviar_paquete(paquete,cpu->socket);
     eliminar_paquete(paquete);
 }
