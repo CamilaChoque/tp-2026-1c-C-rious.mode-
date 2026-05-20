@@ -22,9 +22,11 @@ t_pcb* crear_proceso(int pid,int prioridad,char* path){
 bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
 
     t_paquete* paquete = crear_paquete(NUEVO_PROCESO);
-
+    paquete->buffer=crear_buffer(0);
+        
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pcb->pid);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)strlen(path_instrucciones)+1); // Creo que esto funciona, chequear
     agregar_a_paquete(paquete, &pcb->pid, sizeof(int)); 
-    agregar_a_paquete(paquete, path_instrucciones, strlen(path_instrucciones) + 1); // Creo que esto funciona, chequear
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
