@@ -476,8 +476,13 @@ t_cxt_init* recv_contexto_init(int socket_cliente){
 }
 /*ENVIOS*/
 void enviar_KM(op_code operacion, t_cxt_memoria* pedido,int socket_fd){
+    
     t_paquete* paquete = crear_paquete(operacion);
-    agregar_a_paquete(paquete,&pedido,sizeof(t_cxt_memoria));
+    paquete->buffer=crear_buffer(0);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->id_segmento);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->pid);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->tamanio);
+    
     enviar_paquete(paquete,socket_fd);
     eliminar_paquete(paquete);
 }
