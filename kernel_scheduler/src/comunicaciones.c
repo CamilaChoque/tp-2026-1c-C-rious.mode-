@@ -167,9 +167,10 @@ void *atender_cpu(void *arg)
                 cancelar_quantum(socket);
 
                 t_paquete* paquete_io = crear_paquete(IO_STDIN);
-                agregar_a_paquete(paquete_io,&(contexto->pid),sizeof(uint32_t));
-                agregar_a_paquete(paquete_io,&(contexto->tamanio),sizeof(uint32_t));
-
+                paquete_io->buffer=crear_buffer(0);
+                
+                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->pid);
+                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->tamanio);
 
                 if(list_find(l_block,en_io_stdin)!=NULL){
                     pasar_a_block(proceso, cpu_actual);
