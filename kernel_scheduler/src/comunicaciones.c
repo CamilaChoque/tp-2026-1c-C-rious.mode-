@@ -196,7 +196,11 @@ void *atender_cpu(void *arg)
                 pasar_a_block(proceso,cpu_actual);
 
                 t_paquete* paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
-                cargar_paquete_std(paquete, contexto); 
+                paquete_io->buffer=crear_buffer(0);
+                
+                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->pid);
+                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->tamanio);
+                agregar_uint32_a_buffer(paquete_io->buffer,contexto->direc_logica);
                 enviar_paquete(paquete, socket_kernel_memory); 
                 eliminar_paquete(paquete);
 
@@ -325,8 +329,12 @@ void *atender_memoria(void *arg)
             int tamanio;
             void* string = recibir_buffer((int*)&tamanio,socket);
             t_paquete* paquete_io = crear_paquete(IO_STDOUT);
-            agregar_a_paquete(paquete_io,&pid,sizeof(uint32_t));
-            agregar_a_paquete(paquete_io,&tamanio,sizeof(uint32_t));
+            paquete_io->buffer=crear_buffer(0);
+                
+            agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)pid);
+            agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)tamanio);
+            agregar_string_a_buffer(paquete_io->buffer,(uint32_t)string);
+            
             agregar_a_paquete(paquete_io,&string,tamanio);
 
             t_io* io_disponible = list_find(ios_conectadas,esta_disponible_io);
