@@ -28,11 +28,8 @@ bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     paquete->buffer = crear_buffer(0);
 
     uint32_t len_path = (uint32_t)(strlen(path_instrucciones)+1);
-
-
-    agregar_a_paquete(paquete, &pcb->pid, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &len_path, sizeof(uint32_t)); 
-    agregar_a_paquete(paquete, path_instrucciones, len_path);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pcb->pid);
+    agregar_string_a_buffer(paquete->buffer,(uint32_t)len_path,path_instrucciones);
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
