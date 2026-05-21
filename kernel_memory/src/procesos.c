@@ -166,4 +166,15 @@ void destruir_proceso(t_pcb_memoria* pcb)
     list_destroy_and_destroy_elements(pcb->instrucciones,free);
    free(pcb);
 }
-
+/**
+ * @brief usa semaforos para agregar un pid a la lista de cpus
+ * 
+ * @param pid 
+ */
+void monitor_agregar_cpu_a_lista (uint32_t pid){
+    uint32_t* elemento = malloc(sizeof(uint32_t));
+    *elemento = pid;
+    pthread_mutex_lock(&mutex_cpus);
+    list_add(lista_cpus, elemento);
+    pthread_mutex_unlock(&mutex_cpus);
+}

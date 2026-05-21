@@ -18,12 +18,12 @@ t_list *lista_cpus;
 int main(int argc, char *argv[])
 {
     if (argc < 2){
-        error_show("Uso: %s <Archivo Config>\n", argv[0]);
+        perror("Uso: %s <Archivo Config>\n", argv[0]);
         return EXIT_FAILURE;
     }
     char *config_path = argv[1];
     if (config_path == NULL){
-        error_show("No se proporcionó la ruta del archivo de configuración\n");
+        perror("No se proporcionó la ruta del archivo de configuración\n");
         return EXIT_FAILURE;
     }
     obtener_config(config_path);
@@ -84,7 +84,7 @@ void *atender_cliente(void *arg)
         if (paquete == NULL){
             log_error(logger, "Cliente desconectado");
             close(socket_cliente);
-            return;
+            return NULL;
         }
 
     switch (paquete->codigo_operacion){
@@ -92,7 +92,7 @@ void *atender_cliente(void *arg)
         log_info(logger, "CPU Conectada");
         uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
         eliminar_paquete(paquete);
-
+        monitor_agregar_cpu_a_lista(pid);
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
         atender_cpu(socket_cliente, pid);
         break;
