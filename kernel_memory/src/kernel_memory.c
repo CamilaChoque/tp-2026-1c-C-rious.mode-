@@ -15,13 +15,20 @@ t_list *lista_procesos;
 
 int main(int argc, char *argv[])
 {
-    
+    if (argc < 2){
+        error_show("Uso: %s <Archivo Config>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    char *config_path = argv[1];
+    if (config_path == NULL){
+        error_show("No se proporcionó la ruta del archivo de configuración\n");
+        return EXIT_FAILURE;
+    }
 
-    obtener_config();
-    /*archivos de configuracion*/
+    obtener_config(config_path);
+
     logger = iniciar_logger();
-    if (logger == NULL)
-    {
+    if (logger == NULL){
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
@@ -105,7 +112,6 @@ void *atender_cliente(void *arg)
 
     return NULL;
 }
-
 t_log *iniciar_logger(void)
 {
     t_log *nuevo_log;
@@ -115,9 +121,9 @@ t_log *iniciar_logger(void)
     return nuevo_log;
 }
 
-t_config *obtener_config()
+t_config *obtener_config(char *config_path)
 {
-    config = config_create("kernel_memory.config");
+    config = config_create(config_path);
 
     if (config == NULL)
     {
