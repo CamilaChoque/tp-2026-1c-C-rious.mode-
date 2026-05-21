@@ -4,24 +4,10 @@
 #include "../../utils/include/utils.h"
 
 void obtener_config();
-
-/**
- * @brief Analiza si recibio bytes de la comunicacion, -1 si esta mal
- * 
- * @param bytes_recibidos 
- * @param respuesta 
- * @param logger 
- * @return int 
- */
+t_log* iniciar_log(void);
 int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger);
-
-/**
- * @brief hace el hanshake, -1 si da error, 1 si esta bien
- * 
- * @param socket_kernel_memory 
- * @param logger 
- * @return int 
- */
 int handshake_con_kernel_memory(int socket_kernel_memory, t_log *logger);
+int conectar_con_km_handshake(char* ip_kernel_memory, char* puerto_kernel_memory, t_log* logger, t_config* config);
+
 
 #endif
