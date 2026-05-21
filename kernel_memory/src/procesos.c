@@ -126,20 +126,17 @@ t_pcb_memoria* crear_proceso(uint32_t pid, char* path, char* directorio, t_log* 
  * @return t_pcb_memoria* o null si no lo encuentra
  */
 t_pcb_memoria* buscar_en_lista_por_pid (t_list* lista_procesos, uint32_t pid_buscado){
-    
-    pthread_mutex_lock(&mutex_procesos);
     int cantidad_procesos = list_size(lista_procesos);
     for (int i = 0; i < cantidad_procesos; i++) {
         t_pcb_memoria* pcb_actual = list_get(lista_procesos, i);
 
         if (pcb_actual->pid == pid_buscado) {
-            pthread_mutex_unlock(&mutex_procesos);
             return pcb_actual; 
         }
     }
-    pthread_mutex_unlock(&mutex_procesos);
     return NULL;
 }
+ 
  
 
 /**

@@ -76,8 +76,8 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
         //seccion critica 
         pthread_mutex_lock(&mutex_procesos);
         list_add (lista_procesos, procesoNuevo);
-        log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
         pthread_mutex_unlock(&mutex_procesos);
+        log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
         free(path);
     }

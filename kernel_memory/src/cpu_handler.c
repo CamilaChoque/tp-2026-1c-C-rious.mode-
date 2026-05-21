@@ -54,13 +54,16 @@ void obtener_contexto_handler(int socket_cliente, t_buffer *buffer, t_list *list
 {
     uint32_t pid = leer_uint32_de_buffer(buffer);
     log_info(logger, "CPU pidió contexto");
+    pthread_mutex_lock(&mutex_procesos);
     t_pcb_memoria *auxiliar = buscar_en_lista_por_pid(lista_procesos, pid);
     if (auxiliar == NULL)
     {
+        pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PID no encontrado");
         return;
     }
     t_contexto *contexto = armar_contexto_con_pcb(auxiliar);
+    pthread_mutex_unlock(&mutex_procesos);
     enviar_contexto(socket_cliente, contexto);
     free(contexto);
 }
@@ -124,16 +127,17 @@ void enviar_contexto(int socket_cpu, t_contexto *contexto)
 void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
 {
     t_contexto *contexto_recibido = deserializar_contexto(buffer);
+    pthread_mutex_lock(&mutex_procesos);
     t_pcb_memoria *pcb = buscar_en_lista_por_pid(lista_procesos, contexto_recibido->pid);
     if (pcb == NULL)
     {
+        pthread_mutex_unlock(&mutex_procesos);
         log_error(logger,
                   "PID no encontrado al actualizar contexto");
         free(contexto_recibido->registros);
         free(contexto_recibido);
         return;
     }
-    pthread_mutex_lock(&mutex_procesos);
     pcb->registros = *(contexto_recibido->registros);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
