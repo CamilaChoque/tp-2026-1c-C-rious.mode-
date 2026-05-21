@@ -3,6 +3,7 @@
 t_list* cpus_conectadas;
 t_list* ios_conectadas;
 t_list* lista_global_mutex;
+pthread_mutex_t mtx_ios;
 
 int main(int argc, char *argv[])
 {

@@ -126,7 +126,10 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
     log_info(logger,"## (%d) Finalizo su ejecucion con motivo de %s",proceso->pid,motivo);
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
-    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
+    paquete->buffer=crear_buffer(0);
+        
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)proceso->pid);
+
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 

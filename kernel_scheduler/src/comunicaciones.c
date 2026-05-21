@@ -24,21 +24,20 @@ void *atender_cliente(void *arg)
 
         case CPU:
         {
-            int id_cpu;
+            t_paquete* paquete_recibido = llenar_paquete_para_deserializar(socket_cliente);
 
-            recv(socket_cliente,&id_cpu,sizeof(int), MSG_WAITALL);
+            uint32_t id_cpu = leer_uint32_de_buffer(paquete_recibido->buffer);
+            eliminar_paquete(paquete_recibido);
 
             t_cpu* cpu = malloc(sizeof(t_cpu));
-            
             cpu->socket = socket_cliente;
-            cpu->id = id_cpu;
+            cpu->id = (int)id_cpu;
             cpu->proceso_actual = NULL;
 
             pthread_mutex_lock(&mtx_cpus);
             list_add(cpus_conectadas, cpu);
             pthread_mutex_unlock(&mtx_cpus);
-            //sem_post(&sem_cpu_disponible); //cuenta la cant de veces que se van conectando cpu
-
+            
             log_info(logger, "## CPU %d Conectada",id_cpu);
 
             sem_post(&sem_hay_cpu_libre);
@@ -58,17 +57,31 @@ void *atender_cliente(void *arg)
 
         case IO:
         {
+            int id_io;
 
-            log_info(logger, "## IO <ID> Conectada");
-            op_code respuesta = HANDSHAKE_OK;
-            send(socket_cliente,&respuesta, sizeof(op_code), 0);
+            recv(socket_cliente,&id_io,sizeof(int), MSG_WAITALL);
 
-            // Aca habria que implementar lo mismo que en CPU para enlistar los IO.
+            t_io* io = malloc(sizeof(t_io));
 
+            io->socket_fd = socket_cliente;
+            io->io_id = id_io;
+            io->estado = LIBRE;
+
+            pthread_mutex_lock(&mtx_ios);
+            list_add(ios_conectadas, io);
+            pthread_mutex_unlock(&mtx_ios);
+
+            log_info(logger, "## IO %d Conectada",id_io);
+
+            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+            enviar_paquete(respuesta,socket_cliente);
+            eliminar_paquete(respuesta);
+            
+
+            t_io *io_hilo = malloc(sizeof(t_io));
+            *io_hilo = *io;
             pthread_t hilo_io;
-            int *socket_io_hilo = malloc(sizeof(int));
-            *socket_io_hilo = socket_cliente;
-            pthread_create(&hilo_io, NULL, atender_io, socket_io_hilo);
+            pthread_create(&hilo_io, NULL, atender_io, io_hilo);
             pthread_detach(hilo_io);
 
             break;
@@ -108,12 +121,29 @@ void *atender_cpu(void *arg)
                 int tamanio_nombre;
                 char* nombre_recibido = (char*) recibir_buffer(&tamanio_nombre, socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
-                mutex_create(nombre_recibido,proceso);
+
+                log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
+
+                t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
+                nuevo_mutex->nombre = malloc(strlen(nombre_recibido)+1);
+                strcpy(nuevo_mutex->nombre, nombre_recibido);
+
+                nuevo_mutex->valor = 1;
+                nuevo_mutex->proceso_asignado = NULL;
+                nuevo_mutex->bloqueados = list_create();
+                
+
+                pthread_mutex_lock(&mtx_mutex);
+                list_add(lista_global_mutex, nuevo_mutex);
+                pthread_mutex_unlock(&mtx_mutex);
+
+                free(nombre_recibido);
                 break;
             }
+
+            //case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;          
             case SYSCALL_MUTEX_UNLOCK:{
                 t_mutex* contexto = recv_contexto_mutex(socket);
-                
                 mutex_unlock(contexto);
                 break;
             }
@@ -167,9 +197,10 @@ void *atender_cpu(void *arg)
                 cancelar_quantum(socket);
 
                 t_paquete* paquete_io = crear_paquete(IO_STDIN);
-                agregar_a_paquete(paquete_io,&(contexto->pid),sizeof(uint32_t));
-                agregar_a_paquete(paquete_io,&(contexto->tamanio),sizeof(uint32_t));
-
+                paquete_io->buffer=crear_buffer(0);
+                
+                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->pid);
+                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->tamanio);
 
                 if(list_find(l_block,en_io_stdin)!=NULL){
                     pasar_a_block(proceso, cpu_actual);
@@ -195,7 +226,11 @@ void *atender_cpu(void *arg)
                 pasar_a_block(proceso,cpu_actual);
 
                 t_paquete* paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
-                cargar_paquete_std(paquete, contexto); 
+                paquete_io->buffer=crear_buffer(0);
+                
+                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->pid);
+                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->tamanio);
+                agregar_uint32_a_buffer(paquete_io->buffer,contexto->direc_logica);
                 enviar_paquete(paquete, socket_kernel_memory); 
                 eliminar_paquete(paquete);
 
@@ -258,7 +293,8 @@ void *atender_cpu(void *arg)
 
 void *atender_io(void *arg)
 {
-    int socket = *(int *)arg;
+    t_io* io = (t_io *)arg;
+    int socket = io->socket_fd;
     free(arg);
 
     log_info(logger, "Se conecto io al kernel en socket %d", socket);
@@ -270,7 +306,7 @@ void *atender_io(void *arg)
         {
             case FIN_IO:
             {
-                int pid_buscado = recv_pid(socket);
+                int pid_buscado;
                 recv(socket,&pid_buscado,sizeof(int),MSG_WAITALL);
 
                 
@@ -278,12 +314,12 @@ void *atender_io(void *arg)
                 t_pcb* proceso = extraer_elemento(l_block,por_pid,&pid_buscado);
                 pthread_mutex_unlock(&mtx_block);
 
-                atender_siguiente_en_espera(proceso->peticion_externa); //atiende la prox peticion que el ultimo proceso soltó
+                if(proceso != NULL){     
 
-                if(proceso != NULL){
-                    
+                    atender_siguiente_en_espera(proceso->peticion_externa); //atiende la prox peticion que el ultimo proceso soltó
                     log_info(logger, "##(%d) finalizo IO, pasa a READY",proceso->pid);
                     pasar_a_ready(proceso); //analizar: luego de fin_io puede pasar a EXIT ?
+           
                 }  else {
                     log_warning(logger, "El IO terminó con el PID %d pero no estaba en l_block!", pid_buscado);
                 }
@@ -324,9 +360,11 @@ void *atender_memoria(void *arg)
             int tamanio;
             void* string = recibir_buffer((int*)&tamanio,socket);
             t_paquete* paquete_io = crear_paquete(IO_STDOUT);
-            agregar_a_paquete(paquete_io,&pid,sizeof(uint32_t));
-            agregar_a_paquete(paquete_io,&tamanio,sizeof(uint32_t));
-            agregar_a_paquete(paquete_io,&string,tamanio);
+            paquete_io->buffer=crear_buffer(0);
+                
+            agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)pid);
+            agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)tamanio);
+            agregar_string_a_buffer(paquete_io->buffer,(char*)string);
 
             t_io* io_disponible = list_find(ios_conectadas,esta_disponible_io);
             if(io_disponible != NULL){
@@ -384,17 +422,24 @@ void aceptar_conexion(int socket_cliente)
 /*RECEPCIONES*/
 t_mutex* recv_contexto_mutex(int socket_cliente){
     t_mutex* solicitud = malloc(sizeof(t_mutex));
+
+    solicitud->bloqueados = list_create();
+    solicitud->proceso_asignado = NULL;
+    solicitud->valor = false;
+
     uint32_t size;
     void* stream_std = recibir_buffer((int*)&size,socket_cliente); //bytes del sockets
+    void* buffer = stream_std;
 
-    //creamos buffer para usar el leer_buffer
-    t_buffer* buffer = crear_buffer(size);
-    free(buffer->stream);
-    buffer->stream=stream_std;
-    
-    leer_buffer(buffer,&(solicitud->nombre),sizeof(uint32_t));
-    leer_buffer(buffer,&(solicitud->proceso_asignado->pid),sizeof(int));
+    uint32_t len_nombre;
+    leer_buffer(buffer, &len_nombre, sizeof(uint32_t));
+
+    solicitud->nombre = malloc(len_nombre);
+    leer_buffer(buffer,solicitud->nombre,len_nombre);
+
     liberar_buffer(buffer);
+    free(stream_std);
+
     return solicitud;
 }
 t_cxt_std* recv_contexto_std(int socket_cliente){
@@ -476,8 +521,13 @@ t_cxt_init* recv_contexto_init(int socket_cliente){
 }
 /*ENVIOS*/
 void enviar_KM(op_code operacion, t_cxt_memoria* pedido,int socket_fd){
+    
     t_paquete* paquete = crear_paquete(operacion);
-    agregar_a_paquete(paquete,&pedido,sizeof(t_cxt_memoria));
+    paquete->buffer=crear_buffer(0);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->id_segmento);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->pid);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->tamanio);
+    
     enviar_paquete(paquete,socket_fd);
     eliminar_paquete(paquete);
 }
@@ -486,11 +536,21 @@ void enviar_IO(op_code operacion, void* arg){
     t_io* io_disponible=list_find(ios_conectadas,esta_disponible_io);
     if(io_disponible!=NULL){
         t_paquete* paquete = crear_paquete(operacion);
+        paquete->buffer=crear_buffer(0);
         switch (operacion)
         {
-            case IO_SLEEP: cargar_paquete_sleep(paquete,arg);break;
-            case IO_STDOUT:cargar_paquete_std(paquete, arg); break;
-            case IO_STDIN: cargar_paquete_std(paquete,arg); break; 
+            case IO_SLEEP: 
+                paquete->buffer = crear_buffer(sizeof(uint32_t)*2);
+                cargar_paquete_sleep(paquete,arg);
+                break;
+            case IO_STDOUT:
+                paquete->buffer = crear_buffer(sizeof(uint32_t)*3);
+                cargar_paquete_std(paquete, arg);
+                break;
+            case IO_STDIN:
+                paquete->buffer = crear_buffer(sizeof(uint32_t)*3);
+                cargar_paquete_std(paquete,arg);
+                break; 
             default: log_warning(logger,"Operación invalida"); break;
         }
         enviar_paquete(paquete,io_disponible->socket_fd);
@@ -503,13 +563,17 @@ void enviar_IO(op_code operacion, void* arg){
 
 void enviar_interrupcion(t_cpu* cpu, op_code operacion){
     t_paquete* paquete = crear_paquete(operacion); //se lo manda para que deje de trabajar la CPU 
-    agregar_a_paquete(paquete,&cpu->proceso_actual->pid,sizeof(int));
+    paquete->buffer=crear_buffer(0);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)cpu->proceso_actual->pid);
+    
     enviar_paquete(paquete,cpu->socket);
     eliminar_paquete(paquete);
 }
 
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
     t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    uint32_t pid_enviar = (uint32_t)proceso->pid;
     agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
     enviar_paquete(paquete,cpu_disponible->socket);
     eliminar_paquete(paquete);
@@ -517,14 +581,14 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
 
 void cargar_paquete_sleep(t_paquete* paquete, void* arg){
     t_cxt_sleep* contexto = (t_cxt_sleep*)arg;        
-    agregar_a_paquete(paquete,&(contexto->pid),sizeof(int));
-    agregar_a_paquete(paquete,&(contexto->tiempo),sizeof(int));
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->pid);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->tiempo);
 }
 void cargar_paquete_std(t_paquete* paquete, void* arg){
-    t_cxt_std* contexto = (t_cxt_std*)arg;        
-    agregar_a_paquete(paquete,&(contexto->pid),sizeof(int));
-    agregar_a_paquete(paquete,&(contexto->direc_logica),sizeof(uint32_t));
-    agregar_a_paquete(paquete,&(contexto->tamanio),sizeof(int));
+    t_cxt_std* contexto = (t_cxt_std*)arg;
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->pid);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->direc_logica);
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->tamanio);
 }
 
 
