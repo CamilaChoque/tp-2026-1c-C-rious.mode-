@@ -333,9 +333,7 @@ void *atender_memoria(void *arg)
                 
             agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)pid);
             agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)tamanio);
-            agregar_string_a_buffer(paquete_io->buffer,(uint32_t)string);
-            
-            agregar_a_paquete(paquete_io,&string,tamanio);
+            agregar_string_a_buffer(paquete_io->buffer,(char*)string);
 
             t_io* io_disponible = list_find(ios_conectadas,esta_disponible_io);
             if(io_disponible != NULL){
