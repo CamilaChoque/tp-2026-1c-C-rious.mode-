@@ -167,14 +167,34 @@ void destruir_proceso(t_pcb_memoria* pcb)
    free(pcb);
 }
 /**
- * @brief usa semaforos para agregar un pid a la lista de cpus
+ * @brief usa semaforos para agregar un cpuid a la lista de cpus
  * 
  * @param pid 
  */
-void monitor_agregar_cpu_a_lista (uint32_t pid){
+void monitor_agregar_cpu_a_lista (uint32_t id){
     uint32_t* elemento = malloc(sizeof(uint32_t));
-    *elemento = pid;
+    *elemento = id;
     pthread_mutex_lock(&mutex_cpus);
     list_add(lista_cpus, elemento);
     pthread_mutex_unlock(&mutex_cpus);
+}
+/**
+ * @brief usa semaforos para eliminar y liberar un cpuid de la lista de cpus
+ * 
+ * @param pid_a_eliminar 
+ */
+void monitor_eliminar_cpu_de_lista(uint32_t pid_a_eliminar) {
+    uint32_t* elemento_eliminado = NULL;
+    pthread_mutex_lock(&mutex_cpus);
+    for (int i = 0; i < list_size(lista_cpus); i++) {
+        uint32_t* pid_en_lista = list_get(lista_cpus, i);      
+        if (*pid_en_lista == pid_a_eliminar) {
+            elemento_eliminado = list_remove(lista_cpus, i);
+            break; 
+        }
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+    if (elemento_eliminado != NULL) {
+        free(elemento_eliminado);
+    }
 }

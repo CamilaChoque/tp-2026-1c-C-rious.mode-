@@ -18,7 +18,7 @@ t_list *lista_cpus;
 int main(int argc, char *argv[])
 {
     if (argc < 2){
-        perror("Uso: %s <Archivo Config>\n", argv[0]);
+        perror("Uso: <NombreArchivo> <Archivo Config>\n");
         return EXIT_FAILURE;
     }
     char *config_path = argv[1];
@@ -90,11 +90,12 @@ void *atender_cliente(void *arg)
     switch (paquete->codigo_operacion){
     case CPU:
         log_info(logger, "CPU Conectada");
-        uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
+        uint32_t cpuID = leer_uint32_de_buffer(paquete->buffer);
         eliminar_paquete(paquete);
-        monitor_agregar_cpu_a_lista(pid);
+        monitor_agregar_cpu_a_lista(cpuID);
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
-        atender_cpu(socket_cliente, pid);
+        atender_cpu(socket_cliente);
+        monitor_eliminar_cpu_de_lista(cpuID);
         break;
 
     case KERNEL_SCHEDULER:

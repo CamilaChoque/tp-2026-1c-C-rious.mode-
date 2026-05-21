@@ -1,6 +1,6 @@
 #include "../include/handlers.h"
 
-void atender_cpu(int socket_cpu, uint32_t pid)
+void atender_cpu(int socket_cpu)
 {
 
     while (1)
