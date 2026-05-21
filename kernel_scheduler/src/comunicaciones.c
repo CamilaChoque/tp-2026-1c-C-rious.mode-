@@ -189,36 +189,35 @@ void *atender_cpu(void *arg)
                 t_cxt_std* contexto = recv_contexto_std(socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa=IO_STDIN;
-
                 proceso->contexto_io = (void*)contexto;
 
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
                 cancelar_quantum(socket);
+                pasar_a_block(proceso,cpu_actual);
 
-                t_paquete* paquete_io = crear_paquete(IO_STDIN);
-                paquete_io->buffer=crear_buffer(0);
-                
-                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->pid);
-                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->tamanio);
-
-                if(list_find(l_block,en_io_stdin)!=NULL){
-                    pasar_a_block(proceso, cpu_actual);
-                }else{
-                    enviar_interrupcion(cpu_actual,INTERRUPCION);
+                if(list_find(l_block,en_io_stdin) == NULL){
+                    t_paquete* paquete = crear_paquete(IO_STDIN);
+                    paquete->buffer=crear_buffer(0);
+                    
+                    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->pid);
+                    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->tamanio);
+                    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->direc_logica);
                     t_io* io_disponible = list_find(ios_conectadas,esta_disponible_io);
                     if(io_disponible != NULL){
-                        enviar_paquete(paquete_io,io_disponible->socket_fd);
+                        enviar_paquete(paquete,io_disponible->socket_fd);
                     }
+                    eliminar_paquete(paquete);
                 }
-                eliminar_paquete(paquete_io);
                 break;
             }
+
             case SYSCALL_IO_STDOUT:{
 
                 t_cxt_std* contexto = recv_contexto_std(socket);
                 t_pcb* proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa=IO_STDOUT;
+                proceso->contexto_io=(void*)contexto;
 
                 log_info(logger,"##(%d) - Solicitó syscall: %s",proceso->pid,cod_op_a_string(cod_op));
                 
@@ -226,11 +225,11 @@ void *atender_cpu(void *arg)
                 pasar_a_block(proceso,cpu_actual);
 
                 t_paquete* paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
-                paquete_io->buffer=crear_buffer(0);
+                paquete->buffer=crear_buffer(0);
                 
-                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->pid);
-                agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)contexto->tamanio);
-                agregar_uint32_a_buffer(paquete_io->buffer,contexto->direc_logica);
+                agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->pid);
+                agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->tamanio);
+                agregar_uint32_a_buffer(paquete->buffer,contexto->direc_logica);
                 enviar_paquete(paquete, socket_kernel_memory); 
                 eliminar_paquete(paquete);
 
@@ -318,13 +317,15 @@ void *atender_io(void *arg)
 
                     atender_siguiente_en_espera(proceso->peticion_externa); //atiende la prox peticion que el ultimo proceso soltó
                     log_info(logger, "##(%d) finalizo IO, pasa a READY",proceso->pid);
-                    pasar_a_ready(proceso); //analizar: luego de fin_io puede pasar a EXIT ?
-           
+
+                    if(proceso->contexto_io != NULL){
+                        free(proceso->contexto_io);
+                        proceso->contexto_io = NULL;
+                    }
+
                 }  else {
                     log_warning(logger, "El IO terminó con el PID %d pero no estaba en l_block!", pid_buscado);
                 }
-
-            
                 break;
             }
             default:
@@ -359,20 +360,21 @@ void *atender_memoria(void *arg)
 
             int tamanio;
             void* string = recibir_buffer((int*)&tamanio,socket);
-            t_paquete* paquete_io = crear_paquete(IO_STDOUT);
-            paquete_io->buffer=crear_buffer(0);
+            t_paquete* paquete = crear_paquete(IO_STDOUT);
+            paquete->buffer=crear_buffer(0);
                 
-            agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)pid);
-            agregar_uint32_a_buffer(paquete_io->buffer,(uint32_t)tamanio);
-            agregar_string_a_buffer(paquete_io->buffer,(char*)string);
+            agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pid);
+            agregar_uint32_a_buffer(paquete->buffer,(uint32_t)tamanio);
+            agregar_string_a_buffer(paquete->buffer,(char*)string);
 
             t_io* io_disponible = list_find(ios_conectadas,esta_disponible_io);
+
             if(io_disponible != NULL){
-                enviar_paquete(paquete_io,io_disponible->socket_fd);
+                enviar_paquete(paquete,io_disponible->socket_fd);
             } else {
                 log_warning(logger, "No hay IO disponible para enviar el STDOUT");
             }
-            eliminar_paquete(paquete_io);
+            eliminar_paquete(paquete);
             free(string);
             break;
             }
@@ -540,23 +542,20 @@ void enviar_IO(op_code operacion, void* arg){
         switch (operacion)
         {
             case IO_SLEEP: 
-                paquete->buffer = crear_buffer(sizeof(uint32_t)*2);
                 cargar_paquete_sleep(paquete,arg);
                 break;
             case IO_STDOUT:
-                paquete->buffer = crear_buffer(sizeof(uint32_t)*3);
                 cargar_paquete_std(paquete, arg);
                 break;
             case IO_STDIN:
-                paquete->buffer = crear_buffer(sizeof(uint32_t)*3);
                 cargar_paquete_std(paquete,arg);
                 break; 
-            default: log_warning(logger,"Operación invalida"); break;
+            default: log_warning(logger,"Operación invalida"); return;
         }
         enviar_paquete(paquete,io_disponible->socket_fd);
         eliminar_paquete(paquete);
     }else{
-        log_info(logger,"no hay io's disponibles para enviar mensaje"); //a evaluacion
+        log_info(logger,"no hay IO's disponibles para enviar mensaje"); //a evaluacion
         return;
     }
 }
