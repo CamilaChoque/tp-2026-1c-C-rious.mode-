@@ -15,11 +15,11 @@ void inicializar_diccionario_instrucciones()
     static t_instruccion cod_sub = SUB;
     static t_instruccion cod_jnz = JNZ;
     static t_instruccion cod_copy_mem = COPY_MEM;
-    static t_instruccion cod_mutex_create = MUTEX_CREATE;
-    static t_instruccion cod_mutex_lock = MUTEX_LOCK;
-    static t_instruccion cod_mutex_unlock = MUTEX_UNLOCK;
-    static t_instruccion cod_mem_alloc = MEM_ALLOC;
-    static t_instruccion cod_mem_free = MEM_FREE;
+    static t_instruccion cod_mutex_create = I_MUTEX_CREATE;
+    static t_instruccion cod_mutex_lock = I_MUTEX_LOCK;
+    static t_instruccion cod_mutex_unlock = I_MUTEX_UNLOCK;
+    static t_instruccion cod_mem_alloc = I_MEM_ALLOC;
+    static t_instruccion cod_mem_free = I_MEM_FREE;
     static t_instruccion cod_sleep = SLEEP;
     static t_instruccion cod_stdout = STDOUT;
     static t_instruccion cod_stdin = STDIN;
@@ -165,6 +165,7 @@ void ejecutar_sum(char *registro_destino, char *registro_origen)
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
     valor_destino += valor_origen;
     ejecutar_set(registro_origen, string_itoa(valor_destino));
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -179,6 +180,7 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
     valor_destino -= valor_origen;
     ejecutar_set(registro_origen, string_itoa(valor_destino));
+    g_registros_cpu->pc++;
 }
 
 /**
@@ -189,7 +191,8 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
  */
 void ejecutar_jnz(char *registro, char *nuevo_pc)
 {
-    int pc = atoi(nuevo_pc) int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
+    int pc = atoi(nuevo_pc);
+    int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
     if (valor != 0)
     {
         g_registros_cpu->pc = pc;
@@ -205,6 +208,7 @@ void ejecutar_copy_mem(char *registro_size)
 {
     int size = atoi(registro_size);
     uint32_t registro_si = obtener_valor_de_registro(SI);
-    uitn32_t registro_di = obtener_valor_de_registro(DI);
+    uint32_t registro_di = obtener_valor_de_registro(DI);
     // TODO: realizar copia en memoria
+    g_registros_cpu->pc++;
 }

@@ -3,6 +3,9 @@
 void kernel_scheduler_handler(void *argumento)
 {
     int socket_kernel_scheduler = *((int *)argumento);
+    uint32_t pid_recibido;
+    uint32_t size;
+    t_buffer *buffer;
 
     while (1)
     {
@@ -10,7 +13,6 @@ void kernel_scheduler_handler(void *argumento)
         switch (operacion)
         {
         case EJECUTAR_PROCESO:
-            uint32_t size;
             recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
 
             if (size <= 0)
@@ -19,8 +21,8 @@ void kernel_scheduler_handler(void *argumento)
                 // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
                 break;
             }
-            t_buffer *buffer = recibir_buffer(size, socket_kernel_scheduler);
-            uint32_t pid_recibido = leer_uint32_de_buffer(buffer);
+            buffer = recibir_buffer(size, socket_kernel_scheduler);
+            pid_recibido = leer_uint32_de_buffer(buffer);
             liberar_buffer(buffer);
             pthread_mutex_lock(&g_mx_estado_cpu);
             if (g_cpu_ocupada)
@@ -46,8 +48,13 @@ void kernel_scheduler_handler(void *argumento)
             }
             break;
         case INTERRUPCION:
+            recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
+            buffer = recibir_buffer(size, socket_kernel_scheduler);
+            pid_recibido = leer_uint32_de_buffer(buffer);
+            liberar_buffer(buffer);
+
             pthread_mutex_lock(&g_mx_interrupciones);
-            g_interrupciones_pendientes = true;
+            g_interrupciones_pendientes = (g_pid_en_ejecucion == pid_recibido);
             pthread_mutex_unlock(&g_mx_interrupciones);
             break;
         default:
