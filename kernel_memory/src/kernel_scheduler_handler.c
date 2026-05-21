@@ -68,9 +68,10 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
  * @param logger variable global
  */
 void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_procesos, t_log* logger){
+    uint32_t pid = leer_uint32_de_buffer(buffer);
     uint32_t len_path;
     char* path = leer_string_de_buffer(buffer, &len_path);
-    uint32_t pid = leer_uint32_de_buffer(buffer);
+    
     t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath, logger);
     //seccion critica 
     pthread_mutex_lock(&mutex_procesos);
