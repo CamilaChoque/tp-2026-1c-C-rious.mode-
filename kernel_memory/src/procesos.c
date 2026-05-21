@@ -11,15 +11,16 @@ t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
 {
     char* path_completo = concatenar_paths(path_relativo, basepath);
     FILE* archivo = validar_y_abrir_archivo(path_completo);
+    log_info(logger, "el archivo de instrucciones se abrió correctamente");
     if (archivo != NULL){
-    t_list* lista_instrucciones = agregar_a_lista_con_archivo (archivo);
-    fclose(archivo);
-    free(path_completo);
-    return lista_instrucciones;
+        t_list* lista_instrucciones = agregar_a_lista_con_archivo (archivo);
+        fclose(archivo);
+        free(path_completo);
+        return lista_instrucciones;
     }
     else{
-    free(path_completo);  
-    return NULL;
+        free(path_completo);  
+        return NULL;
     }
 }
 
@@ -30,6 +31,13 @@ t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
  * @return FILE* te devuelve el archivo abierto o NULL
  */
 FILE* validar_y_abrir_archivo(char *path_completo) {
+    FILE *archivo = fopen(path_completo, "r");
+    if (archivo == NULL) {
+        perror("Error: El archivo es válido pero no hay permisos de lectura");
+        return NULL;
+    }
+    return archivo;
+}
     /*struct stat info_archivo;
     //comprueba existencia de la ruta
     if (stat(path_completo, &info_archivo) == -1) {
@@ -42,14 +50,8 @@ FILE* validar_y_abrir_archivo(char *path_completo) {
         return NULL;
     }
     */
-    //abre el archivo
-    FILE *archivo = fopen(path_completo, "r");
-    if (archivo == NULL) {
-        perror("Error: El archivo es válido pero no hay permisos de lectura");
-        return NULL;
-    }
-    return archivo;
-}
+
+    
 
 /**
  * @brief agarra dos paths y los une
@@ -91,6 +93,7 @@ t_list* agregar_a_lista_con_archivo (FILE *archivo){
         //hace el duplicate para que no se pisen los punteros al iterar el while
         char *linea_para_lista = strdup(buffer_linea);
         list_add(lista_instrucciones, linea_para_lista);
+        log_info(logger, "debug: agregue elementos a la lista en agregar_a_lista_con_archivo");
     }
     return lista_instrucciones;    
 }

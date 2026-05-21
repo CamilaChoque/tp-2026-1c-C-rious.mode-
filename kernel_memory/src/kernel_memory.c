@@ -15,7 +15,7 @@ t_list *lista_procesos;
 
 int main(int argc, char *argv[])
 {
-    /*declaraciones*/
+    
 
     obtener_config();
     /*archivos de configuracion*/
@@ -25,7 +25,8 @@ int main(int argc, char *argv[])
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
-    // t_list* lista_procesos = list_create();
+    t_list* lista_procesos = list_create();
+    pthread_mutex_init(&mutex_procesos, NULL);
 
     socket_servidor = iniciar_servidor(puerto);
     log_info(logger, "Servidor listo para recibir cliente");
@@ -79,7 +80,6 @@ void *atender_cliente(void *arg)
 
     case KERNEL_SCHEDULER:
         log_info(logger, "Kernel Scheduler Conectado");
-        //enviar_op_code(socket_cliente,HANDSHAKE_OK);
         atender_kernel_scheduler(socket_cliente);
         break;
 
