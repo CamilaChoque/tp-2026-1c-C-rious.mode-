@@ -574,7 +574,8 @@ void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso){
     t_paquete* paquete = crear_paquete(EJECUTAR_PROCESO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     uint32_t pid_enviar = (uint32_t)proceso->pid;
-    agregar_a_paquete(paquete,&proceso->pid,sizeof(int));
+    
+    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pid_enviar);
     enviar_paquete(paquete,cpu_disponible->socket);
     eliminar_paquete(paquete);
 }
