@@ -79,7 +79,7 @@ void *atender_cliente(void *arg)
 
     case KERNEL_SCHEDULER:
         log_info(logger, "Kernel Scheduler Conectado");
-        enviar_op_code(socket_cliente,HANDSHAKE_OK);
+        //enviar_op_code(socket_cliente,HANDSHAKE_OK);
         atender_kernel_scheduler(socket_cliente);
         break;
 

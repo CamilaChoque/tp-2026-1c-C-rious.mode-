@@ -30,7 +30,7 @@ t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
  * @return FILE* te devuelve el archivo abierto o NULL
  */
 FILE* validar_y_abrir_archivo(char *path_completo) {
-    struct stat info_archivo;
+    /*struct stat info_archivo;
     //comprueba existencia de la ruta
     if (stat(path_completo, &info_archivo) == -1) {
         perror("Error: La ruta no existe o es inválida");
@@ -41,6 +41,7 @@ FILE* validar_y_abrir_archivo(char *path_completo) {
         printf("Error: La ruta existe, pero no es un archivo (es un directorio u otro tipo).\n");
         return NULL;
     }
+    */
     //abre el archivo
     FILE *archivo = fopen(path_completo, "r");
     if (archivo == NULL) {
