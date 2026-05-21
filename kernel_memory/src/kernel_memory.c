@@ -12,6 +12,8 @@ t_log_level log_level;
 char *basepath = NULL; // este es el directorio
 pthread_mutex_t mutex_procesos;
 t_list *lista_procesos;
+pthread_mutex_t mutex_cpus;
+t_list *lista_cpus;
 
 int main(int argc, char *argv[])
 {
@@ -24,7 +26,6 @@ int main(int argc, char *argv[])
         error_show("No se proporcionó la ruta del archivo de configuración\n");
         return EXIT_FAILURE;
     }
-
     obtener_config(config_path);
 
     logger = iniciar_logger();
@@ -32,8 +33,11 @@ int main(int argc, char *argv[])
         perror("No se puede crear el logger");
         return EXIT_FAILURE;
     }
+
     t_list* lista_procesos = list_create();
+    t_list* lista_cpus = list_create();
     pthread_mutex_init(&mutex_procesos, NULL);
+    pthread_mutex_init(&mutex_cpus, NULL);
 
     socket_servidor = iniciar_servidor(puerto);
     log_info(logger, "Servidor listo para recibir cliente");
@@ -75,37 +79,50 @@ void *atender_cliente(void *arg)
 {
     int socket_cliente = *(int *)arg;
     free(arg); // xq no lo usaremos mas
-    // while(1){ //handshake
-    op_code cod = recibir_operacion(socket_cliente);
+    t_paquete *paquete = llenar_paquete_para_deserializar(socket_cliente);
 
-    switch (cod)
-    {
+        if (paquete == NULL){
+            log_error(logger, "Cliente desconectado");
+            close(socket_cliente);
+            return;
+        }
+
+    switch (paquete->codigo_operacion){
     case CPU:
         log_info(logger, "CPU Conectada");
-        atender_cpu(socket_cliente);
+        uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
+        eliminar_paquete(paquete);
+
+        enviar_op_code(socket_cliente, HANDSHAKE_OK);
+        atender_cpu(socket_cliente, pid);
         break;
 
     case KERNEL_SCHEDULER:
         log_info(logger, "Kernel Scheduler Conectado");
+        eliminar_paquete(paquete);
         atender_kernel_scheduler(socket_cliente);
         break;
 
     case MEMORY_STICK:
         log_info(logger, "Memory Stick conectado");
+        eliminar_paquete(paquete);
         // atender_memory_stick(socket_cliente);
         break;
 
     case SWAP:
         log_info(logger, "Swap conectado");
+        eliminar_paquete(paquete);
         break;
 
     case HANDSHAKE_ERROR:
         log_error(logger, "Cliente desconectado");
+        eliminar_paquete(paquete);
         close(socket_cliente);
         return NULL;
 
     default:
         log_error(logger, "Operacion desconocida");
+        eliminar_paquete(paquete);
         close(socket_cliente);
         return NULL;
     }
@@ -120,7 +137,6 @@ t_log *iniciar_logger(void)
     // nuevo_log=log_create("kernel_memory.log","KERNEL_MEMORY",true,LOG_LEVEL_INFO);
     return nuevo_log;
 }
-
 t_config *obtener_config(char *config_path)
 {
     config = config_create(config_path);

@@ -7,8 +7,6 @@
 */
 #include "kernel_memory.h"
 
-#include <sys/stat.h> //deberia estar en utils
-
 t_list *obtener_lista_de_instrucciones(char *path_relativo, char *basepath);
 FILE *validar_y_abrir_archivo(char *path_completo);
 char *concatenar_paths(char *path_relativo, char *basepath);
@@ -18,5 +16,6 @@ t_pcb_memoria *buscar_en_lista_por_pid(t_list *lista_procesos, uint32_t pid_busc
 t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb);
 void destruir_proceso(t_pcb_memoria *pcb);
 void enviar_contexto(int socket_cpu, t_contexto *contexto);
+
 
 #endif
