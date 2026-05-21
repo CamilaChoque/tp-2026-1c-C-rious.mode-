@@ -24,9 +24,33 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 finalizar_proceso_handler(socket_kernel_scheduler, paquete->buffer, lista_procesos);
                 break;
 
+            case ENVIAR_MOCK:
+                uint32_t valor_fijo = 5;
+                t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t));
+                agregar_uint32_a_buffer(buffer_envio, valor_fijo);
+                t_paquete *paquete_envio= crear_paquete(ENVIAR_MOCK);
+                paquete_envio->buffer = buffer_envio;
+                enviar_paquete(paquete_envio, socket_kernel_scheduler);
+                eliminar_paquete(paquete_envio);
+
+            case SYSCALL_STDIN:
+                usleep(2000);
+                enviar_op_code(socket_kernel_scheduler, SYSCALL_STDIN);
+                break;
+
+            case SYSCALL_STDOUT:
+                usleep(2000);
+                enviar_op_code(socket_kernel_scheduler, SYSCALL_STDOUT);
+                break;
+
+            case HANDSHAKE_ERROR:
+                log_error(logger, "Handshake inváldo. Se desconectó el kernel scheduler");
+                eliminar_paquete(paquete);
+                close(socket_kernel_scheduler);
+                return;
 
             default:
-                log_error(logger, "Operacion desconocida CPU");
+                log_error(logger, "Operacion desconocida kernel scheduler");
                 break;
         }
 
