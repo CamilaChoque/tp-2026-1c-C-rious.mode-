@@ -28,6 +28,7 @@ pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
+
 sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
@@ -83,29 +84,29 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     op_code presentacion = KERNEL_SCHEDULER;
     send(fd_kernel_memory, &presentacion, sizeof(op_code), 0);
 
-    // op_code respuesta;
-    // ssize_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
-    // if (bytes_recibidos <= 0)
-    // {
-    //     log_error(logger, "Kernel Memory no respondio o se desconecto.");
-    //     return -1; // Es mejor EXIT FAILURE? buscar luego cual es mejor en este caso.
-    // }
+    op_code respuesta;
+    ssize_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
+    if (bytes_recibidos <= 0)
+    {
+        log_error(logger, "Kernel Memory no respondio o se desconecto.");
+        return -1; // Es mejor EXIT FAILURE? buscar luego cual es mejor en este caso.
+    }
 
-    // if (respuesta == HANDSHAKE_OK)
-    // {
-    //     log_info(logger, "Conectado con Kernel Memory");
+    if (respuesta == HANDSHAKE_OK)
+    {
+        log_info(logger, "## Conectado a Kernel Memory");
     return fd_kernel_memory;
-    // }
-    // else if (respuesta == HANDSHAKE_ERROR)
-    // {
-    //     log_error(logger, "Kernel Memory rechazo la conexion.");
-    //     return -1;
-    // }
-    // else
-    // {
-    //     log_error(logger, "Respuesta inesperada en handshake");
-    //     return -1;
-    // }
+    }
+    else if (respuesta == HANDSHAKE_ERROR)
+    {
+        log_error(logger, "Kernel Memory rechazo la conexion.");
+        return -1;
+    }
+    else
+    {
+        log_error(logger, "Respuesta inesperada en handshake");
+        return -1;
+    }
 }
 
 void inicializar(char* path_proceso_inicial)
@@ -159,6 +160,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_new,NULL);
     pthread_mutex_init(&mtx_interrupcion,NULL);
     pthread_mutex_init(&mtx_mutex, NULL);
+    pthread_mutex_init(&mtx_ios, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpu_libre,      0, 0);
