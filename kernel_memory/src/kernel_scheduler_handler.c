@@ -72,16 +72,23 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
     uint32_t len_path;
     char* path = leer_string_de_buffer(buffer, &len_path);
     t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath, logger);
-    //seccion critica 
-    pthread_mutex_lock(&mutex_procesos);
-    list_add (lista_procesos, procesoNuevo);
-    pthread_mutex_unlock(&mutex_procesos);
-    //estaria bueno hacer un chequeo de las cosas
-    enviar_op_code(socket_cliente, HANDSHAKE_OK);
-    free(path);
+    if (procesoNuevo != NULL){
+        //seccion critica 
+        pthread_mutex_lock(&mutex_procesos);
+        list_add (lista_procesos, procesoNuevo);
+        log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
+        pthread_mutex_unlock(&mutex_procesos);
+        enviar_op_code(socket_cliente, HANDSHAKE_OK);
+        free(path);
+    }
+    else{
+        log_info(logger, "algo fallo en la creacion del proceso");
+        free(path);
+        exit(1);
+    }
 }
 
-/*send al kernel scheduler que esta listo lo del PID 0*/
+
 /**
  * @brief hace el envio de un op_code
  * 

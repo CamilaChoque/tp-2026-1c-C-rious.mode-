@@ -2,6 +2,7 @@
 
 void atender_cpu(int socket_cpu)
 {
+
     while (1)
     {
         t_paquete *paquete = llenar_paquete_para_deserializar(socket_cpu);
@@ -28,7 +29,7 @@ void atender_cpu(int socket_cpu)
             break;
 
         case HANDSHAKE_ERROR:
-            log_error(logger, "Handshake inváldo. Se desconectó la CPU");
+            log_error(logger, "Se desconectó la CPU");
             eliminar_paquete(paquete);
             close(socket_cpu);
             return;
