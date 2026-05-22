@@ -25,6 +25,8 @@ pthread_mutex_t g_mx_interrupciones;
 t_dictionary *g_diccionario_instrucciones;
 t_dictionary *g_diccionario_registros;
 
+sem_t sem_contexto;
+
 int main(int argc, char *argv[])
 {
     // Verificar que se hayan proporcionado los argumentos necesarios
@@ -70,6 +72,7 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&g_mx_lista_memory_sticks, NULL);
     pthread_mutex_init(&g_mx_estado_cpu, NULL);
     pthread_mutex_init(&g_mx_interrupciones, NULL);
+    sem_init(&sem_contexto, 0, 0);
 
     g_cpu_ocupada = false;
     g_interrupciones_pendientes = false;
