@@ -6,6 +6,10 @@
 #include "../../utils/include/utils.h"
 #include "../../utils/include/protocolo.h"
 #include "../../utils/include/serializacion.h"
+#include "../../utils/include/contexto.h"
+
+extern t_registros *g_registros_cpu;
+extern sem_t sem_contexto;
 
 /**
  * @brief Estructura del memory stick.

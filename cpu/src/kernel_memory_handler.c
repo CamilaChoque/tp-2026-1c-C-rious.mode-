@@ -17,6 +17,15 @@ void kernel_memory_handler(void *fd_kernel_memory)
         case PLUG:
             recibir_memory_stick(socket_kernel_memory);
             break;
+        case ENVIAR_CONTEXTO:
+            uint32_t size;
+            recv(socket_kernel_memory, &size, sizeof(uint32_t), MSG_WAITALL);
+            t_buffer *buffer_contexto = crear_buffer(size);
+            recv(socket_kernel_memory, buffer_contexto->stream, size, MSG_WAITALL);
+            t_contexto *contexto = deserializar_contexto(buffer_contexto);
+            liberar_buffer(buffer_contexto);
+            g_registros_cpu = contexto->registros;
+            sem_post(&sem_contexto);
         default:
             break;
         }
