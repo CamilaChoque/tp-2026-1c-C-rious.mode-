@@ -34,8 +34,8 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
-    t_list* lista_procesos = list_create();
-    t_list* lista_cpus = list_create();
+    lista_procesos = list_create();
+    lista_cpus = list_create();
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
 

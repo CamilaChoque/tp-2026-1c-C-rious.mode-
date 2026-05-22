@@ -82,16 +82,15 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
         pthread_mutex_lock(&mutex_procesos);
         log_info(logger, "Entre a la zona critica");
         list_add (lista_procesos, procesoNuevo);
-        log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
         pthread_mutex_unlock(&mutex_procesos);
+        log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
-        free(path);
     }
     else{
         log_info(logger, "algo fallo en la creacion del proceso");
-        free(path);
-        exit(1);
+        enviar_op_code( socket_cliente, HANDSHAKE_ERROR);
     }
+            free(path);
 }
 
 
