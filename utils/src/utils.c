@@ -225,12 +225,16 @@ t_paquete *llenar_paquete_para_deserializar(int socket_cliente)
 
 	// faltaria hacer algun control
 	uint32_t size_payload = recibir_uint32(socket_cliente);
-
-	// crea y llena el buffer
-	paquete_a_deserializar->buffer = crear_buffer(size_payload);
-	recv(socket_cliente, paquete_a_deserializar->buffer->stream, size_payload, MSG_WAITALL);
-
-	return paquete_a_deserializar;
+	if(size_payload>0){
+		// crea y llena el buffer
+		paquete_a_deserializar->buffer = crear_buffer(size_payload);
+		recv(socket_cliente, paquete_a_deserializar->buffer->stream, size_payload, MSG_WAITALL);
+		return paquete_a_deserializar;
+	}
+	else{
+		paquete_a_deserializar->buffer = NULL;
+		return paquete_a_deserializar;
+	}
 }
 
 void terminar_programa(int conexion, t_log *logger, t_config *config)
