@@ -19,7 +19,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
         {
             case OBTENER_PATH:
 	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
-                obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path, basepath, lista_procesos, logger);
+                obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path, basepath, logger);
                 liberar_buffer(buffer_obtener_path);
                 break;
 
@@ -72,7 +72,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
  * @param lista_procesos variable global
  * @param logger variable global
  */
-void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_procesos, t_log* logger){
+void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_log* logger){
     uint32_t pid = leer_uint32_de_buffer(buffer);
     uint32_t len_path;
     char* path = leer_string_de_buffer(buffer, &len_path);
@@ -80,6 +80,7 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
     if (procesoNuevo != NULL){
         //seccion critica 
         pthread_mutex_lock(&mutex_procesos);
+        log_info(logger, "Entre a la zona critica");
         list_add (lista_procesos, procesoNuevo);
         log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
         pthread_mutex_unlock(&mutex_procesos);

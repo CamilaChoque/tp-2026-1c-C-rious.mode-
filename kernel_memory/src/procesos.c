@@ -69,6 +69,7 @@ char* concatenar_paths(char* path_relativo, char* basepath){
         return NULL;
     }
     snprintf(path_completo, size_path_completo, "%s/%s", basepath, path_relativo);
+    printf("el path del archivo del proceso 0 es %s /n", path_completo);
     return path_completo;
 }
 
@@ -93,7 +94,7 @@ t_list* agregar_a_lista_con_archivo (FILE *archivo){
         //hace el duplicate para que no se pisen los punteros al iterar el while
         char *linea_para_lista = strdup(buffer_linea);
         list_add(lista_instrucciones, linea_para_lista);
-        log_info(logger, "debug: agregue elementos a la lista en agregar_a_lista_con_archivo");
+        //log_info(logger, "debug: agregue elementos a la lista en agregar_a_lista_con_archivo");
     }
     return lista_instrucciones;    
 }
