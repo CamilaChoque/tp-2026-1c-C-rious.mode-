@@ -15,6 +15,7 @@ extern int socket_kernel_memory;
 extern t_registros *g_registros_cpu;
 extern pthread_mutex_t g_mx_interrupciones;
 extern bool g_cpu_ocupada;
+extern sem_t sem_contexto;
 
 void ejecutar_proceso(void *argumento);
 void guardar_contexto(void);

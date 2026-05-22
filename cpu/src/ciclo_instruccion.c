@@ -6,8 +6,9 @@ void ejecutar_proceso(void *args)
 
     t_contexto *contexto = obtener_contexto_de_ejecucion(pid);
 
-    g_registros_cpu = contexto->registros;
+    // g_registros_cpu = contexto->registros;
 
+    sem_wait(&sem_contexto);
     bool continuar_ejecutando = true;
     uint32_t pc;
     char *instruccion;
@@ -216,19 +217,5 @@ t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)
     agregar_uint32_a_buffer(paquete->buffer, pid);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-
-    op_code operacion = recibir_operacion(socket_kernel_memory);
-    if (operacion != HANDSHAKE_ERROR)
-    {
-        log_error(logger, "Error al obtener contexto de ejecución");
-        return NULL;
-    }
-
-    uint32_t size;
-    recv(socket_kernel_memory, &size, sizeof(uint32_t), MSG_WAITALL);
-    t_buffer *buffer_contexto = crear_buffer(size);
-    recv(socket_kernel_memory, buffer_contexto->stream, size, MSG_WAITALL);
-    t_contexto *contexto = deserializar_contexto(buffer_contexto);
-    liberar_buffer(buffer_contexto);
-    return contexto;
+    return NULL;
 }
