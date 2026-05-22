@@ -19,11 +19,12 @@ int conectar_kernel_scheduler(uint32_t cpu_id)
     // Enviar el handshake al Kernel Scheduler y enviar el ID de la CPU
     op_code operacion = CPU;
     t_paquete *paquete = crear_paquete(operacion);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer, cpu_id);
     enviar_paquete(paquete, fd_kernel_scheduler);
     eliminar_paquete(paquete);
 
-    op_code respuesta;
+    /* op_code respuesta;
     respuesta = recibir_operacion(fd_kernel_scheduler);
     if (respuesta != HANDSHAKE_OK)
     {
@@ -32,7 +33,7 @@ int conectar_kernel_scheduler(uint32_t cpu_id)
         exit(EXIT_FAILURE);
     }
 
-    log_info(logger, "Handshake exitoso con Kernel Scheduler");
+    log_info(logger, "Handshake exitoso con Kernel Scheduler"); */
     return fd_kernel_scheduler;
 }
 
@@ -54,11 +55,12 @@ int conectar_kernel_memory(uint32_t cpu_id)
     // Enviar el handshake al Kernel Memory y enviar el ID de la CPU
     op_code operacion = CPU;
     t_paquete *paquete = crear_paquete(operacion);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer, cpu_id);
     enviar_paquete(paquete, fd_kernel_memory);
     eliminar_paquete(paquete);
 
-    op_code respuesta;
+    /* op_code respuesta;
     respuesta = recibir_operacion(fd_kernel_memory);
     if (respuesta != HANDSHAKE_OK)
     {
@@ -67,7 +69,7 @@ int conectar_kernel_memory(uint32_t cpu_id)
         exit(EXIT_FAILURE);
     }
 
-    log_info(logger, "Handshake exitoso con Kernel Memory");
+    log_info(logger, "Handshake exitoso con Kernel Memory");*/
     return fd_kernel_memory;
 }
 
