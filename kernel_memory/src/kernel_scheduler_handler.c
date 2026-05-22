@@ -49,7 +49,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
 
             case HANDSHAKE_ERROR:
-                log_error(logger, "Handshake inváldo. Se desconectó el kernel scheduler");
+                log_error(logger, "Se desconectó el kernel scheduler");
                 //eliminar_paquete(paquete);
                 close(socket_kernel_scheduler);
                 return;

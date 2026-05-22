@@ -14,23 +14,22 @@ void atender_cpu(int socket_cpu)
             return;
         } */
 
-        op_code operacion = recibir_operacion(socket_cpu);
-        switch (operacion)
+        op_code codigo_operacion = recibir_operacion(socket_cpu);
+        switch (codigo_operacion)
         {
         case OBTENER_CONTEXTO:
-            uint32_t payload_size;
-            recv(socket_cpu, &payload_size, sizeof(uint32_t), MSG_WAITALL);
-            t_buffer *buffer = crear_buffer(sizeof(uint32_t));
-            recv(socket_cpu, buffer->stream, payload_size, MSG_WAITALL);
-            obtener_contexto_handler(socket_cpu, buffer, lista_procesos);
+            t_buffer * buffer_obtener_contexto = obtener_buffer (socket_cpu);
+            obtener_contexto_handler(socket_cpu, buffer_obtener_contexto, lista_procesos);
             break;
 
         case ACTUALIZAR_CONTEXTO:
-            // actualizar_contexto_handler(paquete->buffer, lista_procesos);
+            t_buffer * buffer_actualizar_contexto = obtener_buffer (socket_cpu);
+            actualizar_contexto_handler(buffer_actualizar_contexto, lista_procesos);
             break;
 
         case OBTENER_INSTRUCCION:
-            // enviar_instruccion_handler(socket_cpu, paquete->buffer, lista_procesos);
+            t_buffer * buffer_obtener_instruccion = obtener_buffer (socket_cpu);            
+            enviar_instruccion_handler(socket_cpu, buffer_obtener_instruccion, lista_procesos);
             break;
 
         case HANDSHAKE_ERROR:
@@ -137,8 +136,7 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
     if (pcb == NULL)
     {
         pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger,
-                  "PID no encontrado al actualizar contexto");
+        log_error(logger, "PID no encontrado al actualizar contexto");
         free(contexto_recibido->registros);
         free(contexto_recibido);
         return;

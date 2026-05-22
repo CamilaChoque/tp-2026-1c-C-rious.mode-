@@ -196,3 +196,15 @@ void monitor_eliminar_cpu_de_lista(uint32_t pid_a_eliminar) {
         free(elemento_eliminado);
     }
 }
+/**
+ * @brief funcion que hace recv del size y el stream del buffer a recibir
+ * 
+ * @param socket_kernel_scheduler 
+ * @return t_buffer* 
+ */
+t_buffer* obtener_buffer (int socket_kernel_scheduler){
+    uint32_t size = recibir_uint32(socket_kernel_scheduler);
+	t_buffer* buffer = crear_buffer(size);
+	int resultado = recv(socket_kernel_scheduler, buffer->stream, size, MSG_WAITALL);
+    return buffer;
+}
