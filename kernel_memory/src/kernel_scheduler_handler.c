@@ -147,10 +147,3 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer* buffer,  t
     log_info(logger,"## PID: %d - Proceso Finalizado",pid);
     enviar_op_code(socket_kernel_scheduler, PROCESO_FINALIZADO);
 }
-
-t_buffer* obtener_buffer (int socket_kernel_scheduler){
-    uint32_t size = recibir_uint32(socket_kernel_scheduler);
-	t_buffer* buffer = crear_buffer(size);
-	int resultado = recv(socket_kernel_scheduler, buffer->stream, size, MSG_WAITALL);
-    return buffer;
-}

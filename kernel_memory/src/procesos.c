@@ -69,7 +69,7 @@ char* concatenar_paths(char* path_relativo, char* basepath){
         return NULL;
     }
     snprintf(path_completo, size_path_completo, "%s/%s", basepath, path_relativo);
-    printf("el path del archivo del proceso 0 es %s /n", path_completo);
+    printf("el path del archivo del proceso 0 es %s ", path_completo);
     return path_completo;
 }
 
@@ -205,6 +205,6 @@ void monitor_eliminar_cpu_de_lista(uint32_t pid_a_eliminar) {
 t_buffer* obtener_buffer (int socket_kernel_scheduler){
     uint32_t size = recibir_uint32(socket_kernel_scheduler);
 	t_buffer* buffer = crear_buffer(size);
-	int resultado = recv(socket_kernel_scheduler, buffer->stream, size, MSG_WAITALL);
+	recv(socket_kernel_scheduler, buffer->stream, size, MSG_WAITALL);
     return buffer;
 }
