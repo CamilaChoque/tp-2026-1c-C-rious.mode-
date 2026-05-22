@@ -5,32 +5,37 @@ void atender_cpu(int socket_cpu)
 
     while (1)
     {
-        t_paquete *paquete = llenar_paquete_para_deserializar(socket_cpu);
+        /* t_paquete *paquete = llenar_paquete_para_deserializar(socket_cpu);
 
         if (paquete == NULL)
         {
             log_error(logger, "CPU desconectada");
             close(socket_cpu);
             return;
-        }
+        } */
 
-        switch (paquete->codigo_operacion)
+        op_code operacion = recibir_operacion(socket_cpu);
+        switch (operacion)
         {
         case OBTENER_CONTEXTO:
-            obtener_contexto_handler(socket_cpu, paquete->buffer, lista_procesos);
+            uint32_t payload_size;
+            recv(socket_cpu, &payload_size, sizeof(uint32_t), MSG_WAITALL);
+            t_buffer *buffer = crear_buffer(sizeof(uint32_t));
+            recv(socket_cpu, buffer->stream, payload_size, MSG_WAITALL);
+            obtener_contexto_handler(socket_cpu, buffer, lista_procesos);
             break;
 
         case ACTUALIZAR_CONTEXTO:
-            actualizar_contexto_handler(paquete->buffer, lista_procesos);
+            // actualizar_contexto_handler(paquete->buffer, lista_procesos);
             break;
 
         case OBTENER_INSTRUCCION:
-            enviar_instruccion_handler(socket_cpu, paquete->buffer, lista_procesos);
+            // enviar_instruccion_handler(socket_cpu, paquete->buffer, lista_procesos);
             break;
 
         case HANDSHAKE_ERROR:
             log_error(logger, "Se desconectó la CPU");
-            eliminar_paquete(paquete);
+            // eliminar_paquete(paquete);
             close(socket_cpu);
             return;
 
@@ -39,7 +44,7 @@ void atender_cpu(int socket_cpu)
             break;
         }
 
-        eliminar_paquete(paquete);
+        // eliminar_paquete(paquete);
     }
 }
 
@@ -144,5 +149,3 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
     free(contexto_recibido->registros);
     free(contexto_recibido);
 }
-
-
