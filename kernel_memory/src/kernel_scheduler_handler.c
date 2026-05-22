@@ -5,7 +5,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
 {
     while (1)
     {
-        t_paquete* paquete = llenar_paquete_para_deserializar(socket_kernel_scheduler);
+       /* t_paquete* paquete = llenar_paquete_para_deserializar(socket_kernel_scheduler);
 
         if (paquete == NULL)
         {
@@ -13,15 +13,20 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
             close(socket_kernel_scheduler);
             return;
         }
-
-        switch (paquete->codigo_operacion)
+        */
+        op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
+        switch (/*paquete->*/codigo_operacion)
         {
             case OBTENER_PATH:
-                obtener_path_handler (socket_kernel_scheduler, paquete->buffer, basepath, lista_procesos, logger);
+	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
+                obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path, basepath, lista_procesos, logger);
+                liberar_buffer(buffer_obtener_path);
                 break;
 
             case FINALIZAR_PROCESO:
-                finalizar_proceso_handler(socket_kernel_scheduler, paquete->buffer, lista_procesos);
+	            t_buffer * buffer_finalizar_proceso = obtener_buffer(socket_kernel_scheduler);
+                finalizar_proceso_handler(socket_kernel_scheduler, buffer_finalizar_proceso, lista_procesos);
+                liberar_buffer(buffer_finalizar_proceso);
                 break;
 
             case ENVIAR_MOCK:
@@ -45,7 +50,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
 
             case HANDSHAKE_ERROR:
                 log_error(logger, "Handshake inváldo. Se desconectó el kernel scheduler");
-                eliminar_paquete(paquete);
+                //eliminar_paquete(paquete);
                 close(socket_kernel_scheduler);
                 return;
 
@@ -54,7 +59,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
         }
 
-        eliminar_paquete(paquete);
+        //eliminar_paquete(paquete);
     }
 }
 
@@ -141,4 +146,11 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer* buffer,  t
     destruir_proceso(pcb);
     log_info(logger,"## PID: %d - Proceso Finalizado",pid);
     enviar_op_code(socket_kernel_scheduler, PROCESO_FINALIZADO);
+}
+
+t_buffer* obtener_buffer (int socket_kernel_scheduler){
+    uint32_t size = recibir_uint32(socket_kernel_scheduler);
+	t_buffer* buffer = crear_buffer(size);
+	int resultado = recv(socket_kernel_scheduler, buffer->stream, size, MSG_WAITALL);
+    return buffer;
 }
