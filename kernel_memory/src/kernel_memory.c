@@ -97,6 +97,8 @@ void *atender_cliente(void *arg)
         log_info(logger, "CPU Conectada");
         /*uint32_t cpuID = leer_uint32_de_buffer(paquete->buffer);
         eliminar_paquete(paquete);*/
+        uint32_t size_payload;
+        recv(socket_cliente, &size_payload, sizeof(uint32_t), MSG_WAITALL);
         uint32_t cpuID;
         recv(socket_cliente, &cpuID, sizeof(uint32_t), MSG_WAITALL);
         monitor_agregar_cpu_a_lista(cpuID);
