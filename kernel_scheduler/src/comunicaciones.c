@@ -198,7 +198,7 @@ void *atender_cpu(void *arg)
 
                 if(list_find(l_block,en_io_stdin) == NULL){
                     t_paquete* paquete = crear_paquete(IO_STDIN);
-                    paquete->buffer=crear_buffer(0);
+                    paquete->buffer=crear_buffer(sizeof(uint32_t) *3);
                     
                     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->pid);
                     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->tamanio);
@@ -225,7 +225,7 @@ void *atender_cpu(void *arg)
                 pasar_a_block(proceso,cpu_actual);
 
                 t_paquete* paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
-                paquete->buffer=crear_buffer(0);
+                paquete->buffer=crear_buffer(sizeof(uint32_t) *3);
                 
                 agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->pid);
                 agregar_uint32_a_buffer(paquete->buffer,(uint32_t)contexto->tamanio);
@@ -361,7 +361,7 @@ void *atender_memoria(void *arg)
             int tamanio;
             void* string = recibir_buffer((int*)&tamanio,socket);
             t_paquete* paquete = crear_paquete(IO_STDOUT);
-            paquete->buffer=crear_buffer(0);
+            paquete->buffer = crear_buffer((sizeof(uint32_t) * 4) + tamanio);
                 
             agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pid);
             //agregar_uint32_a_buffer(paquete->buffer,(uint32_t)tamanio);
@@ -525,7 +525,7 @@ t_cxt_init* recv_contexto_init(int socket_cliente){
 void enviar_KM(op_code operacion, t_cxt_memoria* pedido,int socket_fd){
     
     t_paquete* paquete = crear_paquete(operacion);
-    paquete->buffer=crear_buffer(0);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->id_segmento);
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->pid);
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pedido->tamanio);
@@ -538,19 +538,24 @@ void enviar_IO(op_code operacion, void* arg){
     t_io* io_disponible=list_find(ios_conectadas,esta_disponible_io);
     if(io_disponible!=NULL){
         t_paquete* paquete = crear_paquete(operacion);
-        paquete->buffer=crear_buffer(0);
+        
         switch (operacion)
         {
             case IO_SLEEP: 
+                paquete->buffer=crear_buffer(sizeof(uint32_t) * 2);
                 cargar_paquete_sleep(paquete,arg);
                 break;
             case IO_STDOUT:
+                paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
                 cargar_paquete_std(paquete, arg);
                 break;
             case IO_STDIN:
+                paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
                 cargar_paquete_std(paquete,arg);
                 break; 
-            default: log_warning(logger,"Operación invalida"); return;
+            default: log_warning(logger,"Operación invalida");
+                eliminar_paquete(paquete);
+                return;
         }
         enviar_paquete(paquete,io_disponible->socket_fd);
         eliminar_paquete(paquete);
@@ -562,7 +567,7 @@ void enviar_IO(op_code operacion, void* arg){
 
 void enviar_interrupcion(t_cpu* cpu, op_code operacion){
     t_paquete* paquete = crear_paquete(operacion); //se lo manda para que deje de trabajar la CPU 
-    paquete->buffer=crear_buffer(0);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)cpu->proceso_actual->pid);
     
     enviar_paquete(paquete,cpu->socket);
