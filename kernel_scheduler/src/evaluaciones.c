@@ -1,0 +1,76 @@
+#include "../include/evaluaciones.h"
+
+bool en_io_sleep(void* arg){
+    t_pcb* pcb= (t_pcb*)arg;
+    return pcb->peticion_externa==IO_SLEEP;
+}
+bool en_io_stdin(void* arg){
+    t_pcb* pcb= (t_pcb*)arg;
+    return pcb->peticion_externa==IO_STDIN;
+}
+bool en_io_stdout(void* arg){
+    t_pcb* pcb= (t_pcb*)arg;
+    return pcb->peticion_externa==IO_STDOUT;
+}
+
+bool esta_disponible_cpu(void* arg){
+    t_cpu* cpu = (t_cpu*)arg;
+    return cpu->estado==LIBRE;
+}
+
+bool esta_disponible_io(void* arg){
+    t_io* io = (t_io*)arg;
+    return io->estado==LIBRE;
+}
+
+char* cod_op_a_string(op_code cod_op)
+{
+    switch(cod_op)
+    {
+        case SYSCALL_IO_SLEEP:  return "SYSCALL_IO_SLEEP";
+        case SYSCALL_IO_STDIN:  return "SYSCALL_IO_STDIN";
+        case SYSCALL_IO_STDOUT: return "SYSCALL_IO_STDOUT";
+        case SYSCALL_EXIT:      return "SYSCALL_EXIT";
+        case SYSCALL_INIT_PROC: return "SYSCALL_INIT_PROC";
+        case FIN_IO:            return "FIN_IO";
+        case PROCESO_DESALOJADO: return "PROCESO_DESALOJADO";
+        default:                return "DESCONOCIDO";
+    }
+}
+
+char* estado_a_string(estados_t estado)
+{
+    char* nombres[] = {"NEW","READY","EXECUTE","BLOCK","SUSP_BLOCK","SUSP_READY","EXIT"};
+    return nombres[estado];
+}
+
+void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
+    for(int i = 0; i < list_size(lista); i++) {
+        void* elemento = list_get(lista, i);
+        if(condicion(elemento,valor_buscado)) {
+            return list_remove(lista, i);
+        }
+    }
+    return NULL;
+}
+
+bool por_operacion(void* arg1, void* arg2){
+    t_pcb* proceso = (t_pcb*)arg1;
+    op_code operacion = *(op_code*)arg2;
+    return proceso->peticion_externa==operacion;
+}
+bool por_mutex(void* arg1,void* arg2){
+    t_pcb* proceso = (t_pcb*)arg1;
+    t_mutex mutex = *(t_mutex*)arg2;
+    return strcmp(proceso->uso_mutex,mutex.nombre)==0;
+}
+bool por_pid(void* arg1,void* arg2){
+    t_pcb* proceso = (t_pcb*)arg1;
+    int pid_buscado = *(int*)arg2;
+    return proceso->pid==pid_buscado;
+}
+bool por_cpu(void* arg1, void* arg2){
+    t_cpu* cpu = (t_cpu*)arg1;
+    int socket_buscado = *(int*)arg2;
+    return cpu->socket==socket_buscado;
+}

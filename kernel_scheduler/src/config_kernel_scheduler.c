@@ -1,4 +1,8 @@
-#include <../include/config_kernel_scheduler.h>
+#include "../include/config_kernel_scheduler.h"
+#include "../include/procesos.h"
+#include "../include/comunicaciones.h"
+
+void inicializar_mutex();
 
 t_config *config;
 t_log *logger;
@@ -9,6 +13,26 @@ char *ip_kernel_memory;
 char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
+char* algoritmo;
+
+t_queue* cola_new;
+t_queue* cola_ready;
+t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
+t_list* l_exec;
+//char* algoritmos;
+
+pthread_mutex_t mtx_new;
+pthread_mutex_t mtx_ready;
+pthread_mutex_t mtx_block;
+pthread_mutex_t mtx_exec;
+pthread_mutex_t mtx_cpus;
+pthread_mutex_t mtx_mutex;
+pthread_mutex_t mtx_interrupcion;
+
+sem_t sem_hay_cpu_libre;
+sem_t sem_hay_proceso_ready;
+sem_t sem_hay_proceso_new;
+sem_t sem_hay_proceso_block;
 
 t_config *obtener_config()
 {
@@ -25,7 +49,7 @@ t_config *obtener_config()
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-
+    algoritmo = config_get_string_value(config,"ALGORITHM");
     printf("Config cargado correctamente.\n");
     return config;
 }
@@ -60,33 +84,43 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     op_code presentacion = KERNEL_SCHEDULER;
     send(fd_kernel_memory, &presentacion, sizeof(op_code), 0);
 
-    // op_code respuesta;
-    // ssize_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
-    // if (bytes_recibidos <= 0)
-    // {
-    //     log_error(logger, "Kernel Memory no respondio o se desconecto.");
-    //     return -1; // Es mejor EXIT FAILURE? buscar luego cual es mejor en este caso.
-    // }
+    op_code respuesta;
+    ssize_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
+    if (bytes_recibidos <= 0)
+    {
+        log_error(logger, "Kernel Memory no respondio o se desconecto.");
+        return -1; // Es mejor EXIT FAILURE? buscar luego cual es mejor en este caso.
+    }
 
-    // if (respuesta == HANDSHAKE_OK)
-    // {
-    //     log_info(logger, "Conectado con Kernel Memory");
+    if (respuesta == HANDSHAKE_OK)
+    {
+        log_info(logger, "## Conectado a Kernel Memory");
     return fd_kernel_memory;
-    // }
-    // else if (respuesta == HANDSHAKE_ERROR)
-    // {
-    //     log_error(logger, "Kernel Memory rechazo la conexion.");
-    //     return -1;
-    // }
-    // else
-    // {
-    //     log_error(logger, "Respuesta inesperada en handshake");
-    //     return -1;
-    // }
+    }
+    else if (respuesta == HANDSHAKE_ERROR)
+    {
+        log_error(logger, "Kernel Memory rechazo la conexion.");
+        return -1;
+    }
+    else
+    {
+        log_error(logger, "Respuesta inesperada en handshake");
+        return -1;
+    }
 }
 
-void inicializar()
+void inicializar(char* path_proceso_inicial)
 {
+    cola_new       = queue_create();
+    cola_ready     = queue_create();
+    l_block        = list_create();
+    cpus_conectadas = list_create();
+
+    lista_global_mutex = list_create();
+
+    inicializar_mutex();
+    inicializar_semaforos();
+
     obtener_config();
     logger = iniciar_logger();
     if (logger == NULL)
@@ -95,10 +129,42 @@ void inicializar()
         exit(EXIT_FAILURE);
     }
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory);
-    if (socket_kernel_memory == -1)
+    if (socket_kernel_memory != -1)
     {
+        pthread_t h_memory;
+        int *socket_kernel_memory_h = malloc(sizeof(int));
+        *socket_kernel_memory_h = socket_kernel_memory;
+        pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);
+        pthread_detach(h_memory);
+    }
+    else{
         exit(EXIT_FAILURE);
     }
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
+
+    t_pcb* proceso_inicial = crear_proceso(0, 0, path_proceso_inicial); 
+    enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+
+    /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
+    operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
+    mas volvera a aparecer x eso aparte creamos un hilo que este pendiente en pasar a ready nuevos 
+    procesos*/ 
+}
+
+void inicializar_mutex(){
+    pthread_mutex_init(&mtx_ready, NULL);
+    pthread_mutex_init(&mtx_cpus, NULL);
+    pthread_mutex_init(&mtx_block,NULL);
+    pthread_mutex_init(&mtx_exec,NULL);
+    pthread_mutex_init(&mtx_new,NULL);
+    pthread_mutex_init(&mtx_interrupcion,NULL);
+    pthread_mutex_init(&mtx_mutex, NULL);
+    pthread_mutex_init(&mtx_ios, NULL);
+}
+void inicializar_semaforos(){
+    sem_init(&sem_hay_cpu_libre,      0, 0);
+    sem_init(&sem_hay_proceso_ready,  0, 0);
+    sem_init(&sem_hay_proceso_new,    0, 0);
+    sem_init(&sem_hay_proceso_block,  0, 0);
 }

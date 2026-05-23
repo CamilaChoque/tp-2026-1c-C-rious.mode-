@@ -1,0 +1,34 @@
+#ifndef KERNEL_MEMORY_HANDLER_H_
+#define KERNEL_MEMORY_HANDLER_H_
+
+#include <commons/string.h>
+#include <commons/collections/list.h>
+#include "../../utils/include/utils.h"
+#include "../../utils/include/protocolo.h"
+#include "../../utils/include/serializacion.h"
+#include "../../utils/include/contexto.h"
+
+extern t_registros *g_registros_cpu;
+extern sem_t sem_contexto;
+extern pthread_mutex_t g_mx_estado_cpu;
+
+/**
+ * @brief Estructura del memory stick.
+ */
+typedef struct
+{
+    uint32_t memory_stick_id; /*!< ID del memory stick */
+    int socket;               /*!< Socket de conexión con el memory stick */
+    char *ip;                 /*!< IP del memory stick */
+    char *puerto;             /*!< Puerto del memory stick */
+} t_memory_stick;
+
+extern t_list *lista_memory_sticks;
+extern pthread_mutex_t g_mx_lista_memory_sticks;
+
+void kernel_memory_handler(void *argumento);
+void recibir_memory_stick(int socket_kernel_memory);
+void ts_agregar_memory_stick(t_memory_stick *memory_stick);
+void ts_eliminar_memory_stick(t_memory_stick *memory_stick);
+
+#endif /* KERNEL_MEMORY_HANDLER_H_ */

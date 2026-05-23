@@ -5,11 +5,9 @@
 #include "../../utils/include/utils.h"
 #include "config_kernel_scheduler.h"
 #include "comunicaciones.h"
-// extern t_list* cpus_conectadas;
-// extern t_list* ios_conectadas;
-// extern int fd_kernel_memory;
-
-// Esto es para hacer una lista con los modulos conectados;
+#include "planificacion.h"
+#include "evaluaciones.h"
+#include "admin_mutex.h"
 
 #endif
 

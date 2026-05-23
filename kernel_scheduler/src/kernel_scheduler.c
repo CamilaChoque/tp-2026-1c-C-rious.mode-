@@ -1,127 +1,39 @@
 #include "../include/kernel_scheduler.h"
 
+t_list* cpus_conectadas;
+t_list* ios_conectadas;
+t_list* lista_global_mutex;
+pthread_mutex_t mtx_ios;
+
 int main(int argc, char *argv[])
 {
+
     saludar("kernel_scheduler");
-    inicializar();
+    inicializar(argv[1]); //arma las conexiones, inicializa loggers, config y empieza el 1er proceso
+    log_info(logger, "Servidor listo para recibir cliente");
+
+
+    //creamos un hilo que mande a ready el primer proceso creado como NEW y despues si llegan mas proceso en NEW pasa aca
+    pthread_t h_planificador_largo_plazo;
+    pthread_create(&h_planificador_largo_plazo,NULL,(void*)planificador_largo_plazo,NULL);
+    pthread_detach(h_planificador_largo_plazo);
+    
+    
+    //creamos un hilo que mande a ejeucta el primer proceso creado y despues si llegan mas proceso en ready tambien los ejecute
+    pthread_t h_planificador_corto_plazo;
+    pthread_create(&h_planificador_corto_plazo,NULL,(void*)planificador_corto_plazo,NULL);
+    pthread_detach(h_planificador_corto_plazo);
+    //creado asi xq si ponho un while(1) nunca ira al next while(1)
+
+
     while (1)
     {
         int socket_cliente = esperar_conexion(socket_servidor);
         if (socket_cliente != -1)
         {
-            void aceptar_conexion(int socket_cliente);
+            log_info(logger, "Nueva conexión recibida en socket: %d", socket_cliente);
+            aceptar_conexion(socket_cliente);
         }
     }
     return 0;
 }
-
-// socket_cpu = esperar_conexion(socket_servidor);
-// log_info(logger,"Se conecto cpu al kernel.");
-// socket_memory_stick = esperar_conexion(socket_servidor);
-// log_info(logger,"Se conecto memory stick al kernel.");
-// socket_swap = esperar_conexion(socket_servidor);
-// log_info(logger,"Se conecto swap al kernel.");
-// socket_io = esperar_conexion(socket_servidor);
-// log_info(logger,"Se conecto io al kernel.");
-
-// Este es un monohilo que compila, lo guardo como alternativa en caso de que no consiga hacer los multihilos.
-
-// void* aceptar_conexiones(void* arg) {
-//     while(1) {
-//         int socket_cliente = esperar_conexion(socket_servidor);
-
-//         int tipo = recibir_tipo(socket_cliente); // tenés que implementarlo
-
-//         switch(tipo) {
-//             case CPU:
-//                 socket_cpu = socket_cliente;
-//                 log_info(logger, "Se conecto CPU");
-//                 break;
-//             case MEMORY_STICK:
-//                 socket_memory_stick = socket_cliente;
-//                 log_info(logger, "Se conecto Memory Stick");
-//                 break;
-//             case SWAP:
-//                 socket_swap = socket_cliente;
-//                 log_info(logger, "Se conecto Swap");
-//                 break;
-//             case IO:
-//                 socket_io = socket_cliente;
-//                 log_info(logger, "Se conecto IO");
-//                 break;
-//         }
-//     }
-// }
-
-// No sirve, necesito el handshake para saber el tipo, usando el enum de protocolo.h,
-// ya con eso seria hasta mejor que los hilos actuales, ya que no se pisarian ni usarian a la par el esperar_servidor
-
-//     int* socket_cliente_hilo = malloc(sizeof(int));
-//     *socket_cliente_hilo = socket_cliente;
-
-//     switch(cod_op) {
-//         case CPU: // aca saque la linea del socket_cpu para evitar que un 2do cpu sobreescriba la conexion con el primer cpu.
-//                   // Aun no entiendo como arreglarlo, porque si saco esta linea, entonces puedo conectar multiples cpu sin pisarse, pero pierdo la capacidad de mandar un mensaje a los cpu, creo que la solucion es usar un recv, pero me falta confirmar.
-//             pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cliente_hilo);
-//             pthread_detach(hilo_cpu);
-//             break;
-
-//         case IO:
-//             socket_io = socket_cliente;
-//             pthread_create(&hilo_io, NULL, atender_io, socket_cliente_hilo);
-//             pthread_detach(hilo_io);
-//             break;
-
-//         case MEMORY_STICK:
-//             socket_memory_stick = socket_cliente;
-//             pthread_create(&hilo_memory_stick, NULL, atender_memory_stick, socket_cliente_hilo);
-//             pthread_detach(hilo_memory_stick);
-//             break;
-
-//         case SWAP:
-//             socket_swap = socket_cliente;
-//             pthread_create(&hilo_swap, NULL, atender_swap, socket_cliente_hilo);
-//             pthread_detach(hilo_swap);
-//             break;
-//         default:
-//             free(socket_cliente_hilo);
-//             break;
-//     }
-// }
-
-// void* atender_memory_stick(void* arg) {
-//     int socket = *(int*)arg;
-
-//     log_info(logger, "Se conecto memory stick al kernel.");
-//     log_info(logger, "Se conecto memory stick al kernel en socket %d", socket);
-//     close(socket);
-//     return NULL;
-// }
-
-// void* atender_swap(void* arg) {
-//     int socket = *(int*)arg;
-
-//     log_info(logger, "Se conecto swap al kernel.");
-//     log_info(logger, "Se conecto swap al kernel en socket %d", socket);
-//     close(socket);
-//     return NULL;
-// }
-
-// SON LOS ATENDER DE LOS MODULOS QUE NO TIENEN RELACION DIRECTA CON EL KERNEL_SCHEDULER, EN CASO DE QUE SI TENGAN RELACION PODES SUBIRLOS CON LOS DEMAS Y AJUSTAR EL ATENDER_CLIENTE PARA QUE LOS TOME.
-
-//     case CPU:
-//         atender_cpu(&socket_cliente);
-//         log_info(logger,"## CPU <ID> Conectada");break;
-//     case MEMORY_STICK:
-//         atender_io(&socket_cliente);
-//         log_info(logger,"## Memory Stick de <TAMANIO> Conectada");break;
-//     case -1:
-//         log_error(logger,"El cliente se desconecto");break;
-//     default:
-//         log_error(logger,"Operacion desconocida");
-//         close(socket_cliente);
-//         return NULL;
-//      }
-// }
-
-// Usar esto como referencia para usar el handshake con el kernel_memory, es lo que usa memory_stick para hacer el handshake
