@@ -33,11 +33,15 @@ void kernel_memory_handler(void *fd_kernel_memory)
             free(contexto);
             break;
         }
-        default:
+        case HANDSHAKE_OK:
+            log_info(logger, "Recibido Handshake OK: %d", operacion);
             break;
+        default:
+            log_error(logger, "Operacion no reconocida: %d", operacion);
+            close(socket_kernel_memory);
+            return;
         }
     }
-    close(socket_kernel_memory);
 }
 
 /**

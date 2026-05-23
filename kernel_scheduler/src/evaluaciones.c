@@ -48,7 +48,7 @@ void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_b
     for(int i = 0; i < list_size(lista); i++) {
         void* elemento = list_get(lista, i);
         if(condicion(elemento,valor_buscado)) {
-            return list_remove(l_block, i);
+            return list_remove(lista, i);
         }
     }
     return NULL;

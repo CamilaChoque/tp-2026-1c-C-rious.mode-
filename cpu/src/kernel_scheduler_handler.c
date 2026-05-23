@@ -58,10 +58,10 @@ void kernel_scheduler_handler(void *argumento)
             pthread_mutex_unlock(&g_mx_interrupciones);
             break;
         case HANDSHAKE_OK:
-            log_info(logger, "Que bueno que respondiste");
+            log_info(logger, "Recibido Handshake OK desde Kernel Scheduler: %d", operacion);
             break;
         default:
-            log_error(logger, "Operación no reconocida");
+            log_error(logger, "Operación no reconocida: %d", operacion);
             close(socket_kernel_scheduler);
             return;
         }
