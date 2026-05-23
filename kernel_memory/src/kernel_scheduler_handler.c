@@ -5,7 +5,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
 {
     while (1)
     {
-        t_paquete* paquete = llenar_paquete_para_deserializar(socket_kernel_scheduler);
+       /* t_paquete* paquete = llenar_paquete_para_deserializar(socket_kernel_scheduler);
 
         if (paquete == NULL)
         {
@@ -13,15 +13,20 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
             close(socket_kernel_scheduler);
             return;
         }
-
-        switch (paquete->codigo_operacion)
+        */
+        op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
+        switch (/*paquete->*/codigo_operacion)
         {
             case OBTENER_PATH:
-                obtener_path_handler (socket_kernel_scheduler, paquete->buffer, basepath, lista_procesos, logger);
+	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
+                obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path, basepath, logger);
+                liberar_buffer(buffer_obtener_path);
                 break;
 
             case FINALIZAR_PROCESO:
-                finalizar_proceso_handler(socket_kernel_scheduler, paquete->buffer, lista_procesos);
+	            t_buffer * buffer_finalizar_proceso = obtener_buffer(socket_kernel_scheduler);
+                finalizar_proceso_handler(socket_kernel_scheduler, buffer_finalizar_proceso, lista_procesos);
+                liberar_buffer(buffer_finalizar_proceso);
                 break;
 
             case ENVIAR_MOCK:
@@ -44,8 +49,8 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
 
             case HANDSHAKE_ERROR:
-                log_error(logger, "Handshake inváldo. Se desconectó el kernel scheduler");
-                eliminar_paquete(paquete);
+                log_error(logger, "Se desconectó el kernel scheduler");
+                //eliminar_paquete(paquete);
                 close(socket_kernel_scheduler);
                 return;
 
@@ -54,7 +59,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
         }
 
-        eliminar_paquete(paquete);
+        //eliminar_paquete(paquete);
     }
 }
 
@@ -67,21 +72,28 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
  * @param lista_procesos variable global
  * @param logger variable global
  */
-void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_list* lista_procesos, t_log* logger){
+void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath, t_log* logger){
+    uint32_t pid = leer_uint32_de_buffer(buffer);
     uint32_t len_path;
     char* path = leer_string_de_buffer(buffer, &len_path);
-    uint32_t pid = leer_uint32_de_buffer(buffer);
     t_pcb_memoria* procesoNuevo = crear_proceso (pid, path, basepath, logger);
-    //seccion critica 
-    pthread_mutex_lock(&mutex_procesos);
-    list_add (lista_procesos, procesoNuevo);
-    pthread_mutex_unlock(&mutex_procesos);
-    //estaria bueno hacer un chequeo de las cosas
-    enviar_op_code(socket_cliente, HANDSHAKE_OK);
-    free(path);
+    if (procesoNuevo != NULL){
+        //seccion critica 
+        pthread_mutex_lock(&mutex_procesos);
+        log_info(logger, "Entre a la zona critica");
+        list_add (lista_procesos, procesoNuevo);
+        pthread_mutex_unlock(&mutex_procesos);
+        log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
+        enviar_op_code(socket_cliente, HANDSHAKE_OK);
+    }
+    else{
+        log_info(logger, "algo fallo en la creacion del proceso");
+        enviar_op_code( socket_cliente, HANDSHAKE_ERROR);
+    }
+            free(path);
 }
 
-/*send al kernel scheduler que esta listo lo del PID 0*/
+
 /**
  * @brief hace el envio de un op_code
  * 

@@ -57,6 +57,9 @@ void kernel_scheduler_handler(void *argumento)
             g_interrupciones_pendientes = (g_pid_en_ejecucion == pid_recibido);
             pthread_mutex_unlock(&g_mx_interrupciones);
             break;
+        case HANDSHAKE_OK:
+            log_info(logger, "Que bueno que respondiste");
+            break;
         default:
             log_error(logger, "Operación no reconocida");
             close(socket_kernel_scheduler);

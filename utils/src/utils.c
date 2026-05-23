@@ -161,7 +161,7 @@ op_code recibir_operacion(int socket_cliente)
 void recibir_mensaje(int socket_cliente)
 {
 	uint32_t size = 0;
-	char *buffer = (char*) recibir_buffer((int*)&size, socket_cliente);
+	char *buffer = (char *)recibir_buffer((int *)&size, socket_cliente);
 	log_info(logger, "Me llego el mensaje %s", buffer);
 	free(buffer);
 }
@@ -221,16 +221,22 @@ uint32_t recibir_uint32(int socket_cliente)
 t_paquete *llenar_paquete_para_deserializar(int socket_cliente)
 {
 	t_paquete *paquete_a_deserializar = malloc(sizeof(t_paquete));
-	paquete_a_deserializar->codigo_operacion = recibir_operacion(socket_cliente);
+	// paquete_a_deserializar->codigo_operacion = recibir_operacion(socket_cliente);
 
 	// faltaria hacer algun control
 	uint32_t size_payload = recibir_uint32(socket_cliente);
-
-	// crea y llena el buffer
-	paquete_a_deserializar->buffer = crear_buffer(size_payload);
-	recv(socket_cliente, paquete_a_deserializar->buffer->stream, size_payload, MSG_WAITALL);
-
-	return paquete_a_deserializar;
+	if (size_payload > 0)
+	{
+		// crea y llena el buffer
+		paquete_a_deserializar->buffer = crear_buffer(size_payload);
+		recv(socket_cliente, paquete_a_deserializar->buffer, size_payload, MSG_WAITALL);
+		return paquete_a_deserializar;
+	}
+	else
+	{
+		paquete_a_deserializar->buffer = NULL;
+		return paquete_a_deserializar;
+	}
 }
 
 void terminar_programa(int conexion, t_log *logger, t_config *config)
