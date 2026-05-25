@@ -217,7 +217,7 @@ t_paquete *recibir_paquete(int socket_cliente)
 	return paquete_a_deserializar;
 }
 
-void agregar_buffer_a_pauqete(t_paquete *paquete, t_buffer *buffer)
+void agregar_buffer_a_paquete(t_paquete *paquete, t_buffer *buffer)
 {
 	if (paquete == NULL || buffer == NULL)
 	{
