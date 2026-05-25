@@ -113,8 +113,6 @@ t_paquete *crear_paquete(op_code codigo)
 {
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 	paquete->codigo_operacion = codigo;
-	// crear_buffer(paquete);
-	// recibir_buffer
 	return paquete;
 }
 
@@ -158,14 +156,6 @@ op_code recibir_operacion(int socket_cliente)
 	}
 }
 
-void recibir_mensaje(int socket_cliente)
-{
-	uint32_t size = 0;
-	char *buffer = (char *)recibir_buffer((int *)&size, socket_cliente);
-	log_info(logger, "Me llego el mensaje %s", buffer);
-	free(buffer);
-}
-
 void *serializar_paquete(t_paquete *paquete, int bytes)
 {
 	void *magic = malloc(bytes);
@@ -179,17 +169,6 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 	desplazamiento += paquete->buffer->size;
 
 	return magic;
-}
-
-void *recibir_buffer(uint32_t *size, int socket_cliente)
-{
-	// aca hay un problema, si lo usamos en otro contexto que no sea el de llenar paquete,
-	// va a hacer un segmentation fault porque no le hace malloc al buffer
-	void *buffer;
-	recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
-	buffer = malloc(*size);
-	recv(socket_cliente, buffer, *size, MSG_WAITALL);
-	return buffer;
 }
 
 /**
@@ -218,25 +197,42 @@ uint32_t recibir_uint32(int socket_cliente)
  * @param socket_cliente del que se recibe el mensaje
  * @return t_paquete* completo con op_code y buffer
  */
-t_paquete *llenar_paquete_para_deserializar(int socket_cliente)
+t_paquete *recibir_paquete(int socket_cliente)
 {
-	t_paquete *paquete_a_deserializar = malloc(sizeof(t_paquete));
-	// paquete_a_deserializar->codigo_operacion = recibir_operacion(socket_cliente);
+	op_code operacion = recibir_operacion(socket_cliente);
 
-	// faltaria hacer algun control
+	t_paquete paquete_a_deserializar = crear_paquete(operacion);
+
 	uint32_t size_payload = recibir_uint32(socket_cliente);
 	if (size_payload > 0)
 	{
 		// crea y llena el buffer
 		paquete_a_deserializar->buffer = crear_buffer(size_payload);
 		recv(socket_cliente, paquete_a_deserializar->buffer, size_payload, MSG_WAITALL);
-		return paquete_a_deserializar;
 	}
 	else
 	{
 		paquete_a_deserializar->buffer = NULL;
-		return paquete_a_deserializar;
 	}
+	return paquete_a_deserializar;
+}
+
+void agregar_buffer_a_pauqete(t_paquete *paquete, t_buffer *buffer)
+{
+	if (paquete == NULL || buffer == NULL)
+	{
+		log_error(logger, "Error: Paquete o Buffer apuntan a NULL");
+		return;
+	}
+
+	// Si ya existía un buffer residual en el paquete, lo liberamos para evitar Memory Leaks
+	if (paquete->buffer != NULL)
+	{
+		liberar_buffer(paquete->buffer);
+	}
+
+	// Asignamos el buffer al paquete
+	paquete->buffer = buffer;
 }
 
 void terminar_programa(int conexion, t_log *logger, t_config *config)
