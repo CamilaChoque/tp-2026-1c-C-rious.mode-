@@ -113,8 +113,6 @@ t_paquete *crear_paquete(op_code codigo)
 {
 	t_paquete *paquete = malloc(sizeof(t_paquete));
 	paquete->codigo_operacion = codigo;
-	// crear_buffer(paquete);
-	// recibir_buffer
 	return paquete;
 }
 
@@ -171,17 +169,6 @@ void *serializar_paquete(t_paquete *paquete, int bytes)
 	desplazamiento += paquete->buffer->size;
 
 	return magic;
-}
-
-void *recibir_buffer(uint32_t *size, int socket_cliente)
-{
-	// aca hay un problema, si lo usamos en otro contexto que no sea el de llenar paquete,
-	// va a hacer un segmentation fault porque no le hace malloc al buffer
-	void *buffer;
-	recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
-	buffer = malloc(*size);
-	recv(socket_cliente, buffer, *size, MSG_WAITALL);
-	return buffer;
 }
 
 /**
