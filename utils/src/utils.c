@@ -201,7 +201,7 @@ t_paquete *recibir_paquete(int socket_cliente)
 {
 	op_code operacion = recibir_operacion(socket_cliente);
 
-	t_paquete paquete_a_deserializar = crear_paquete(operacion);
+	t_paquete *paquete_a_deserializar = crear_paquete(operacion);
 
 	uint32_t size_payload = recibir_uint32(socket_cliente);
 	if (size_payload > 0)
