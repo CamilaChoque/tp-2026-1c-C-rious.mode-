@@ -51,16 +51,9 @@ void ejecutar_FIFO(t_pcb* pcb)
     t_cpu* cpu = despachar_proceso(pcb);
 }
 
-
-
 void ejecutar_RR(t_pcb* pcb)
 {
-    t_cpu* cpu = despachar_proceso(pcb);
-    if (cpu == NULL)
-    {
-        log_info(logger, "## (%d) No hay CPU disponible, vuelve a READY", pcb->pid);
-        return;
-    }
+    t_cpu* cpu=despachar_proceso(pcb);
 
     cpu->proceso_actual=pcb;
 
@@ -146,7 +139,7 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 void* contador_tiempo(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
-    usleep(tiempo_quantum*1000); //pregunta: microsegundos
+    usleep(tiempo_quantum*1000); //usleep: entiendo microsegundos
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
     free(cpu_trabajando);
