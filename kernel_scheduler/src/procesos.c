@@ -15,7 +15,7 @@ t_pcb* crear_proceso(uint32_t pid,uint32_t prioridad,char* path){
     queue_push(cola_new,pcb); 
     pthread_mutex_unlock(&mtx_new);
 
-
+    sem_post(&sem_hay_proceso_new);
     log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pid);
 
     return pcb;
@@ -47,21 +47,19 @@ bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     }
 }
 
-t_cpu* despachar_proceso(t_pcb* pcb) {
+void despachar_proceso(t_pcb* pcb) {
     pthread_mutex_lock(&mtx_cpus);
     t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
-    
+    pthread_mutex_unlock(&mtx_cpus);
     if (cpu == NULL) {
         log_info(logger, "No hay CPUs disponibles, el proceso %u vuelve a Ready", pcb->pid);
+        pthread_mutex_lock(&mtx_ready);
         queue_push(cola_ready, pcb);
-        pthread_mutex_unlock(&mtx_cpus);
-        return NULL;
+        pthread_mutex_unlock(&mtx_ready);
     }
 
     cpu->estado = OCUPADO;
-    pthread_mutex_unlock(&mtx_cpus);
-
     pasar_a_exec(pcb, cpu);
-    return cpu;
+    
 }
 

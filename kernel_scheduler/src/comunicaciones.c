@@ -36,9 +36,11 @@ void *atender_cliente(void *arg)
             list_add(cpus_conectadas, cpu);
             pthread_mutex_unlock(&mtx_cpus);
 
+            sem_post(&sem_hay_cpu_libre);
+            
             log_info(logger, "## CPU %d Conectada", id_cpu);
 
-            sem_post(&sem_hay_cpu_libre);
+            
 
             // ponerlo en una funcion para que sea mas claro: linea 46 al 48
             t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);

@@ -11,6 +11,7 @@ void planificador_largo_plazo(){
     t_pcb* pcb;
     while(1){
         sem_wait(&sem_hay_proceso_new);
+        pthread_mutex_lock(&mtx_new);
         pcb=(t_pcb*)queue_pop(cola_new);
         pthread_mutex_unlock(&mtx_new);
 
@@ -20,10 +21,6 @@ void planificador_largo_plazo(){
         }else{
             pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
         }
-        
-        
-        
-        
     }
 }
 
@@ -52,8 +49,6 @@ void ejecutar_algoritmo (t_pcb* pcb){
 void ejecutar_FIFO(t_pcb* pcb)
 {
     t_cpu* cpu = despachar_proceso(pcb);
-    if (cpu == NULL)
-    log_info(logger, "## (%d) No hay CPU disponible, vuelve a READY", pcb->pid);
 }
 
 
@@ -97,7 +92,7 @@ void pasar_a_ready(t_pcb* pcb){
     queue_push(cola_ready,pcb);
     pthread_mutex_unlock(&mtx_ready);
 
-    sem_post(&sem_hay_proceso_ready); //y
+    sem_post(&sem_hay_proceso_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
 }

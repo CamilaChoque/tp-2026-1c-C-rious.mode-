@@ -7,6 +7,6 @@
 
 t_pcb* crear_proceso(uint32_t pid,uint32_t prioridad,char* path);
 bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones);
-
+void despachar_proceso(t_pcb* pcb);
 
 #endif
