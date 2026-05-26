@@ -120,8 +120,9 @@ void *atender_cpu(void *arg)
             int tamanio_nombre;
             char *nombre_recibido = (char *)recibir_buffer(&tamanio_nombre, socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
-
-            log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
+            
+            mutex_create(nombre_recibido,proceso);
+            /*log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
 
             t_mutex *nuevo_mutex = malloc(sizeof(t_mutex));
             nuevo_mutex->nombre = malloc(strlen(nombre_recibido) + 1);
@@ -133,7 +134,7 @@ void *atender_cpu(void *arg)
 
             pthread_mutex_lock(&mtx_mutex);
             list_add(lista_global_mutex, nuevo_mutex);
-            pthread_mutex_unlock(&mtx_mutex);
+            pthread_mutex_unlock(&mtx_mutex);*/
 
             free(nombre_recibido);
             break;

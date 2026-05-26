@@ -29,6 +29,7 @@ int main(int argc, char *argv[])
     while (1)
     {
         int socket_cliente = esperar_conexion(socket_servidor);
+        
         if (socket_cliente != -1)
         {
             log_info(logger, "Nueva conexión recibida en socket: %d", socket_cliente);
