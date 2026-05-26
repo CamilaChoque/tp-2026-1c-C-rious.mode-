@@ -139,13 +139,14 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 void* contador_tiempo(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
-    usleep(tiempo_quantum*1000); //usleep: entiendo microsegundos
+    usleep(tiempo_quantum*1000); //usleep: entiende microsegundos
+    
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
-    free(cpu_trabajando);
+    //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
+    cpu_trabajando->estado=LIBRE;
 
-    return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
-    //falta: que se cancele interrupcion cuando llega un opcode=solic_cpu
+    return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
 
 
