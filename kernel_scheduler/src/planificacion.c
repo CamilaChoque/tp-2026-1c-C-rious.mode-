@@ -10,19 +10,19 @@ t_cpu* despachar_proceso(t_pcb* pcb);
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
     while(1){
-        pthread_mutex_lock(&mtx_new);
+        sem_wait(&sem_hay_proceso_new);
         pcb=(t_pcb*)queue_pop(cola_new);
         pthread_mutex_unlock(&mtx_new);
 
         bool confirmacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
         if(confirmacion){
-            sem_post(&sem_hay_proceso_new);
+            pasar_a_ready(pcb);
         }else{
             pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
         }
         
-        sem_wait(&sem_hay_proceso_new);
-        pasar_a_ready(pcb);
+        
+        
         
     }
 }
