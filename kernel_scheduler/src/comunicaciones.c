@@ -108,15 +108,19 @@ void *atender_cpu(void *arg)
 
     t_cpu *cpu_actual = extraer_elemento(cpus_conectadas, por_cpu, &socket);
 
-    op_code cod_op = recibir_operacion(socket);
-    while (cod_op != HANDSHAKE_ERROR)
+    
+    while (1)
     {
+        op_code cod_op = recibir_operacion(socket);
+        if(cod_op != PROCESO_DESALOJADO && algoritmo=="RR"){
+            cancelar_quantum(socket);
+        }
         switch (cod_op)
         {
 
         case SYSCALL_MUTEX_CREATE:
         {
-
+            
             int tamanio_nombre;
             char *nombre_recibido = (char *)recibir_buffer(&tamanio_nombre, socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
@@ -176,7 +180,7 @@ void *atender_cpu(void *arg)
 
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            cancelar_quantum(socket);
+            
 
             if (list_find(l_block, en_io_sleep) != NULL)
             { // si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
@@ -201,7 +205,7 @@ void *atender_cpu(void *arg)
 
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            cancelar_quantum(socket);
+            
             pasar_a_block(proceso, cpu_actual);
 
             if (list_find(l_block, en_io_stdin) == NULL)
@@ -232,7 +236,6 @@ void *atender_cpu(void *arg)
 
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            cancelar_quantum(socket);
             pasar_a_block(proceso, cpu_actual);
 
             t_paquete *paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
@@ -280,16 +283,14 @@ void *atender_cpu(void *arg)
             t_pcb *proceso = extraer_elemento(l_exec, por_pid, &pid_buscado);
             pthread_mutex_unlock(&mtx_exec);
 
-            if (proceso != NULL)
+            if (proceso != NULL && cpu_actual != NULL)
             {
-                if (cpu_actual != NULL)
-                {
-                    cpu_actual->estado = LIBRE;
-                }
+                cpu_actual->estado = LIBRE;
+                sem_post(&sem_hay_cpu_libre);
 
                 log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY", proceso->pid);
                 pasar_a_ready(proceso);
-                sem_post(&sem_hay_cpu_libre);
+                
             }
             break;
         }
@@ -299,7 +300,6 @@ void *atender_cpu(void *arg)
             break;
         }
         }
-        cod_op = recibir_operacion(socket);
     }
     log_info(logger, "CPU desconectada, socket %d", socket);
     close(socket);
