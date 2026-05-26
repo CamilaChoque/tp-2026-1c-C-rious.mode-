@@ -95,7 +95,7 @@ void pasar_a_ready(t_pcb* pcb){
     queue_push(cola_ready,pcb);
     pthread_mutex_unlock(&mtx_ready);
 
-    sem_post(&sem_hay_proceso_ready); //y
+    sem_post(&sem_hay_proceso_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
 }

@@ -378,14 +378,15 @@ void *atender_memoria(void *arg)
 
             int tamanio;
             void *string = recibir_buffer((int *)&tamanio, socket);
-            t_paquete *paquete = crear_paquete(IO_STDOUT);
-            paquete->buffer = crear_buffer((sizeof(uint32_t) * 4) + tamanio);
-            uint32_t len = string_length(string);
-            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pid);
-            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)tamanio);
-            agregar_string_a_buffer(paquete->buffer, len, (char *)string);
 
+            t_paquete *paquete = crear_paquete(IO_STDOUT);
+            paquete->buffer = crear_buffer((sizeof(uint32_t) * 2) + tamanio);
+            // uint32_t len = string_length(string);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pid);
+            // agregar_uint32_a_buffer(paquete->buffer, (uint32_t)tamanio);
+            // agregar_string_a_buffer(paquete->buffer, len, (char *)string);
+
+            // agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pid);
             // agregar_uint32_a_buffer(paquete->buffer,(uint32_t)tamanio);
             agregar_string_a_buffer(paquete->buffer, (uint32_t)tamanio, (char *)string);
 
@@ -415,7 +416,7 @@ void *atender_memoria(void *arg)
 
             if (proceso != NULL)
             {
-                log_info(logger, "## (%d) Finaliza guardado en memoria de STDIN, pasa a READY", proceso->pid);
+                log_info(logger, "## (%d) finalizó IO y pasa a READY", proceso->pid);
                 pasar_a_ready(proceso);
             }
             break;
