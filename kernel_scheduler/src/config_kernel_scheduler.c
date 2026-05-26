@@ -144,7 +144,10 @@ void inicializar(char* path_proceso_inicial)
     log_info(logger, "Servidor listo para recibir clientes");
 
     t_pcb* proceso_inicial = crear_proceso(0, 0, path_proceso_inicial); 
-    enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+    bool exito enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+    if(exito){
+        sem_post(&sem_hay_proceso_new);
+    }
 
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
     operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
