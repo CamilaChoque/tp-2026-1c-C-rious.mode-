@@ -22,7 +22,6 @@ t_pcb* crear_proceso(uint32_t pid,uint32_t prioridad,char* path){
 }
 
 bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
-
     t_paquete* paquete = crear_paquete(OBTENER_PATH);
 
     uint32_t len_path = (uint32_t)(strlen(path_instrucciones)+1);
@@ -33,18 +32,6 @@ bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-
-    op_code respuesta = recibir_operacion(socket_kernel_memory);
-    if (respuesta == HANDSHAKE_OK){
-        log_info(logger, "Memoria confirmo proceso %u. Pasa a READY", pcb->pid);
-        return true;
-        //pasar_a_ready(pcb);
-    }
-    else {
-        log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
-        return false;
-        //pasar_a_exit(pcb,NULL, "ERROR_CREACION"); // No me convence hardcodear el motivo 
-    }
 }
 
 t_cpu* despachar_proceso(t_pcb* pcb) {

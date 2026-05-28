@@ -128,7 +128,7 @@ void inicializar(char* path_proceso_inicial)
         perror("No se puede crear el logger");
         exit(EXIT_FAILURE);
     }
-    socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory);
+    socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
     if (socket_kernel_memory != -1)
     {
         pthread_t h_memory;
