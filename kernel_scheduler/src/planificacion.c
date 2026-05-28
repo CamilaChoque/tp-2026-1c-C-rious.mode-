@@ -144,8 +144,6 @@ void* contador_tiempo(void* arg){
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
-    cpu_trabajando->estado=LIBRE;
-
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
 
@@ -163,8 +161,6 @@ void cancelar_quantum(int socket)
             pthread_cancel(cpu->h_quantum);
             log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
         }
-        cpu->estado = LIBRE;
-        cpu->proceso_actual = NULL;
     }
     pthread_mutex_unlock(&mtx_cpus);
     sem_post(&sem_hay_cpu_libre);
