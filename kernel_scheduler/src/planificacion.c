@@ -15,8 +15,8 @@ void planificador_largo_plazo(){
         pcb=(t_pcb*)queue_pop(cola_new);
         pthread_mutex_unlock(&mtx_new);
 
-        bool confirmacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
-        if(confirmacion){
+        op_code operacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
+        if(operacion==PROCESO_CREADO){
             pasar_a_ready(pcb);
         }else{
             pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
@@ -164,6 +164,7 @@ void cancelar_quantum(int socket)
             log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
         }
         cpu->estado = LIBRE;
+        cpu->proceso_actual = NULL;
     }
     pthread_mutex_unlock(&mtx_cpus);
     sem_post(&sem_hay_cpu_libre);

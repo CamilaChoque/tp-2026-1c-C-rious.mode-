@@ -14,7 +14,7 @@ void *atender_cliente(void *arg)
 
     op_code cod_op = recibir_operacion(socket_cliente);
 
-    while (cod_op != HANDSHAKE_ERROR)
+    while (1)
     {
 
         switch (cod_op)
@@ -112,9 +112,7 @@ void *atender_cpu(void *arg)
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
-        if(cod_op != PROCESO_DESALOJADO && algoritmo=="RR"){
-            cancelar_quantum(socket);
-        }
+        
         switch (cod_op)
         {
 
@@ -300,6 +298,11 @@ void *atender_cpu(void *arg)
             break;
         }
         }
+        if(cod_op != PROCESO_DESALOJADO && strcmp(algoritmo, "RR") == 0){
+            cancelar_quantum(socket);
+        }
+        cpu_actual->estado = LIBRE;
+                sem_post(&sem_hay_cpu_libre);
     }
     log_info(logger, "CPU desconectada, socket %d", socket);
     close(socket);
@@ -315,7 +318,7 @@ void *atender_io(void *arg)
     log_info(logger, "Se conecto io al kernel en socket %d", socket);
 
     op_code cod_op = recibir_operacion(socket);
-    while (cod_op != HANDSHAKE_ERROR)
+    while (1)
     {
         switch (cod_op)
         {
@@ -367,7 +370,7 @@ void *atender_memoria(void *arg)
 
     op_code cod_op = recibir_operacion(socket);
 
-    while (cod_op != HANDSHAKE_ERROR)
+    while (1)
     {
 
         switch (cod_op)
