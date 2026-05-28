@@ -106,8 +106,7 @@ void *atender_cpu(void *arg)
 
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
 
-    t_cpu *cpu_actual = extraer_elemento(cpus_conectadas, por_cpu, &socket); //cambiar a obtener_cpu sin eliminar listas
-
+    t_cpu *cpu_actual = obtener_cpu(cpus_conectadas, por_cpu, &socket)
     
     while (1)
     {
@@ -119,7 +118,7 @@ void *atender_cpu(void *arg)
         case SYSCALL_MUTEX_CREATE:
         {
             
-            int tamanio_nombre;
+            uint32_t tamanio_nombre;
             char *nombre_recibido = (char *)recibir_buffer(&tamanio_nombre, socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
             
@@ -177,7 +176,6 @@ void *atender_cpu(void *arg)
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
             
-
             if (list_any_satisfy(l_block, en_io_sleep))
             { // si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                 // proceso->contexto_io=(t_cxt_sleep*)contexto;
@@ -441,14 +439,17 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     solicitud->valor = false;
 
     uint32_t size;
-    void *stream_std = recibir_buffer((int *)&size, socket_cliente); // bytes del sockets
-    void *buffer = stream_std;
+    void *stream_std = recibir_buffer(&size, socket_cliente); // bytes del sockets
+    //void *buffer = stream_std;
+    t_buffer buffer;
+    buffer.stream=stream_std;
+    buffer.offset=0;
 
     uint32_t len_nombre;
-    leer_buffer(buffer, &len_nombre, sizeof(uint32_t));
+    leer_buffer(&buffer, &len_nombre, sizeof(uint32_t));
 
     solicitud->nombre = malloc(len_nombre);
-    leer_buffer(buffer, solicitud->nombre, len_nombre);
+    leer_buffer(&buffer, solicitud->nombre, len_nombre);
 
     liberar_buffer(buffer);
     free(stream_std);

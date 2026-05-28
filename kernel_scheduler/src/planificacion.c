@@ -153,7 +153,7 @@ void cancelar_quantum(int socket)
 {
     pthread_mutex_lock(&mtx_cpus);
     
-    t_cpu* cpu = extraer_elemento(cpus_conectadas,por_cpu,&socket);
+    t_cpu* cpu = obtener_cpu(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL)
     {
         if (strcmp(algoritmo, "RR") == 0)

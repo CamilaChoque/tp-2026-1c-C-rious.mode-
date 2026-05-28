@@ -13,6 +13,8 @@ bool esta_disponible_io(void* arg);
 char* cod_op_a_string(op_code cod_op);
 
 void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado);
+t_cpu* obtener_cpu(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado);
+int obtener_indice(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado);
 bool por_operacion(void* arg1,void* arg2);
 bool por_mutex(void* arg1,void* arg2);
 bool por_pid(void* arg1,void* arg2);
