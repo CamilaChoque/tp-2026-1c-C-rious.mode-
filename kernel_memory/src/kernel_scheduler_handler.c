@@ -29,6 +29,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 paquete_envio->buffer = buffer_envio;
                 enviar_paquete(paquete_envio, socket_kernel_scheduler);
                 eliminar_paquete(paquete_envio);
+                break;
 
             case SYSCALL_STDIN:
                 usleep(2000);
