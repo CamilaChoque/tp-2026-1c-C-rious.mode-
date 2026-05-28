@@ -83,24 +83,14 @@ void *atender_cliente(void *arg)
     int socket_cliente = *(int *)arg;
     free(arg); // xq no lo usaremos mas
     op_code codigo_operacion = recibir_operacion(socket_cliente);
-    /*t_paquete *paquete = llenar_paquete_para_deserializar(socket_cliente);
-
-        if (paquete == NULL){
-            log_error(logger, "Cliente desconectado");
-            close(socket_cliente);
-            return NULL;
-        }*/
-
-    switch (/*paquete->*/ codigo_operacion)
+   
+    switch (codigo_operacion)
     {
     case CPU:
         log_info(logger, "CPU Conectada");
-        /*uint32_t cpuID = leer_uint32_de_buffer(paquete->buffer);
-        eliminar_paquete(paquete);*/
-        uint32_t size_payload;
-        recv(socket_cliente, &size_payload, sizeof(uint32_t), MSG_WAITALL);
-        uint32_t cpuID;
-        recv(socket_cliente, &cpuID, sizeof(uint32_t), MSG_WAITALL);
+        t_buffer* buffer_cpu = obtener_buffer(socket_cliente);
+        uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
+        liberar_buffer(buffer_cpu);
         monitor_agregar_cpu_a_lista(cpuID);
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
         log_info(logger, "se recibio una cpu con CPU ID %d", cpuID);
@@ -110,31 +100,26 @@ void *atender_cliente(void *arg)
 
     case KERNEL_SCHEDULER:
         log_info(logger, "Kernel Scheduler Conectado");
-        // eliminar_paquete(paquete);
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
         atender_kernel_scheduler(socket_cliente);
         break;
 
     case MEMORY_STICK:
         log_info(logger, "Memory Stick conectado");
-        // eliminar_paquete(paquete);
         //  atender_memory_stick(socket_cliente);
         break;
 
     case SWAP:
         log_info(logger, "Swap conectado");
-        // eliminar_paquete(paquete);
         break;
 
     case HANDSHAKE_ERROR:
         log_error(logger, "Cliente desconectado");
-        // eliminar_paquete(paquete);
         close(socket_cliente);
         return NULL;
 
     default:
         log_error(logger, "Operacion desconocida");
-        // eliminar_paquete(paquete);
         close(socket_cliente);
         return NULL;
     }

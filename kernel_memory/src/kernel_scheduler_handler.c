@@ -5,17 +5,9 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
 {
     while (1)
     {
-       /* t_paquete* paquete = llenar_paquete_para_deserializar(socket_kernel_scheduler);
-
-        if (paquete == NULL)
-        {
-            log_error(logger, "Kernel Scheduler desconectado");
-            close(socket_kernel_scheduler);
-            return;
-        }
-        */
+       
         op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
-        switch (/*paquete->*/codigo_operacion)
+        switch (odigo_operacion)
         {
             case OBTENER_PATH:
 	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
