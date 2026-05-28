@@ -7,7 +7,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
     {
        
         op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
-        switch (odigo_operacion)
+        switch (codigo_operacion)
         {
             case OBTENER_PATH:
 	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
