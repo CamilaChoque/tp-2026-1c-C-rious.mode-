@@ -45,13 +45,30 @@ char* estado_a_string(estados_t estado)
 }
 
 void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
+    int indice = obtener_indice(lista,condicion,valor_buscado);
+    if(obtener_indice!=-1){
+        list_remove(lista,indice);
+    }else{
+        NULL;
+    }
+}
+t_cpu* obtener_cpu(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
+    int indice = obtener_indice(lista,condicion,valor_buscado);
+    if(obtener_indice!=-1){
+        list_get(lista,indice);
+    }else{
+        NULL;
+    }
+}
+
+int obtener_indice(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
     for(int i = 0; i < list_size(lista); i++) {
         void* elemento = list_get(lista, i);
         if(condicion(elemento,valor_buscado)) {
-            return list_remove(lista, i);
+            return i;
         }
     }
-    return NULL;
+    return -1;
 }
 
 bool por_operacion(void* arg1, void* arg2){

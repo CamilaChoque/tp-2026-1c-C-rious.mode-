@@ -64,7 +64,7 @@ void esperar_clientes(int socket_servidor, t_log *logger)
         {
             pthread_t hilo_cliente; // crea un hilo generico
 
-            int *socket_cliente_hilo = malloc(sizeof(int)); // YSAAC: aca no seria mejor una variable tipo socket en vez del int? para no llamar a una variable mas grande de lo que siempre tendras
+            int *socket_cliente_hilo = malloc(sizeof(int));
             *socket_cliente_hilo = socket_cliente;
 
             int result = pthread_create(&hilo_cliente, NULL, (void *)atender_cliente, socket_cliente_hilo);
