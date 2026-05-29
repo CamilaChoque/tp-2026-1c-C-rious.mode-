@@ -15,8 +15,8 @@ void planificador_largo_plazo(){
         pcb=(t_pcb*)queue_pop(cola_new);
         pthread_mutex_unlock(&mtx_new);
 
-        bool confirmacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
-        if(confirmacion){
+        op_code operacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
+        if(operacion==PROCESO_CREADO){
             pasar_a_ready(pcb);
         }else{
             pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
@@ -144,8 +144,6 @@ void* contador_tiempo(void* arg){
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
-    cpu_trabajando->estado=LIBRE;
-
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
 
@@ -155,7 +153,7 @@ void cancelar_quantum(int socket)
 {
     pthread_mutex_lock(&mtx_cpus);
     
-    t_cpu* cpu = extraer_elemento(cpus_conectadas,por_cpu,&socket);
+    t_cpu* cpu = obtener_cpu(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL)
     {
         if (strcmp(algoritmo, "RR") == 0)
@@ -163,7 +161,6 @@ void cancelar_quantum(int socket)
             pthread_cancel(cpu->h_quantum);
             log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
         }
-        cpu->estado = LIBRE;
     }
     pthread_mutex_unlock(&mtx_cpus);
     sem_post(&sem_hay_cpu_libre);

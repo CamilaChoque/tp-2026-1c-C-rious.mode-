@@ -14,7 +14,7 @@ void *atender_cliente(void *arg)
 
     op_code cod_op = recibir_operacion(socket_cliente);
 
-    while (cod_op != HANDSHAKE_ERROR)
+    while (1)
     {
 
         switch (cod_op)
@@ -107,22 +107,24 @@ void *atender_cpu(void *arg)
 
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
 
-    t_cpu *cpu_actual = extraer_elemento(cpus_conectadas, por_cpu, &socket);
-
-    op_code cod_op = recibir_operacion(socket);
-    while (cod_op != HANDSHAKE_ERROR)
+    t_cpu *cpu_actual = obtener_cpu(cpus_conectadas, por_cpu, &socket)
+    
+    while (1)
     {
+        op_code cod_op = recibir_operacion(socket);
+        
         switch (cod_op)
         {
 
         case SYSCALL_MUTEX_CREATE:
         {
-
-            int tamanio_nombre;
+            
+            uint32_t tamanio_nombre;
             char *nombre_recibido = (char *)recibir_buffer(&tamanio_nombre, socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
-
-            log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
+            
+            mutex_create(nombre_recibido,proceso);
+            /*log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
 
             t_mutex *nuevo_mutex = malloc(sizeof(t_mutex));
             nuevo_mutex->nombre = malloc(strlen(nombre_recibido) + 1);
@@ -134,7 +136,7 @@ void *atender_cpu(void *arg)
 
             pthread_mutex_lock(&mtx_mutex);
             list_add(lista_global_mutex, nuevo_mutex);
-            pthread_mutex_unlock(&mtx_mutex);
+            pthread_mutex_unlock(&mtx_mutex);*/
 
             free(nombre_recibido);
             break;
@@ -169,23 +171,20 @@ void *atender_cpu(void *arg)
 
         case SYSCALL_IO_SLEEP:
         {
-            // int pid_proceso = recibir_pid(socket); que no reciba PID, era necesario para saber que proceso debo yo manejar pero la CPU ya me lo dice
             t_cxt_sleep *contexto = recv_contexto_sleep(socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
             proceso->peticion_externa = IO_SLEEP;
-
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            cancelar_quantum(socket);
-
-            if (list_find(l_block, en_io_sleep) != NULL)
+            
+            if (list_any_satisfy(l_block, en_io_sleep))
             { // si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                 // proceso->contexto_io=(t_cxt_sleep*)contexto;
                 pasar_a_block(proceso, cpu_actual);
             }
             else
             {
-                enviar_interrupcion(cpu_actual, INTERRUPCION);
+                enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
                 enviar_IO(IO_SLEEP, contexto);
             }
             break;
@@ -193,57 +192,41 @@ void *atender_cpu(void *arg)
 
         case SYSCALL_IO_STDIN:
         {
-
+            
             t_cxt_std *contexto = recv_contexto_std(socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
             proceso->peticion_externa = IO_STDIN;
-            proceso->contexto_io = (void *)contexto;
-
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            cancelar_quantum(socket);
-            pasar_a_block(proceso, cpu_actual);
-
-            if (list_find(l_block, en_io_stdin) == NULL)
-            {
-                t_paquete *paquete = crear_paquete(IO_STDIN);
-                paquete->buffer = crear_buffer(0);
-
-                agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->pid);
-                agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
-                agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->direc_logica);
-                t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io);
-                if (io_disponible != NULL)
-                {
-                    enviar_paquete(paquete, io_disponible->socket_fd);
-                }
-                eliminar_paquete(paquete);
+            if (list_any_satisfy(l_block, en_io_stdin))
+            { 
+                pasar_a_block(proceso, cpu_actual);
             }
+            else
+            {
+                enviar_interrupcion(cpu_actual, INTERRUPCION);
+                enviar_IO(IO_STDIN, contexto);
+            }
+            
             break;
         }
 
         case SYSCALL_IO_STDOUT:
-        {
-
+        {   
             t_cxt_std *contexto = recv_contexto_std(socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
             proceso->peticion_externa = IO_STDOUT;
-            proceso->contexto_io = (void *)contexto;
-
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            cancelar_quantum(socket);
-            pasar_a_block(proceso, cpu_actual);
-
-            t_paquete *paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
-            paquete->buffer = crear_buffer(0);
-
-            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->pid);
-            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
-            agregar_uint32_a_buffer(paquete->buffer, contexto->direc_logica);
-            enviar_paquete(paquete, socket_kernel_memory);
-            eliminar_paquete(paquete);
-
+            if (list_any_satisfy(l_block, en_io_stdout))
+            { 
+                pasar_a_block(proceso, cpu_actual);
+            }
+            else
+            {
+                enviar_interrupcion(cpu_actual, INTERRUPCION);
+                enviar_IO(IO_STDOUT, contexto,socket);
+            }
             break;
         }
         case SYSCALL_INIT_PROC:
@@ -280,16 +263,10 @@ void *atender_cpu(void *arg)
             t_pcb *proceso = extraer_elemento(l_exec, por_pid, &pid_buscado);
             pthread_mutex_unlock(&mtx_exec);
 
-            if (proceso != NULL)
+            if (proceso != NULL && cpu_actual != NULL)
             {
-                if (cpu_actual != NULL)
-                {
-                    cpu_actual->estado = LIBRE;
-                }
-
-                log_info(logger, "## (%d) Desalojado por fin de quantum, vuelve a READY", proceso->pid);
-                pasar_a_ready(proceso);
-                sem_post(&sem_hay_cpu_libre);
+                log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY", proceso->pid);
+                pasar_a_ready(proceso);   
             }
             break;
         }
@@ -299,7 +276,12 @@ void *atender_cpu(void *arg)
             break;
         }
         }
-        cod_op = recibir_operacion(socket);
+        if(cod_op != PROCESO_DESALOJADO && strcmp(algoritmo, "RR") == 0){
+            cancelar_quantum(socket);
+        }
+        cpu_actual->estado = LIBRE;
+        cpu->proceso_actual = NULL;
+        sem_post(&sem_hay_cpu_libre);
     }
     log_info(logger, "CPU desconectada, socket %d", socket);
     close(socket);
@@ -315,7 +297,7 @@ void *atender_io(void *arg)
     log_info(logger, "Se conecto io al kernel en socket %d", socket);
 
     op_code cod_op = recibir_operacion(socket);
-    while (cod_op != HANDSHAKE_ERROR)
+    while (1)
     {
         switch (cod_op)
         {
@@ -367,7 +349,7 @@ void *atender_memoria(void *arg)
 
     op_code cod_op = recibir_operacion(socket);
 
-    while (1) // antes se verificaba con handshake_error, pero no es necesario, el handshake_kernel_memory ya te lo verifica
+    while (1)
     {
 
         switch (cod_op)
@@ -462,14 +444,17 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     solicitud->valor = false;
 
     uint32_t size;
-    void *stream_std = recibir_buffer((int *)&size, socket_cliente); // bytes del sockets
-    void *buffer = stream_std;
+    void *stream_std = recibir_buffer(&size, socket_cliente); // bytes del sockets
+    //void *buffer = stream_std;
+    t_buffer buffer;
+    buffer.stream=stream_std;
+    buffer.offset=0;
 
     uint32_t len_nombre;
-    leer_buffer(buffer, &len_nombre, sizeof(uint32_t));
+    leer_buffer(&buffer, &len_nombre, sizeof(uint32_t));
 
     solicitud->nombre = malloc(len_nombre);
-    leer_buffer(buffer, solicitud->nombre, len_nombre);
+    leer_buffer(&buffer, solicitud->nombre, len_nombre);
 
     liberar_buffer(buffer);
     free(stream_std);
@@ -571,7 +556,7 @@ void enviar_KM(op_code operacion, t_cxt_memoria *pedido, int socket_fd)
     enviar_paquete(paquete, socket_fd);
     eliminar_paquete(paquete);
 }
-void enviar_IO(op_code operacion, void *arg)
+void enviar_IO(op_code operacion, void *arg, int socket)
 {
 
     t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io);
@@ -598,11 +583,11 @@ void enviar_IO(op_code operacion, void *arg)
             eliminar_paquete(paquete);
             return;
         }
-        enviar_paquete(paquete, io_disponible->socket_fd);
+        enviar_paquete(paquete, socket);
     }
     else
     {
-        log_info(logger, "no hay IO's disponibles para enviar mensaje"); // a evaluacion
+        log_info(logger, "no hay IO's disponibles para enviar mensaje");
         return;
     }
 }
