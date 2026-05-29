@@ -300,7 +300,7 @@ void *atender_io(void *arg)
     {
         switch (cod_op)
         {
-        case FIN_IO:
+        case FIN_IO: //28/05: SERA 3 TIPOS DE FIN_IO NO 1. EN
         {
             int pid_buscado;
             recv(socket, &pid_buscado, sizeof(int), MSG_WAITALL);
