@@ -235,6 +235,19 @@ void agregar_buffer_a_paquete(t_paquete *paquete, t_buffer *buffer)
 	paquete->buffer = buffer;
 }
 
+/**
+ * @brief funcion que hace recv del size y el stream del buffer a recibir
+ * 
+ * @param socket_kernel_scheduler 
+ * @return t_buffer* 
+ */
+t_buffer* recibir_buffer (int socket_cliente){
+    uint32_t size = recibir_uint32(socket_cliente);
+	t_buffer* buffer = crear_buffer(size);
+	recv(socket_cliente, buffer->stream, size, MSG_WAITALL);
+    return buffer;
+}
+
 void terminar_programa(int conexion, t_log *logger, t_config *config)
 {
 	if (logger != NULL)
