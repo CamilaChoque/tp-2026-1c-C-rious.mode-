@@ -104,7 +104,7 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     pthread_mutex_unlock(&mtx_cpus);
 
     sem_post(&sem_hay_proceso_block);
-    sem_post(&sem_hay_cpu_libre);
+    //sem_post(&sem_hay_cpu_libre); no va xq se hace al final del switch
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
     
 }
@@ -143,6 +143,7 @@ void* contador_tiempo(void* arg){
     
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
+    prioridad_fin_quantum = true;
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }

@@ -400,7 +400,7 @@ void *atender_memoria(void *arg)
             if (proceso != NULL)
             {
                 log_info(logger, "## (%d) Finaliza guardado en memoria de STDIN, pasa a READY", proceso->pid);
-                pasar_a_ready(proceso);
+                pasar_a_ready(proceso);                
             }
             break;
         }
@@ -575,7 +575,7 @@ void enviar_IO(op_code operacion, void *arg, int socket)
             log_warning(logger, "Operación invalida");
             return;
         }
-        enviar_paquete(paquete, socket);
+        enviar_paquete(paquete, io_disponible->socket_fd;
         eliminar_paquete(paquete);
     }
     else

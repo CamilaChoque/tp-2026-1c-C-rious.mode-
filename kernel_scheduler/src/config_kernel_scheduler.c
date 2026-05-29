@@ -15,6 +15,7 @@ int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
 
+
 t_queue* cola_new;
 t_queue* cola_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
