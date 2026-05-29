@@ -6,7 +6,7 @@ void atender_cpu(int socket_cpu)
     while (1)
     {
         op_code codigo_operacion = recibir_operacion(socket_cpu);
-        switch (paquete->codigo_operacion)
+        switch (codigo_operacion)
         {
         case OBTENER_CONTEXTO:
             t_buffer * buffer_obtener_contexto = obtener_buffer(socket_cpu);
