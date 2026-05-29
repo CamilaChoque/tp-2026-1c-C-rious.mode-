@@ -99,7 +99,7 @@ void *atender_cliente(void *arg)
         uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
         liberar_buffer(buffer_cpu);
         monitor_agregar_cpu_a_lista(cpuID);
-        enviar_op_code(socket_cliente, HANDSHAKE_OK);
+       // enviar_op_code(socket_cliente, HANDSHAKE_OK);
         log_info(logger, "se recibio una cpu con CPU ID %d", cpuID);
         atender_cpu(socket_cliente);
         monitor_eliminar_cpu_de_lista(cpuID);
