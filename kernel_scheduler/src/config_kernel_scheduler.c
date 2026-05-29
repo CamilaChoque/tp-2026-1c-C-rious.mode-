@@ -15,6 +15,7 @@ int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
 
+
 t_queue* cola_new;
 t_queue* cola_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
@@ -128,7 +129,7 @@ void inicializar(char* path_proceso_inicial)
         perror("No se puede crear el logger");
         exit(EXIT_FAILURE);
     }
-    socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory);
+    socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
     if (socket_kernel_memory != -1)
     {
         pthread_t h_memory;
@@ -144,7 +145,7 @@ void inicializar(char* path_proceso_inicial)
     log_info(logger, "Servidor listo para recibir clientes");
 
     t_pcb* proceso_inicial = crear_proceso(0, 0, path_proceso_inicial); 
-    enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+    
 
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
     operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
