@@ -17,7 +17,9 @@ void ejecutar_proceso(void *args)
     {
         // Fase Fetch: obtengo la proxima instruccion
         pc = g_registros_cpu->pc;
-        instruccion = fetch(pid, pc);
+        fetch(pid, pc);
+
+        // TODO: wait por instruccion recibida
 
         // Fase Decode: Deserializo la instrucción en codigo de instruccion y parámetros.
         t_instruccion_deserializada *instruccion_a_ejecutar = decode(instruccion);
@@ -46,7 +48,7 @@ void ejecutar_proceso(void *args)
 void guardar_contexto()
 {
     t_contexto *contexto = malloc(sizeof(t_contexto));
-    t_paquete *paquete = crear_paquete(ENVIAR_CONTEXTO);
+    t_paquete *paquete = crear_paquete(ACTUALIZAR_CONTEXTO);
     contexto->pid = g_pid_en_ejecucion;
     contexto->registros = g_registros_cpu;
     paquete->buffer = serializar_contexto(contexto);
@@ -55,38 +57,15 @@ void guardar_contexto()
     eliminar_paquete(paquete);
 }
 
-char *fetch(uint32_t pid, uint32_t pc)
+void fetch(uint32_t pid, uint32_t pc)
 {
     // Aramo el buffer con el PID y el PC
-    t_paquete *paquete = crear_paquete(PROXIMA_INSTRUCCION);
+    t_paquete *paquete = crear_paquete(OBTENER_INSTRUCCION);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
     agregar_uint32_a_buffer(paquete->buffer, pid);
     agregar_uint32_a_buffer(paquete->buffer, pc);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-
-    // Recibo la proxima instrucción
-    op_code operacion = recibir_operacion(socket_kernel_memory);
-    switch (operacion)
-    {
-    case HANDSHAKE_ERROR:
-        log_error(logger, "Error al recibir la proxima instrucción");
-        return NULL;
-    case ENVIAR_CONTEXTO:
-        uint32_t payload_size;
-        recv(socket_kernel_memory, &payload_size, sizeof(uint32_t), MSG_WAITALL);
-        t_buffer *buffer_instruccion = crear_buffer(payload_size);
-        recv(socket_kernel_memory, buffer_instruccion->stream, payload_size, MSG_WAITALL);
-
-        uint32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
-        char *instruccion = leer_string_de_buffer(buffer_instruccion, &len_instruccion);
-        liberar_buffer(buffer_instruccion);
-        log_info(logger, "## PID: %i - FETCH - Program Counter: %i", pid, pc);
-        return instruccion;
-    default:
-        log_error(logger, "Mensaje recibi del KM no reconocido");
-        return NULL;
-    }
 }
 
 /**
