@@ -10,13 +10,13 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
         switch (codigo_operacion)
         {
             case OBTENER_PATH:
-	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
+	            t_buffer * buffer_obtener_path = recibir_buffer(socket_kernel_scheduler);
                 obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path, basepath, logger);
                 liberar_buffer(buffer_obtener_path);
                 break;
 
             case FINALIZAR_PROCESO:
-	            t_buffer * buffer_finalizar_proceso = obtener_buffer(socket_kernel_scheduler);
+	            t_buffer * buffer_finalizar_proceso = recibir_buffer(socket_kernel_scheduler);
                 finalizar_proceso_handler(socket_kernel_scheduler, buffer_finalizar_proceso, lista_procesos);
                 liberar_buffer(buffer_finalizar_proceso);
                 break;

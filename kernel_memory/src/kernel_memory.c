@@ -95,7 +95,7 @@ void *atender_cliente(void *arg)
     {
     case CPU:
         log_info(logger, "CPU Conectada");
-        t_buffer* buffer_cpu = obtener_buffer(socket_cliente);
+        t_buffer* buffer_cpu = recibir_buffer(socket_cliente);
         uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
         liberar_buffer(buffer_cpu);
         monitor_agregar_cpu_a_lista(cpuID);
