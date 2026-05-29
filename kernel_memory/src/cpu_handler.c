@@ -9,19 +9,19 @@ void atender_cpu(int socket_cpu)
         switch (codigo_operacion)
         {
         case OBTENER_CONTEXTO:
-            t_buffer * buffer_obtener_contexto = recibir_buffer(socket_cpu);
+            t_buffer * buffer_obtener_contexto = obtener_buffer(socket_cpu);
             obtener_contexto_handler(socket_cpu, buffer_obtener_contexto, lista_procesos);
             liberar_buffer(buffer_obtener_contexto);
             break;
 
         case ACTUALIZAR_CONTEXTO:
-            t_buffer * buffer_actualizar_contexto = recibir_buffer(socket_cpu);
+            t_buffer * buffer_actualizar_contexto = obtener_buffer(socket_cpu);
             actualizar_contexto_handler(buffer_actualizar_contexto, lista_procesos);
             liberar_buffer(buffer_actualizar_contexto);
             break;
 
         case OBTENER_INSTRUCCION:
-            t_buffer * buffer_obtener_instruccion = recibir_buffer(socket_cpu);         
+            t_buffer * buffer_obtener_instruccion = obtener_buffer(socket_cpu);         
             enviar_instruccion_handler(socket_cpu, buffer_obtener_instruccion, lista_procesos);
             liberar_buffer(buffer_obtener_instruccion);
             break;
