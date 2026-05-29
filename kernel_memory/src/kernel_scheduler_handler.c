@@ -132,6 +132,7 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer* buffer,  t
     {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger,"PID no encontrado");
+        enviar_op_code(socket_kernel_scheduler, HANDSHAKE_ERROR);
         return;
     }
     list_remove(lista_procesos, indice);

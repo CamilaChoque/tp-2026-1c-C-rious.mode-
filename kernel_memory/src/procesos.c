@@ -10,6 +10,10 @@
 t_list* obtener_lista_de_instrucciones (char* path_relativo, char* basepath)
 {
     char* path_completo = concatenar_paths(path_relativo, basepath);
+        if(path_completo == NULL)
+    {
+        return NULL;
+    }
     FILE* archivo = validar_y_abrir_archivo(path_completo);
     log_info(logger, "el archivo de instrucciones se abrió correctamente");
     if (archivo != NULL){

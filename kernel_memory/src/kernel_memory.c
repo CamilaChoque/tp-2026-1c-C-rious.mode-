@@ -68,6 +68,13 @@ void esperar_clientes(int socket_servidor, t_log *logger)
             *socket_cliente_hilo = socket_cliente;
 
             int result = pthread_create(&hilo_cliente, NULL, (void *)atender_cliente, socket_cliente_hilo);
+            if(result != 0)
+            {
+                perror("Error creando hilo");
+                free(socket_cliente_hilo);
+                close(socket_cliente);
+                continue;
+            }
             pthread_detach(hilo_cliente); // manejamos a los hilos de forma independiente y que cuando terminen su trabajo se liberen sus recursos
             if (result != 0)
             {
