@@ -204,10 +204,20 @@ void *atender_cpu(void *arg)
             }
             else
             {
-                enviar_interrupcion(cpu_actual, INTERRUPCION);
-                enviar_IO(IO_STDIN, contexto);
+                t_paquete *paquete = crear_paquete(IO_STDIN);
+                paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
+
+                agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
+                agregar_uint32_a_buffer(paquete->buffer, contexto->tamanio);
+                agregar_uint32_a_buffer(paquete->buffer, contexto->direc_logica);
+
+                t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io);
+                if (io_disponible != NULL)
+                {
+                    enviar_paquete(paquete, io_disponible->socket_fd);
+                }
+                eliminar_paquete(paquete);
             }
-            
             break;
         }
 
@@ -218,15 +228,19 @@ void *atender_cpu(void *arg)
             proceso->peticion_externa = IO_STDOUT;
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            if (list_any_satisfy(l_block, en_io_stdout))
-            { 
-                pasar_a_block(proceso, cpu_actual);
-            }
-            else
-            {
-                enviar_interrupcion(cpu_actual, INTERRUPCION);
-                enviar_IO(IO_STDOUT, contexto,socket);
-            }
+            cancelar_quantum(socket);
+            pasar_a_block(proceso, cpu_actual);
+
+            t_paquete *paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
+            paquete->buffer = crear_buffer(sizeof(uint32_t)* 3);
+
+            agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
+            agregar_uint32_a_buffer(paquete->buffer, contexto->tamanio);
+            agregar_uint32_a_buffer(paquete->buffer, contexto->direc_logica);
+
+            enviar_paquete(paquete, socket_kernel_memory);
+            eliminar_paquete(paquete);
+
             break;
         }
         case SYSCALL_INIT_PROC:
@@ -303,8 +317,11 @@ void *atender_io(void *arg)
         {
         case FIN_IO:
         {
-            int pid_buscado;
-            recv(socket, &pid_buscado, sizeof(int), MSG_WAITALL);
+            int tamanio_buffer;
+            void* stream = recibir_buffer(&tamanio_buffer, socket);
+
+            int pid_buscado = *(int*)stream;
+            free(stream);
 
             pthread_mutex_lock(&mtx_block);
             t_pcb *proceso = extraer_elemento(l_block, por_pid, &pid_buscado);
@@ -321,6 +338,7 @@ void *atender_io(void *arg)
                     free(proceso->contexto_io);
                     proceso->contexto_io = NULL;
                 }
+                pasar_a_ready(proceso); // Verificar si lo hace en otra instancia 
             }
             else
             {
@@ -395,8 +413,11 @@ void *atender_memoria(void *arg)
 
         case RESPUESTA_ESCRITURA_MEMORIA:
         {
-            int pid;
-            recv(socket, &pid, sizeof(int), MSG_WAITALL);
+            int tamanio_buffer;
+            void* stream = recibir_buffer(&tamanio_buffer, socket);
+
+            int pid = *(int*)stream;
+            free(stream);
 
             pthread_mutex_lock(&mtx_block);
             t_pcb *proceso = extraer_elemento(l_block, por_pid, &pid);
@@ -404,7 +425,7 @@ void *atender_memoria(void *arg)
 
             if (proceso != NULL)
             {
-                log_info(logger, "## (%d) Finaliza guardado en memoria de STDIN, pasa a READY", proceso->pid);
+                log_info(logger,"## (%d) Finaliza guardado en memoria de STDIN, pasa a READY",proceso->pid);
                 pasar_a_ready(proceso);
             }
             break;

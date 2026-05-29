@@ -25,7 +25,7 @@ bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     t_paquete* paquete = crear_paquete(OBTENER_PATH);
 
     uint32_t len_path = (uint32_t)(strlen(path_instrucciones)+1);
-    paquete->buffer = crear_buffer((sizeof(uint32_t)*2)+len_path);
+    paquete->buffer = crear_buffer((sizeof(uint32_t)* 3 )+len_path);
 
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pcb->pid);
     agregar_string_a_buffer(paquete->buffer,(uint32_t)len_path,path_instrucciones);
