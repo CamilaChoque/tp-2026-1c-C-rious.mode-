@@ -50,7 +50,7 @@ t_mutex* recv_contexto_mutex(int socket_cliente);
 int recv_pid(int socket_cliente);
 
 
-void enviar_IO(op_code operacion, void* contexto);
+void enviar_IO(op_code operacion, void* contexto, int socket);
 void cargar_paquete_std(t_paquete* paquete, void* arg);
 void cargar_paquete_sleep(t_paquete* paquete, void* arg);
 void enviar_KM(op_code operacion, t_cxt_memoria* pedido,int socket_fd);
