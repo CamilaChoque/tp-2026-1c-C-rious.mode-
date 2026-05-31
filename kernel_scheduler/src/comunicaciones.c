@@ -320,6 +320,7 @@ void *atender_io(void *arg)
             case FIN_IO_STDIN:
             {
                 char* caracteres_leidos = recv_string(socket);
+                
                 //-----------------------
                 int tamanio_buffer;
                 void* stream = obtener_buffer(&tamanio_buffer, socket);
@@ -581,14 +582,37 @@ char* recv_string(int socket_cliente){ //generico para reutilizarlo
     return caracteres_leidos;
 }
 /*ENVIOS*/
-void enviar_KM(op_code operacion, t_cxt_memoria *pedido, int socket_fd)
+void enviar_KM(op_code operacion, void*arg, int socket_fd)
 {
 
-    t_paquete *paquete = crear_paquete(operacion);
-    paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
-    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->pid);
-    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->tamanio);
+    switch (operacion)
+    {
+    case MEM_ALLOC:
+    
+    case MEM_FREE:{
+        t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
+        t_paquete *paquete = crear_paquete(operacion);
+        paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
+        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
+        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->pid);
+        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->tamanio);
+        break;
+    }
+        
+    case SYSCALL_STDIN:{
+        char* pedido = (char*) arg;
+        uint32_t longitud = strlen(pedido);
+        t_paquete *paquete = crear_paquete(operacion);
+        paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
+        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
+        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->pid);
+        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->tamanio);
+        break;
+    }
+
+    default:
+        break;
+    }
 
     enviar_paquete(paquete, socket_fd);
     eliminar_paquete(paquete);
