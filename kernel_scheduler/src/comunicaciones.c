@@ -310,7 +310,9 @@ void *atender_io(void *arg)
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
+                pthread_mutex_lock(&mtx_block);
                 t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
+                pthread_mutex_unlock(&mtx_block);
                 if (proceso != NULL)
                 {
                     log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso->pid);
