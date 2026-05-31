@@ -315,7 +315,7 @@ void *atender_io(void *arg)
     {
         switch (cod_op)
         {
-        case FIN_IO: //28/05: SERA 3 TIPOS DE FIN_IO NO 1. EN
+        case FIN_IO: //28/05: SERA 3 TIPOS DE FIN_IO NO 1. 
         {
             int tamanio_buffer;
             void* stream = recibir_buffer(&tamanio_buffer, socket);
