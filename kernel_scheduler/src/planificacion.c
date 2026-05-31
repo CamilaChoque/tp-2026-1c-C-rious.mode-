@@ -102,9 +102,8 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     cpu->estado = LIBRE;
     cpu->proceso_actual = NULL;
     pthread_mutex_unlock(&mtx_cpus);
-
+    sem_post(&sem_hay_cpu_libre);
     sem_post(&sem_hay_proceso_block);
-    //sem_post(&sem_hay_cpu_libre); no va xq se hace al final del switch
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
     
 }
@@ -161,8 +160,8 @@ void cancelar_quantum(int socket)
         {
             pthread_cancel(cpu->h_quantum);
             log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
+            pthread_mutex_unlock(&mtx_cpus);
         }
     }
-    pthread_mutex_unlock(&mtx_cpus);
-    sem_post(&sem_hay_cpu_libre);
+    
 }
