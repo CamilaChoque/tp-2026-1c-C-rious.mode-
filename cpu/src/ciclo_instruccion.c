@@ -11,7 +11,6 @@ void ejecutar_proceso(void *args)
     sem_wait(&sem_contexto);
     bool continuar_ejecutando = true;
     uint32_t pc;
-    char *instruccion;
 
     while (continuar_ejecutando)
     {
@@ -19,11 +18,11 @@ void ejecutar_proceso(void *args)
         pc = g_registros_cpu->pc;
         fetch(pid, pc);
 
-        // TODO: wait por instruccion recibida
+        sem_wait(&sem_instruccion_obtenida);
 
         // Fase Decode: Deserializo la instrucción en codigo de instruccion y parámetros.
-        t_instruccion_deserializada *instruccion_a_ejecutar = decode(instruccion);
-        free(instruccion);
+        t_instruccion_deserializada *instruccion_a_ejecutar = decode(g_instruccion_a_ejecutar);
+        free(g_instruccion_a_ejecutar);
 
         // Fase Execute: Ejecuto la instrucción correspondiente y actualizo el PC
         execute(instruccion_a_ejecutar);

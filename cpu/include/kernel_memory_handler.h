@@ -11,6 +11,8 @@
 extern t_registros *g_registros_cpu;
 extern sem_t sem_contexto;
 extern pthread_mutex_t g_mx_estado_cpu;
+extern char *g_instruccion_a_ejecutar;
+extern sem_t sem_instruccion_obtenida;
 
 /**
  * @brief Estructura del memory stick.
