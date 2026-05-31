@@ -205,7 +205,9 @@ void *atender_cpu(void *arg)
             proceso->peticion_externa = IO_STDOUT;
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            if (list_any_satisfy(l_block, en_io_stdout))
+            enviar_KM(SYSCALL_IO_STDOUT,contexto,socket);
+            
+            /*if (list_any_satisfy(l_block, en_io_stdout))
             { 
                 pasar_a_block(proceso, cpu_actual);
             }
@@ -213,7 +215,7 @@ void *atender_cpu(void *arg)
             {
                 enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
                 enviar_IO(IO_STDOUT, contexto);
-            }
+            }*/
 
             break;
         }
@@ -374,7 +376,7 @@ void *atender_memoria(void *arg)
             break;
         }
 
-        case RESPUESTA_ESCRITURA_MEMORIA:
+        case RESPUESTA_ESCRITURA_MEMORIA: //del STDOUT
         {
             int tamanio_buffer;
             void* stream = recibir_buffer(&tamanio_buffer, socket);
@@ -565,6 +567,16 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
         break;
     }
 
+    case SYSCALL_STDOUT:{
+        t_cxt_std* pedido = (t_cxt_std*)arg;
+        uint32_t tamanio_buffer = (sizeof(uint32_t)*2)+sizeof(int); //pid+direc_logica+tamanio
+        t_paquete *paquete = crear_paquete(operacion);
+        paquete->buffer = crear_buffer(tamanio_buffer);
+        agregar_uint32_a_buffer(paquete->buffer,pedido->tamanio);
+        agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
+        agregar_uint32_a_buffer(paquete->buffer,pedido->direc_logica);
+
+    }
     default:
         break;
     }
