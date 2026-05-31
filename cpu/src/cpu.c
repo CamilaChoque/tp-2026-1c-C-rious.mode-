@@ -22,6 +22,7 @@ uint32_t g_pid_en_ejecucion;
 bool g_interrupciones_pendientes;
 pthread_mutex_t g_mx_estado_cpu;
 pthread_mutex_t g_mx_interrupciones;
+pthread_mutex_t g_mx_instruccion_a_ejecutar;
 
 // Diccionario de isntrucciones
 t_dictionary *g_diccionario_instrucciones;
@@ -75,6 +76,7 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&g_mx_lista_memory_sticks, NULL);
     pthread_mutex_init(&g_mx_estado_cpu, NULL);
     pthread_mutex_init(&g_mx_interrupciones, NULL);
+    pthread_mutex_init(&g_mx_instruccion_a_ejecutar, NULL);
     sem_init(&sem_contexto, 0, 0);
     sem_init(&sem_instruccion_obtenida, 0, 0);
 

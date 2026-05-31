@@ -34,7 +34,9 @@ void kernel_memory_handler(void *fd_kernel_memory)
         {
             t_buffer *buffer = obtener_buffer(socket_kernel_memory);
             uint32_t len;
+            pthread_mutex_lock(&g_mx_instruccion_a_ejecutar);
             g_instruccion_a_ejecutar = leer_string_de_buffer(buffer, &len);
+            pthread_mutex_unlock(&g_mx_instruccion_a_ejecutar);
             sem_post(&sem_instruccion_obtenida);
             free(buffer);
         }

@@ -21,8 +21,10 @@ void ejecutar_proceso(void *args)
         sem_wait(&sem_instruccion_obtenida);
 
         // Fase Decode: Deserializo la instrucción en codigo de instruccion y parámetros.
+        pthread_mutex_lock(&g_mx_instruccion_a_ejecutar);
         t_instruccion_deserializada *instruccion_a_ejecutar = decode(g_instruccion_a_ejecutar);
         free(g_instruccion_a_ejecutar);
+        pthread_mutex_unlock(&g_mx_instruccion_a_ejecutar);
 
         // Fase Execute: Ejecuto la instrucción correspondiente y actualizo el PC
         execute(instruccion_a_ejecutar);
