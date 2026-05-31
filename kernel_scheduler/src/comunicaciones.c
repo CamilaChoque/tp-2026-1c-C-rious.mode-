@@ -315,42 +315,44 @@ void *atender_io(void *arg)
     {
         switch (cod_op)
         {
-        case FIN_IO: //28/05: SERA 3 TIPOS DE FIN_IO NO 1. EN
-        {
-            int tamanio_buffer;
-            void* stream = recibir_buffer(&tamanio_buffer, socket);
-
-            int pid_buscado = *(int*)stream;
-            free(stream);
-
-            pthread_mutex_lock(&mtx_block);
-            t_pcb *proceso = extraer_elemento(l_block, por_pid, &pid_buscado);
-            pthread_mutex_unlock(&mtx_block);
-
-            if (proceso != NULL)
+            case FIN_IO_SLEEP:
+            case FIN_IO_STDOUT:
+            case FIN_IO_STDIN:
             {
+                int tamanio_buffer;
+                void* stream = obtener_buffer(&tamanio_buffer, socket);
 
-                atender_siguiente_en_espera(proceso->peticion_externa); // atiende la prox peticion que el ultimo proceso soltó
-                log_info(logger, "##(%d) finalizo IO, pasa a READY", proceso->pid);
+                int pid_buscado = *(int*)stream;
+                free(stream);
 
-                if (proceso->contexto_io != NULL)
+                pthread_mutex_lock(&mtx_block);
+                t_pcb *proceso = extraer_elemento(l_block, por_pid, &pid_buscado);
+                pthread_mutex_unlock(&mtx_block);
+
+                if (proceso != NULL)
                 {
-                    free(proceso->contexto_io);
-                    proceso->contexto_io = NULL;
+
+                    atender_siguiente_en_espera(proceso->peticion_externa); // atiende la prox peticion que el ultimo proceso soltó
+                    log_info(logger, "##(%d) finalizo IO, pasa a READY", proceso->pid);
+
+                    if (proceso->contexto_io != NULL)
+                    {
+                        free(proceso->contexto_io);
+                        proceso->contexto_io = NULL;
+                    }
+                    pasar_a_ready(proceso); // Verificar si lo hace en otra instancia 
                 }
-                pasar_a_ready(proceso); // Verificar si lo hace en otra instancia 
+                else
+                {
+                    log_warning(logger, "El IO terminó con el PID %d pero no estaba en l_block!", pid_buscado);
+                }
+                break;
             }
-            else
+            default:
             {
-                log_warning(logger, "El IO terminó con el PID %d pero no estaba en l_block!", pid_buscado);
+                log_error(logger, "Operacion desconocida desde IO socket %d", socket);
+                break;
             }
-            break;
-        }
-        default:
-        {
-            log_error(logger, "Operacion desconocida desde IO socket %d", socket);
-            break;
-        }
         }
         cod_op = recibir_operacion(socket);
     }
