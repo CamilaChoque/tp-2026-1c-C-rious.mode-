@@ -5,26 +5,18 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
 {
     while (1)
     {
-       /* t_paquete* paquete = llenar_paquete_para_deserializar(socket_kernel_scheduler);
-
-        if (paquete == NULL)
-        {
-            log_error(logger, "Kernel Scheduler desconectado");
-            close(socket_kernel_scheduler);
-            return;
-        }
-        */
+       
         op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
-        switch (/*paquete->*/codigo_operacion)
+        switch (codigo_operacion)
         {
             case OBTENER_PATH:
-	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
+	            t_buffer * buffer_obtener_path = recibir_buffer(socket_kernel_scheduler);
                 obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path, basepath, logger);
                 liberar_buffer(buffer_obtener_path);
                 break;
 
             case FINALIZAR_PROCESO:
-	            t_buffer * buffer_finalizar_proceso = obtener_buffer(socket_kernel_scheduler);
+	            t_buffer * buffer_finalizar_proceso = recibir_buffer(socket_kernel_scheduler);
                 finalizar_proceso_handler(socket_kernel_scheduler, buffer_finalizar_proceso, lista_procesos);
                 liberar_buffer(buffer_finalizar_proceso);
                 break;
@@ -37,6 +29,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 paquete_envio->buffer = buffer_envio;
                 enviar_paquete(paquete_envio, socket_kernel_scheduler);
                 eliminar_paquete(paquete_envio);
+                break;
 
             case SYSCALL_STDIN:
                 usleep(2000);
@@ -84,7 +77,7 @@ void obtener_path_handler (int socket_cliente, t_buffer *buffer, char* basepath,
         list_add (lista_procesos, procesoNuevo);
         pthread_mutex_unlock(&mutex_procesos);
         log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
-        enviar_op_code(socket_cliente, HANDSHAKE_OK);
+        enviar_op_code(socket_cliente, PROCESO_CREADO);
     }
     else{
         log_info(logger, "algo fallo en la creacion del proceso");
@@ -139,6 +132,7 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer* buffer,  t
     {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger,"PID no encontrado");
+        enviar_op_code(socket_kernel_scheduler, HANDSHAKE_ERROR);
         return;
     }
     list_remove(lista_procesos, indice);

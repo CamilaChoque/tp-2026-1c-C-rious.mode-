@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
     // Verificar que se hayan proporcionado los argumentos necesarios
     if (argc < 3)
     {
-        error_show("Uso: %s <Archivo Config> <Tipo IO>\n", argv[0]);
+        error_show("Uso: nombre_programa <Archivo Config> <Tipo IO>\n");
         return EXIT_FAILURE;
     }
 
