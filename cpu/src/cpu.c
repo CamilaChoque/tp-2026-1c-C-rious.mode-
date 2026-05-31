@@ -13,6 +13,8 @@ char *puerto_kernel_scheduler;
 char *ip_kernel_memory;
 char *puerto_kernel_memory;
 
+char *g_instruccion_a_ejecutar;
+
 // Contexto de ejecución
 bool g_cpu_ocupada;
 t_registros *g_registros_cpu;
@@ -20,12 +22,14 @@ uint32_t g_pid_en_ejecucion;
 bool g_interrupciones_pendientes;
 pthread_mutex_t g_mx_estado_cpu;
 pthread_mutex_t g_mx_interrupciones;
+pthread_mutex_t g_mx_instruccion_a_ejecutar;
 
 // Diccionario de isntrucciones
 t_dictionary *g_diccionario_instrucciones;
 t_dictionary *g_diccionario_registros;
 
 sem_t sem_contexto;
+sem_t sem_instruccion_obtenida;
 
 int main(int argc, char *argv[])
 {
@@ -72,7 +76,9 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&g_mx_lista_memory_sticks, NULL);
     pthread_mutex_init(&g_mx_estado_cpu, NULL);
     pthread_mutex_init(&g_mx_interrupciones, NULL);
+    pthread_mutex_init(&g_mx_instruccion_a_ejecutar, NULL);
     sem_init(&sem_contexto, 0, 0);
+    sem_init(&sem_instruccion_obtenida, 0, 0);
 
     g_cpu_ocupada = false;
     g_interrupciones_pendientes = false;
