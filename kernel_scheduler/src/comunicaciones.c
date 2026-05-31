@@ -124,19 +124,6 @@ void *atender_cpu(void *arg)
             t_pcb *proceso = cpu_actual->proceso_actual;
             
             mutex_create(nombre_recibido,proceso);
-            /*log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
-
-            t_mutex *nuevo_mutex = malloc(sizeof(t_mutex));
-            nuevo_mutex->nombre = malloc(strlen(nombre_recibido) + 1);
-            strcpy(nuevo_mutex->nombre, nombre_recibido);
-
-            nuevo_mutex->valor = 1;
-            nuevo_mutex->proceso_asignado= NULL;
-            nuevo_mutex->bloqueados = list_create();
-
-            pthread_mutex_lock(&mtx_mutex);
-            list_add(lista_global_mutex, nuevo_mutex);
-            pthread_mutex_unlock(&mtx_mutex);*/
 
             free(nombre_recibido);
             break;
@@ -204,42 +191,29 @@ void *atender_cpu(void *arg)
             }
             else
             {
-                t_paquete *paquete = crear_paquete(IO_STDIN);
-                paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-
-                agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
-                agregar_uint32_a_buffer(paquete->buffer, contexto->tamanio);
-                agregar_uint32_a_buffer(paquete->buffer, contexto->direc_logica);
-
-                t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io);
-                if (io_disponible != NULL)
-                {
-                    enviar_paquete(paquete, io_disponible->socket_fd);
-                }
-                eliminar_paquete(paquete);
+                enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
+                enviar_IO(IO_STDIN, contexto);
             }
             break;
         }
 
         case SYSCALL_IO_STDOUT:
         {   
+            
             t_cxt_std *contexto = recv_contexto_std(socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
             proceso->peticion_externa = IO_STDOUT;
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-            cancelar_quantum(socket);
-            pasar_a_block(proceso, cpu_actual);
-
-            t_paquete *paquete = crear_paquete(PETICION_LECTURA_MEMORIA);
-            paquete->buffer = crear_buffer(sizeof(uint32_t)* 3);
-
-            agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
-            agregar_uint32_a_buffer(paquete->buffer, contexto->tamanio);
-            agregar_uint32_a_buffer(paquete->buffer, contexto->direc_logica);
-
-            enviar_paquete(paquete, socket_kernel_memory);
-            eliminar_paquete(paquete);
+            if (list_any_satisfy(l_block, en_io_stdout))
+            { 
+                pasar_a_block(proceso, cpu_actual);
+            }
+            else
+            {
+                enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
+                enviar_IO(IO_STDOUT, contexto);
+            }
 
             break;
         }
@@ -322,30 +296,32 @@ void *atender_io(void *arg)
                 uint32_t pid = recv_pid(socket);
                 char* caracteres_leidos = recv_string(socket);
                 enviar_KM(SYSCALL_STDIN,caracteres_leidos,socket);
-                t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
-
-                if (proceso != NULL)
-                {
-                    log_info(logger,"## (%d) Finalizó IO-STDIN, pasa a READY",proceso->pid);
-                    pasar_a_ready(proceso);
-                    
-                }else{
-                    log_warning(logger,"## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY",proceso->pid);
-                }
+            }
             default:
             {
                 log_error(logger, "Operacion desconocida desde IO socket %d", socket);
                 break;
             }
         }
+        
+        t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
+        if (proceso != NULL)
+        {
+            log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso->pid);
+            pasar_a_ready(proceso);
+            
+        }else{
+            log_warning(logger,"## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY",proceso->pid);
+        }
+
         cod_op = recibir_operacion(socket);
     }
-    
-
-    log_info(logger, "IO desconectada, socket %d", socket);
-    close(socket);
-    return NULL;
+        
+        log_info(logger, "IO desconectada, socket %d", socket);
+        close(socket);
+        return NULL;
 }
+
 
 void *atender_memoria(void *arg)
 {
