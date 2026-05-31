@@ -107,7 +107,7 @@ void *atender_cpu(void *arg)
 
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
 
-    t_cpu *cpu_actual = obtener_cpu(cpus_conectadas, por_cpu, &socket)
+    t_cpu *cpu_actual = obtener_elemento(cpus_conectadas, por_cpu, &socket);
     
     while (1)
     {
@@ -319,38 +319,17 @@ void *atender_io(void *arg)
             case FIN_IO_STDOUT:
             case FIN_IO_STDIN:
             {
-                char* caracteres_leidos = recv_string(socket);
+                uint32_t pid = recv_pid(socket);
+                char* caracteres_leidos = recv_contexto_stdin(socket);
+                enviar_KM(SYSCALL_STDIN,caracteres_leidos,socket);
                 
-                //-----------------------
-                int tamanio_buffer;
-                void* stream = obtener_buffer(&tamanio_buffer, socket);
-
-                int pid_buscado = *(int*)stream;
-                free(stream);
-
-                pthread_mutex_lock(&mtx_block);
-                t_pcb *proceso = extraer_elemento(l_block, por_pid, &pid_buscado);
-                pthread_mutex_unlock(&mtx_block);
+                t_pcb* proceso = obtener_elemento(l_block, por_pid, &socket);
 
                 if (proceso != NULL)
                 {
-
-                    atender_siguiente_en_espera(proceso->peticion_externa); // atiende la prox peticion que el ultimo proceso soltó
-                    log_info(logger, "##(%d) finalizo IO, pasa a READY", proceso->pid);
-
-                    if (proceso->contexto_io != NULL)
-                    {
-                        free(proceso->contexto_io);
-                        proceso->contexto_io = NULL;
-                    }
-                    pasar_a_ready(proceso); // Verificar si lo hace en otra instancia 
+                    log_info(logger,"## (%d) Finalizó IO-STDIN, pasa a READY",proceso->pid);
+                    
                 }
-                else
-                {
-                    log_warning(logger, "El IO terminó con el PID %d pero no estaba en l_block!", pid_buscado);
-                }
-                break;
-            }
             default:
             {
                 log_error(logger, "Operacion desconocida desde IO socket %d", socket);
@@ -359,6 +338,7 @@ void *atender_io(void *arg)
         }
         cod_op = recibir_operacion(socket);
     }
+    pasar_a_ready(proceso);
 
     log_info(logger, "IO desconectada, socket %d", socket);
     close(socket);
@@ -521,17 +501,14 @@ t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
     return solicitud;
 }
 
-int recv_pid(int socket_cliente)
+uint32_t recv_pid(int socket_cliente)
 {
-    uint32_t size = recibir_uint32(socket_cliente);
-    t_buffer *buffer = crear_buffer(size);
-
-    recv(socket_cliente, buffer->stream, size, MSG_WAITALL);
-
-    int pid_recv = leer_uint32_de_buffer(buffer); // tiempo o pid
+    t_buffer* buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
+    u_int32_t pid;
+    leer_buffer(buffer, &(pid), sizeof(u_int32_t));
 
     liberar_buffer(buffer);
-    return pid_recv;
+    return pid;
 }
 
 t_cxt_memoria *recv_contexto_memoria(int socket_cliente)
@@ -572,7 +549,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
 
 char* recv_string(int socket_cliente){ //generico para reutilizarlo
     t_buffer* buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
-    u_int32_t longitud,
+    u_int32_t longitud;
     leer_buffer(buffer, &(longitud), sizeof(u_int32_t));
 
     char* caracteres_leidos = malloc(longitud+1);
