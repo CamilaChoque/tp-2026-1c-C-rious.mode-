@@ -602,11 +602,11 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
     case SYSCALL_STDIN:{
         char* pedido = (char*) arg;
         uint32_t longitud = strlen(pedido);
+        uint32_t tamanio_buffer = sizeof(uint32_t)+longitud;
+
         t_paquete *paquete = crear_paquete(operacion);
-        paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
-        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->pid);
-        agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->tamanio);
+        paquete->buffer = crear_buffer(tamanio_buffer);
+        agregar_string_a_buffer(paquete->buffer,longitud,pedido);
         break;
     }
 
