@@ -300,29 +300,30 @@ void *atender_io(void *arg)
     {
         switch (cod_op)
         {
-            case FIN_IO_SLEEP:
-            case FIN_IO_STDOUT:
             case FIN_IO_STDIN:
             {
                 uint32_t pid = recv_pid(socket);
                 char* caracteres_leidos = recv_string(socket);
-                enviar_KM(SYSCALL_STDIN,caracteres_leidos,socket);
+                log_info(logger,"## (%d) Finalizó IO, no pasa a READY falta guardarlos en memoria",proceso->pid);
+                enviar_KM(SYSCALL_STDIN,caracteres_leidos,socket); //no paso a ready hasta que km me confirme
+            }
+            case FIN_IO_SLEEP:
+            case FIN_IO_STDOUT:{
+                t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
+                if (proceso != NULL)
+                {
+                    log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso->pid);
+                    pasar_a_ready(proceso);
+                    
+                }else{
+                    log_warning(logger,"## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY",proceso->pid);
+                }
             }
             default:
             {
                 log_error(logger, "Operacion desconocida desde IO socket %d", socket);
                 break;
             }
-        }
-        
-        t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
-        if (proceso != NULL)
-        {
-            log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso->pid);
-            pasar_a_ready(proceso);
-            
-        }else{
-            log_warning(logger,"## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY",proceso->pid);
         }
 
         cod_op = recibir_operacion(socket);
@@ -347,67 +348,25 @@ void *atender_memoria(void *arg)
         switch (cod_op)
         {
 
-        case RESPUESTA_LECTURA_MEMORIA:
+        case RESPUESTA_LECTURA_MEMORIA: //STDIN
         {
-
-            int tamanio_buffer;
-
-            void *stream = obtener_buffer(&tamanio_buffer, socket);
-
-            int offset = 0;
-
-            int pid = *(int*)(stream + offset);
-            offset += sizeof(int);
-
-            int tamanio = *(int*)(stream + offset);
-            offset += sizeof(int);
-
-            void* string = stream + offset;
-
-            t_paquete *paquete = crear_paquete(IO_STDOUT);
-
-            paquete->buffer = crear_buffer((sizeof(uint32_t) * 3) + tamanio);
-            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pid);
-            agregar_string_a_buffer(paquete->buffer, (uint32_t)tamanio, (char *)string);
-
-            t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io);
-
-            if (io_disponible != NULL)
-            {
-                enviar_paquete(paquete, io_disponible->socket_fd);
-            }
-            else
-            {
-                log_warning(logger, "No hay IO disponible para enviar el STDOUT");
-            }
-            eliminar_paquete(paquete);
-            free(stream);
+            uint32_t pid = recv_pid(socket);
+            t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
+            if (proceso != NULL)
+                {
+                    log_info(logger,"## (%d) pasa a READY, caracteres guardados",proceso->pid);
+                    pasar_a_ready(proceso);
+                    
+                }else{
+                    log_warning(logger,"## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY",proceso->pid);
+                }
             break;
         }
 
         case RESPUESTA_ESCRITURA_MEMORIA: //del STDOUT
         {
             char* bytes_obtenidos = recv_string(socket);
-            //uint32_t pid = recv_pid(socket);
-            //enviar_IO()
-            enviar_IO(IO_STDIN, bytes_obtenidos);
-            //----------
-
-            /*int tamanio_buffer;
-            void* stream = recibir_buffer(&tamanio_buffer, socket);
-
-            int pid = *(int*)stream;
-            free(stream);
-
-            pthread_mutex_lock(&mtx_block);
-            t_pcb *proceso = extraer_elemento(l_block, por_pid, &pid);
-            pthread_mutex_unlock(&mtx_block);
-
-            if (proceso != NULL)
-            {
-                log_info(logger,"## (%d) Finaliza guardado en memoria de STDIN, pasa a READY",proceso->pid);
-                pasar_a_ready(proceso);
-            }*/
+            enviar_IO(IO_STDOUT, bytes_obtenidos,socket);
             break;
         }
 
