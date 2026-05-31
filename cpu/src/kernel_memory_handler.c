@@ -33,6 +33,8 @@ void kernel_memory_handler(void *fd_kernel_memory)
             free(contexto);
             break;
         }
+        case ENVIAR_INSTRUCCION:
+            // TODO: recibir la proxima instruccion
         case HANDSHAKE_OK:
             log_info(logger, "Recibido Handshake OK: %d", operacion);
             break;

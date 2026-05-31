@@ -6,6 +6,7 @@
 #include <pthread.h>
 #include "../../utils/include/contexto.h"
 #include "../../utils/include/serializacion.h"
+#include "../../utils/include/utils.h"
 #include "ciclo_instruccion.h"
 
 extern t_log *logger;

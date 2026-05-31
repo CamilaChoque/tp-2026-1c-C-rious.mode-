@@ -21,7 +21,7 @@ void kernel_scheduler_handler(void *argumento)
                 // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
                 break;
             }
-            buffer = recibir_buffer(size, socket_kernel_scheduler);
+            buffer = obtener_buffer(socket_kernel_scheduler);
             pid_recibido = leer_uint32_de_buffer(buffer);
             liberar_buffer(buffer);
             pthread_mutex_lock(&g_mx_estado_cpu);
@@ -49,7 +49,7 @@ void kernel_scheduler_handler(void *argumento)
             break;
         case INTERRUPCION:
             recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
-            buffer = recibir_buffer(size, socket_kernel_scheduler);
+            buffer = obtener_buffer(socket_kernel_scheduler);
             pid_recibido = leer_uint32_de_buffer(buffer);
             liberar_buffer(buffer);
 

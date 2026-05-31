@@ -19,7 +19,7 @@ extern sem_t sem_contexto;
 
 void ejecutar_proceso(void *argumento);
 void guardar_contexto(void);
-char *fetch(uint32_t pid, uint32_t pc);
+void fetch(uint32_t pid, uint32_t pc);
 t_instruccion_deserializada *decode(char *instruccion_string);
 void execute(t_instruccion_deserializada *instruccion_a_ejecutar);
 bool chequear_interrupciones(void);
