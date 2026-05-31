@@ -320,15 +320,17 @@ void *atender_io(void *arg)
             case FIN_IO_STDIN:
             {
                 uint32_t pid = recv_pid(socket);
-                char* caracteres_leidos = recv_contexto_stdin(socket);
+                char* caracteres_leidos = recv_string(socket);
                 enviar_KM(SYSCALL_STDIN,caracteres_leidos,socket);
-                
-                t_pcb* proceso = obtener_elemento(l_block, por_pid, &socket);
+                t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
 
                 if (proceso != NULL)
                 {
                     log_info(logger,"## (%d) Finalizó IO-STDIN, pasa a READY",proceso->pid);
+                    pasar_a_ready(proceso);
                     
+                }else{
+                    log_warning(logger,"## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY",proceso->pid);
                 }
             default:
             {
@@ -338,7 +340,7 @@ void *atender_io(void *arg)
         }
         cod_op = recibir_operacion(socket);
     }
-    pasar_a_ready(proceso);
+    
 
     log_info(logger, "IO desconectada, socket %d", socket);
     close(socket);
