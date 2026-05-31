@@ -279,7 +279,7 @@ void *atender_cpu(void *arg)
             cancelar_quantum(socket);
         }
         cpu_actual->estado = LIBRE;
-        cpu->proceso_actual = NULL;
+        cpu_actual->proceso_actual = NULL;
         sem_post(&sem_hay_cpu_libre);
     }
     log_info(logger, "CPU desconectada, socket %d", socket);
@@ -306,6 +306,7 @@ void *atender_io(void *arg)
                 char* caracteres_leidos = recv_string(socket);
                 log_info(logger,"## (%d) Finalizó IO, no pasa a READY falta guardarlos en memoria",proceso->pid);
                 enviar_KM(SYSCALL_STDIN,caracteres_leidos,socket); //no paso a ready hasta que km me confirme
+                break;
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
@@ -318,6 +319,7 @@ void *atender_io(void *arg)
                 }else{
                     log_warning(logger,"## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY",proceso->pid);
                 }
+                break;
             }
             default:
             {
@@ -455,7 +457,7 @@ t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
     return solicitud;
 }
 
-uint32_t recv_pid(int socket_cliente)
+uint32_t recv_pid(int socket)
 {
     t_buffer* buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
     u_int32_t pid;
