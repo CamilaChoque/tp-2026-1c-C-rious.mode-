@@ -52,7 +52,7 @@ char* recv_string(int socket_cliente);
 
 
 void enviar_IO(op_code operacion, void* contexto, int socket);
-void cargar_paquete_std(t_paquete* paquete, void* arg);
+void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete* paquete, void* arg);
 void enviar_KM(op_code operacion, void*arg, int socket_fd);
 void enviar_interrupcion(t_cpu* cpu_trabajando, op_code operacion);

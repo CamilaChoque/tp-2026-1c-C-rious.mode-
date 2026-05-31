@@ -204,8 +204,17 @@ void *atender_cpu(void *arg)
             t_pcb *proceso = cpu_actual->proceso_actual;
             proceso->peticion_externa = IO_STDOUT;
             log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-
-            enviar_KM(SYSCALL_IO_STDOUT,contexto,socket);
+            if (list_any_satisfy(l_block, en_io_stdout))
+            { 
+                pasar_a_block(proceso, cpu_actual);
+            }
+            else
+            {
+                enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
+                enviar_KM(SYSCALL_IO_STDOUT,contexto,socket);
+            }
+            
+            
             
             /*if (list_any_satisfy(l_block, en_io_stdout))
             { 
@@ -378,7 +387,13 @@ void *atender_memoria(void *arg)
 
         case RESPUESTA_ESCRITURA_MEMORIA: //del STDOUT
         {
-            int tamanio_buffer;
+            char* bytes_obtenidos = recv_string(socket);
+            //uint32_t pid = recv_pid(socket);
+            //enviar_IO()
+            enviar_IO(IO_STDIN, bytes_obtenidos);
+            //----------
+
+            /*int tamanio_buffer;
             void* stream = recibir_buffer(&tamanio_buffer, socket);
 
             int pid = *(int*)stream;
@@ -392,7 +407,7 @@ void *atender_memoria(void *arg)
             {
                 log_info(logger,"## (%d) Finaliza guardado en memoria de STDIN, pasa a READY",proceso->pid);
                 pasar_a_ready(proceso);
-            }
+            }*/
             break;
         }
 
@@ -599,12 +614,17 @@ void enviar_IO(op_code operacion, void *arg, int socket)
             cargar_paquete_sleep(paquete, arg);
             break;
         case IO_STDOUT:
-            paquete->buffer = crear_buffer(sizeof(uint32_t)* 3);
-            cargar_paquete_std(paquete, arg);
+            char* bytes_obtenidos = (char *)arg;
+            uint32_t tamanio = strlen(bytes_obtenidos)+1;
+
+            uint32_t tamanio_buffer = sizeof(uint32_t)+tamanio;
+            paquete->buffer = crear_buffer(tamanio_buffer);
+
+            agregar_string_a_buffer(paquete->buffer,tamanio,bytes_obtenidos);
             break;
         case IO_STDIN:
             paquete->buffer = crear_buffer(sizeof(uint32_t)* 3);
-            cargar_paquete_std(paquete, arg);
+            cargar_paquete_stdin(paquete, arg);
             break;
         default:
             log_warning(logger, "Operación invalida");
@@ -648,7 +668,7 @@ void cargar_paquete_sleep(t_paquete *paquete, void *arg)
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->pid);
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tiempo);
 }
-void cargar_paquete_std(t_paquete *paquete, void *arg)
+void cargar_paquete_stdin(t_paquete *paquete, void *arg)
 {
     t_cxt_std *contexto = (t_cxt_std *)arg;
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->pid);
