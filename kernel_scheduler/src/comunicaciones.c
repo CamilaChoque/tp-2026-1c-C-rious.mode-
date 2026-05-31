@@ -319,6 +319,8 @@ void *atender_io(void *arg)
             case FIN_IO_STDOUT:
             case FIN_IO_STDIN:
             {
+                char* caracteres_leidos = recv_string(socket);
+                //-----------------------
                 int tamanio_buffer;
                 void* stream = obtener_buffer(&tamanio_buffer, socket);
 
@@ -565,6 +567,18 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
     leer_buffer(buffer, &(solicitud->pid), sizeof(int));
     liberar_buffer(buffer);
     return solicitud;
+}
+
+char* recv_string(int socket_cliente){ //generico para reutilizarlo
+    t_buffer* buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
+    u_int32_t longitud,
+    leer_buffer(buffer, &(longitud), sizeof(u_int32_t));
+
+    char* caracteres_leidos = malloc(longitud+1);
+
+    leer_buffer(buffer,caracteres_leidos,longitud);
+    liberar_buffer(buffer);
+    return caracteres_leidos;
 }
 /*ENVIOS*/
 void enviar_KM(op_code operacion, t_cxt_memoria *pedido, int socket_fd)
