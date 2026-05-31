@@ -22,8 +22,7 @@ void *atender_cliente(void *arg)
 
         case CPU:
         {
-            int tamanio_buffer;
-            void* stream_recibido = obtener_buffer(&tamanio_buffer,socket_cliente);
+            void* stream_recibido = obtener_buffer(socket_cliente);
 
             uint32_t id_cpu = *(uint32_t*)stream_recibido;
             free(stream_recibido);
@@ -57,8 +56,7 @@ void *atender_cliente(void *arg)
 
         case IO:
         {
-            int tamanio_buffer;
-            void* stream_recibido = obtener_buffer(&tamanio_buffer,socket_cliente);
+            void* stream_recibido = obtener_buffer(socket_cliente);
 
             int id_io = *(int*)stream_recibido;
             free(stream_recibido);
@@ -119,8 +117,7 @@ void *atender_cpu(void *arg)
         case SYSCALL_MUTEX_CREATE:
         {
             
-            uint32_t tamanio_nombre;
-            char *nombre_recibido = (char *)obtener_buffer(&tamanio_nombre, socket);
+            char *nombre_recibido = (char *)obtener_buffer(socket);
             t_pcb *proceso = cpu_actual->proceso_actual;
             
             mutex_create(nombre_recibido,proceso);
@@ -407,8 +404,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     solicitud->proceso_asignado = NULL;
     solicitud->valor = false;
 
-    uint32_t size;
-    void *stream_std = obtener_buffer(&size, socket_cliente); // bytes del sockets
+    void *stream_std = obtener_buffer(socket_cliente); // bytes del sockets
     //void *buffer = stream_std;
     t_buffer buffer;
     buffer.stream=stream_std;
@@ -428,8 +424,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
 t_cxt_std *recv_contexto_std(int socket_cliente)
 {
     t_cxt_std *solicitud = malloc(sizeof(t_cxt_std));
-    uint32_t size;
-    void *stream_std = obtener_buffer((int *)&size, socket_cliente); // bytes del sockets
+    void *stream_std = obtener_buffer(socket_cliente); // bytes del sockets
 
     // creamos buffer para usar el leer_buffer
     t_buffer *buffer = crear_buffer(size);
@@ -445,8 +440,7 @@ t_cxt_std *recv_contexto_std(int socket_cliente)
 t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
 {
     t_cxt_sleep *solicitud = malloc(sizeof(t_cxt_sleep));
-    uint32_t size;
-    void *stream_std = obtener_buffer((int *)&size, socket_cliente); // bytes del sockets
+    void *stream_std = obtener_buffer(socket_cliente); // bytes del sockets
 
     // creamos buffer para usar el leer_buffer
     t_buffer *buffer = crear_buffer(size);
@@ -472,8 +466,7 @@ uint32_t recv_pid(int socket)
 t_cxt_memoria *recv_contexto_memoria(int socket_cliente)
 {
     t_cxt_memoria *solicitud = malloc(sizeof(t_cxt_memoria));
-    uint32_t size;
-    void *stream_memo = obtener_buffer((int *)&size, socket_cliente); // bytes del sockets
+    void *stream_memo = obtener_buffer(socket_cliente); // bytes del sockets
 
     // creamos buffer para usar el leer_buffer
     t_buffer *buffer = crear_buffer(size);
@@ -490,8 +483,7 @@ t_cxt_memoria *recv_contexto_memoria(int socket_cliente)
 t_cxt_init *recv_contexto_init(int socket_cliente)
 {
     t_cxt_init *solicitud = malloc(sizeof(t_cxt_init));
-    uint32_t size;
-    void *stream_init = obtener_buffer((int *)&size, socket_cliente); // bytes del sockets
+    void *stream_init = obtener_buffer(socket_cliente); // bytes del sockets
 
     // creamos buffer para usar el leer_buffer
     t_buffer *buffer = crear_buffer(size);

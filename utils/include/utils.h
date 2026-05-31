@@ -60,7 +60,6 @@ void enviar_paquete(t_paquete *paquete, int socket_cliente);
 void eliminar_paquete(t_paquete *paquete);
 op_code recibir_operacion(int socket_cliente);
 void *serializar_paquete(t_paquete *paquete, int bytes);
-void *obtener_buffer(uint32_t *size, int socket_cliente);
 op_code recibir_operacion(int socket);
 uint32_t recibir_uint32(int socket_cliente);
 t_paquete *recibir_paquete(int socket_cliente);
