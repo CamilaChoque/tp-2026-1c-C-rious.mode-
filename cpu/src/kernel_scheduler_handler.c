@@ -13,14 +13,6 @@ void kernel_scheduler_handler(void *argumento)
         switch (operacion)
         {
         case EJECUTAR_PROCESO:
-            recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
-
-            if (size <= 0)
-            {
-                log_error(logger, "EJECUTAR_PROCESO: No se pudo recibir el PID");
-                // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
-                break;
-            }
             buffer = obtener_buffer(socket_kernel_scheduler);
             pid_recibido = leer_uint32_de_buffer(buffer);
             liberar_buffer(buffer);
@@ -48,7 +40,6 @@ void kernel_scheduler_handler(void *argumento)
             }
             break;
         case INTERRUPCION:
-            recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
             buffer = obtener_buffer(socket_kernel_scheduler);
             pid_recibido = leer_uint32_de_buffer(buffer);
             liberar_buffer(buffer);
