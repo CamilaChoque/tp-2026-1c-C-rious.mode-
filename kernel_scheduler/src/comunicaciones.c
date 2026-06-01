@@ -124,19 +124,6 @@ void *atender_cpu(void *arg)
             t_pcb *proceso = cpu_actual->proceso_actual;
             
             mutex_create(nombre_recibido,proceso);
-            /*log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
-
-            t_mutex *nuevo_mutex = malloc(sizeof(t_mutex));
-            nuevo_mutex->nombre = malloc(strlen(nombre_recibido) + 1);
-            strcpy(nuevo_mutex->nombre, nombre_recibido);
-
-            nuevo_mutex->valor = 1;
-            nuevo_mutex->proceso_asignado= NULL;
-            nuevo_mutex->bloqueados = list_create();
-
-            pthread_mutex_lock(&mtx_mutex);
-            list_add(lista_global_mutex, nuevo_mutex);
-            pthread_mutex_unlock(&mtx_mutex);*/
 
                 free(nombre_recibido);
                 break;
