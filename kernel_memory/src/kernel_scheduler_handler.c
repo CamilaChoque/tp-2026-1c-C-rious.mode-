@@ -33,12 +33,12 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
 
             case SYSCALL_STDIN:
                 usleep(2000);
-                enviar_op_code(socket_kernel_scheduler, SYSCALL_STDIN);
+                enviar_op_code(socket_kernel_scheduler, RESPUESTA_LECTURA_MEMORIA);
                 break;
 
             case SYSCALL_STDOUT:
                 usleep(2000);
-                enviar_op_code(socket_kernel_scheduler, SYSCALL_STDOUT);
+                enviar_op_code(socket_kernel_scheduler, RESPUESTA_ESCRITURA_MEMORIA);
                 break;
 
             case HANDSHAKE_ERROR:
@@ -52,7 +52,6 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
         }
 
-        //eliminar_paquete(paquete);
     }
 }
 
