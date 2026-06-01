@@ -16,6 +16,9 @@ extern t_registros *g_registros_cpu;
 extern pthread_mutex_t g_mx_interrupciones;
 extern bool g_cpu_ocupada;
 extern sem_t sem_contexto;
+extern sem_t sem_instruccion_obtenida;
+extern char *g_instruccion_a_ejecutar;
+extern pthread_mutex_t g_mx_instruccion_a_ejecutar;
 
 void ejecutar_proceso(void *argumento);
 void guardar_contexto(void);
