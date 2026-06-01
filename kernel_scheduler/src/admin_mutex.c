@@ -22,6 +22,7 @@ void mutex_create(char* nombre_recibido,t_pcb* proceso){
 void mutex_lock(t_mutex* mutex, t_cpu* cpu){
     cpu->proceso_actual->uso_mutex=mutex->nombre;
     if(mutex->valor==0){
+        cancelar_quantum(socket);
         //bloqueamos el proceso
         list_add(mutex->bloqueados,cpu->proceso_actual);
         enviar_interrupcion(cpu,INTERRUPCION); //xq bloqueado significa dejar de trabajar
@@ -31,7 +32,6 @@ void mutex_lock(t_mutex* mutex, t_cpu* cpu){
         log_info(logger, "## (%d) Toma el mutex %s", cpu->proceso_actual->pid, mutex->nombre);
         
     }
-    
 }
 
 void mutex_unlock(t_mutex* mutex){
