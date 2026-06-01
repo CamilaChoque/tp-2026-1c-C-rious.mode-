@@ -119,14 +119,24 @@ void *atender_cpu(void *arg)
         case SYSCALL_MUTEX_CREATE:
         {
             
-            uint32_t tamanio_nombre;
-            char *nombre_recibido = (char *)obtener_buffer(&tamanio_nombre, socket);
-            t_pcb *proceso = cpu_actual->proceso_actual;
-            
-            mutex_create(nombre_recibido,proceso);
+            t_buffer *buffer_recibido = obtener_buffer(socket);
+            uint32_t len_nombre;
+            leer_buffer(buffer_recibido, &len_nombre, sizeof(uint32_t));
 
-                free(nombre_recibido);
-                break;
+            char *nombre_recibido = malloc(len_nombre);
+
+            leer_buffer(buffer_recibido, nombre_recibido, len_nombre);
+
+            liberar_buffer(buffer_recibido);
+
+            t_pcb *proceso = cpu_actual->proceso_actual;
+
+            mutex_create(nombre_recibido, proceso);
+
+            free(nombre_recibido);
+
+            break;
+            
             }
 
             // case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;
@@ -415,13 +425,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
 t_cxt_std *recv_contexto_std(int socket_cliente)
 {
     t_cxt_std *solicitud = malloc(sizeof(t_cxt_std));
-    uint32_t size;
-    void *stream_std = obtener_buffer((int *)&size, socket_cliente); // bytes del sockets
-
-    // creamos buffer para usar el leer_buffer
-    t_buffer *buffer = crear_buffer(size);
-    free(buffer->stream);
-    buffer->stream = stream_std;
+    void *buffer = obtener_buffer( socket_cliente); // bytes del sockets
 
     leer_buffer(buffer, &(solicitud->direc_logica), sizeof(uint32_t));
     leer_buffer(buffer, &(solicitud->tamanio), sizeof(int));
@@ -433,12 +437,7 @@ t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
 {
     t_cxt_sleep *solicitud = malloc(sizeof(t_cxt_sleep));
     uint32_t size;
-    void *stream_std = obtener_buffer((int *)&size, socket_cliente); // bytes del sockets
-
-    // creamos buffer para usar el leer_buffer
-    t_buffer *buffer = crear_buffer(size);
-    free(buffer->stream);
-    buffer->stream = stream_std;
+    void *buffer = obtener_buffer(socket_cliente); // bytes del sockets
 
     leer_buffer(buffer, &(solicitud->tiempo), sizeof(int));
     leer_buffer(buffer, &(solicitud->pid), sizeof(int));
@@ -459,13 +458,7 @@ uint32_t recv_pid(int socket)
 t_cxt_memoria *recv_contexto_memoria(int socket_cliente)
 {
     t_cxt_memoria *solicitud = malloc(sizeof(t_cxt_memoria));
-    uint32_t size;
-    void *stream_memo = obtener_buffer((int *)&size, socket_cliente); // bytes del sockets
-
-    // creamos buffer para usar el leer_buffer
-    t_buffer *buffer = crear_buffer(size);
-    free(buffer->stream);
-    buffer->stream = stream_memo;
+    void *buffer= obtener_buffer(socket_cliente); // bytes del sockets
 
     leer_buffer(buffer, &(solicitud->id_segmento), sizeof(int));
     leer_buffer(buffer, &(solicitud->tamanio), sizeof(int));
@@ -477,13 +470,7 @@ t_cxt_memoria *recv_contexto_memoria(int socket_cliente)
 t_cxt_init *recv_contexto_init(int socket_cliente)
 {
     t_cxt_init *solicitud = malloc(sizeof(t_cxt_init));
-    uint32_t size;
-    void *stream_init = obtener_buffer((int *)&size, socket_cliente); // bytes del sockets
-
-    // creamos buffer para usar el leer_buffer
-    t_buffer *buffer = crear_buffer(size);
-    free(buffer->stream);
-    buffer->stream = stream_init;
+    void *buffer = obtener_buffer(socket_cliente); // bytes del sockets
 
     leer_buffer(buffer, &(solicitud->path_intrucciones), sizeof(uint32_t));
     leer_buffer(buffer, &(solicitud->prioridad), sizeof(int));
@@ -631,5 +618,5 @@ void atender_siguiente_en_espera(op_code operacion)
     t_pcb *proceso = extraer_elemento(l_block, por_operacion, &operacion);
     pthread_mutex_unlock(&mtx_block);
 
-    enviar_IO(operacion, proceso->contexto_io);
+    enviar_IO(operacion, proceso->contexto_io, 0);
 }
