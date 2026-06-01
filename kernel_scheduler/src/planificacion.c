@@ -116,7 +116,9 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
     paquete->buffer=crear_buffer(0);
-        
+    
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
+
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)proceso->pid);
 
     enviar_paquete(paquete, socket_kernel_memory);
