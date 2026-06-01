@@ -19,10 +19,7 @@ void kernel_memory_handler(void *fd_kernel_memory)
             break;
         case ENVIAR_CONTEXTO:
         {
-            uint32_t size;
-            recv(socket_kernel_memory, &size, sizeof(uint32_t), MSG_WAITALL);
-            t_buffer *buffer_contexto = crear_buffer(size);
-            recv(socket_kernel_memory, buffer_contexto->stream, size, MSG_WAITALL);
+            t_buffer *buffer_contexto = obtener_buffer(socket_kernel_memory);
             t_contexto *contexto = deserializar_contexto(buffer_contexto);
             liberar_buffer(buffer_contexto);
             pthread_mutex_lock(&g_mx_estado_cpu);
@@ -34,7 +31,15 @@ void kernel_memory_handler(void *fd_kernel_memory)
             break;
         }
         case ENVIAR_INSTRUCCION:
-            // TODO: recibir la proxima instruccion
+        {
+            t_buffer *buffer = obtener_buffer(socket_kernel_memory);
+            uint32_t len;
+            pthread_mutex_lock(&g_mx_instruccion_a_ejecutar);
+            g_instruccion_a_ejecutar = leer_string_de_buffer(buffer, &len);
+            pthread_mutex_unlock(&g_mx_instruccion_a_ejecutar);
+            sem_post(&sem_instruccion_obtenida);
+            free(buffer);
+        }
         case HANDSHAKE_OK:
             log_info(logger, "Recibido Handshake OK: %d", operacion);
             break;
