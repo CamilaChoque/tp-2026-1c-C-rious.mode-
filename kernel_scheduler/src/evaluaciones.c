@@ -52,7 +52,7 @@ void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_b
         NULL;
     }
 }
-t_cpu* obtener_cpu(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
+t_cpu* obtener_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
     int indice = obtener_indice(lista,condicion,valor_buscado);
     if(obtener_indice!=-1){
         list_get(lista,indice);
