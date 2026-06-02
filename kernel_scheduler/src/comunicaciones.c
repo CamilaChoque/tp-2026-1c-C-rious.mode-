@@ -219,7 +219,7 @@ void *atender_cpu(void *arg)
                 int pid_buscado = recv_pid(socket);
 
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb *proceso = extraer_elemento(l_exec, por_pid, &pid_buscado);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
                 if (proceso != NULL)
                 {
@@ -237,7 +237,7 @@ void *atender_cpu(void *arg)
                 int pid_buscado = recv_pid(socket);
 
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb *proceso = extraer_elemento(l_exec, por_pid, &pid_buscado);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
 
                 if (proceso != NULL)
@@ -290,6 +290,7 @@ void *atender_io(void *arg)
     }
     while (1)
     {
+        cod_op = recibir_operacion(socket);
         switch (cod_op)
         {
             case FIN_IO_STDIN:
@@ -314,8 +315,6 @@ void *atender_io(void *arg)
                 break;
             }
         }
-
-        cod_op = recibir_operacion(socket);
     }
         
         log_info(logger, "IO desconectada, socket %d", socket);
@@ -329,10 +328,10 @@ void *atender_memoria(void *arg)
     int socket = *(int *)arg;
     free(arg);
 
-    op_code cod_op = recibir_operacion(socket);
 
     while (1)
     {
+        op_code cod_op = recibir_operacion(socket);
 
         switch (cod_op)
         {
@@ -340,7 +339,7 @@ void *atender_memoria(void *arg)
         case RESPUESTA_LECTURA_MEMORIA: //STDIN
         {
             uint32_t pid = recv_pid(socket);
-            t_pcb* proceso = extraer_elemento(l_block,por_pid,&pid);
+            t_pcb* proceso = (t_pcb*)extraer_elemento(l_block,por_pid,&pid);
             if (proceso != NULL)
                 {
                     log_info(logger,"## (%d) pasa a READY, caracteres guardados",proceso->pid);
@@ -402,7 +401,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     leer_buffer(&buffer, &len_nombre, sizeof(uint32_t));
 
     solicitud->nombre = malloc(len_nombre);
-    leer_buffer(&buffer, solicitud->nombre, len_nombre);
+    leer_buffer(&buffer, &(solicitud->nombre), len_nombre);
 
     liberar_buffer(&buffer);
     free(stream_std);
@@ -539,8 +538,13 @@ void enviar_IO(op_code operacion, void *arg, int socket)
             cargar_paquete_sleep(paquete, arg);
             break;
         case IO_STDOUT:
-            paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-            cargar_paquete_stdin(paquete, arg);
+            char* bytes_obtenidos = (char *)arg;
+            uint32_t tamanio = strlen(bytes_obtenidos)+1;
+
+            uint32_t tamanio_buffer = sizeof(uint32_t)+tamanio;
+            paquete->buffer = crear_buffer(tamanio_buffer);
+
+            agregar_string_a_buffer(paquete->buffer,tamanio,bytes_obtenidos);
             break;
         case IO_STDIN:
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
