@@ -1,4 +1,5 @@
 #include "../include/planificacion.h"
+#include "../include/serializacion.h"
 
 void ejecutar_algoritmo(t_pcb* pcb);
 void ejecutar_FIFO(t_pcb* pcb);
@@ -144,7 +145,6 @@ void* contador_tiempo(void* arg){
     
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
-    prioridad_fin_quantum = true;
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
@@ -155,7 +155,7 @@ void cancelar_quantum(int socket)
 {
     pthread_mutex_lock(&mtx_cpus);
     
-    t_cpu* cpu = obtener_cpu(cpus_conectadas,por_cpu,&socket);
+    t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL)
     {
         if (strcmp(algoritmo, "RR") == 0)

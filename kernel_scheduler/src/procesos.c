@@ -21,22 +21,25 @@ t_pcb* crear_proceso(uint32_t pid,uint32_t prioridad,char* path){
     return pcb;
 }
 
-bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
+op_code enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
     t_paquete* paquete = crear_paquete(OBTENER_PATH);
-
     uint32_t len_path = (uint32_t)(strlen(path_instrucciones)+1);
-    paquete->buffer = crear_buffer((sizeof(uint32_t)* 3 )+len_path);
+    paquete->buffer = crear_buffer((sizeof(uint32_t) * 2)+len_path);
 
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pcb->pid);
-    agregar_string_a_buffer(paquete->buffer,(uint32_t)len_path,path_instrucciones);
+    agregar_string_a_buffer(paquete->buffer,len_path,path_instrucciones);
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
+
+    op_code respuesta_km = recibir_operacion(socket_kernel_memory);
+
+    return respuesta_km;
 }
 
 t_cpu* despachar_proceso(t_pcb* pcb) {
     pthread_mutex_lock(&mtx_cpus);
-    cpu = list_find(cpus_conectadas, esta_disponible_cpu);
+    t_cpu* cpu = (t_cpu*) list_find(cpus_conectadas, esta_disponible_cpu);
     pthread_mutex_unlock(&mtx_cpus);
     if (cpu == NULL) {
         log_info(logger, "No hay CPUs disponibles, el proceso %u vuelve a Ready", pcb->pid);

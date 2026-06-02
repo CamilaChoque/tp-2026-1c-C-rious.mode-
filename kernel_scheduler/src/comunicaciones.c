@@ -179,7 +179,7 @@ void *atender_cpu(void *arg)
                 { // si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     // proceso->contexto_io=(t_cxt_sleep*)contexto;
                     enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
-                    enviar_IO(IO_SLEEP, contexto);
+                    enviar_IO(IO_SLEEP, contexto,socket);
                 }
                 
                 pasar_a_block(proceso, cpu_actual);
@@ -197,7 +197,7 @@ void *atender_cpu(void *arg)
                 if (!list_any_satisfy(l_block, en_io_stdin))
                 { 
                     enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
-                    enviar_IO(IO_STDIN, contexto);
+                    enviar_IO(IO_STDIN, contexto,socket);
                 }
                 pasar_a_block(proceso, cpu_actual);
                 break;
@@ -263,8 +263,8 @@ void *atender_cpu(void *arg)
 
                 if(cpu_actual!=NULL){
                     pthread_mutex_lock(&mtx_cpus);
-                    cpu->estado = LIBRE;
-                    cpu->proceso_actual = NULL;
+                    cpu_actual->estado = LIBRE;
+                    cpu_actual->proceso_actual = NULL;
                     pthread_mutex_unlock(&mtx_cpus);
                     sem_post(&sem_hay_cpu_libre);
                 }
@@ -294,12 +294,12 @@ void *atender_io(void *arg)
     op_code cod_op = recibir_operacion(socket);
     uint32_t pid = recv_pid(socket);
     pthread_mutex_lock(&mtx_block);
-    t_pcb* proceso = obtener_elemento(l_block,por_pid,pid);
+    t_pcb* proceso = (t_pcb*) obtener_elemento(l_block, por_pid, &pid);
     pthread_mutex_unlock(&mtx_block);
     
     if (proceso == NULL){
         log_warning(logger,"## (%d) No existe. No pasa a READY",proceso->pid);
-        return;
+        return NULL;
     }
     while (1)
     {
@@ -315,10 +315,10 @@ void *atender_io(void *arg)
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
                 pthread_mutex_lock(&mtx_block);
-                t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
+                t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &pid);
                 pthread_mutex_unlock(&mtx_block);
                 log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso->pid);
-                pasar_a_ready(proceso);
+                pasar_a_ready(proceso_extraido);
                 break;
             }
             default:
@@ -353,7 +353,7 @@ void *atender_memoria(void *arg)
         case RESPUESTA_LECTURA_MEMORIA: //STDIN
         {
             uint32_t pid = recv_pid(socket);
-            t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
+            t_pcb* proceso = extraer_elemento(l_block,por_pid,&pid);
             if (proceso != NULL)
                 {
                     log_info(logger,"## (%d) pasa a READY, caracteres guardados",proceso->pid);
@@ -417,7 +417,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     solicitud->nombre = malloc(len_nombre);
     leer_buffer(&buffer, solicitud->nombre, len_nombre);
 
-    liberar_buffer(buffer);
+    liberar_buffer(&buffer);
     free(stream_std);
 
     return solicitud;
@@ -436,7 +436,6 @@ t_cxt_std *recv_contexto_std(int socket_cliente)
 t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
 {
     t_cxt_sleep *solicitud = malloc(sizeof(t_cxt_sleep));
-    uint32_t size;
     void *buffer = obtener_buffer(socket_cliente); // bytes del sockets
 
     leer_buffer(buffer, &(solicitud->tiempo), sizeof(int));
@@ -554,18 +553,18 @@ void enviar_IO(op_code operacion, void *arg, int socket)
             break;
         case IO_STDOUT:
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-            cargar_paquete_std(paquete, arg);
+            cargar_paquete_stdin(paquete, arg);
             break;
         case IO_STDIN:
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-            cargar_paquete_std(paquete, arg);
+            cargar_paquete_stdin(paquete, arg);
             break;
         default:
             log_warning(logger, "Operación invalida");
             eliminar_paquete(paquete);
             return;
         }
-        enviar_paquete(paquete, io_disponible->socket_fd;
+        enviar_paquete(paquete, io_disponible->socket_fd);
         eliminar_paquete(paquete);
     }
     else
