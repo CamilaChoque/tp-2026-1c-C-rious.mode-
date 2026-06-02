@@ -35,7 +35,7 @@ typedef struct
 
 typedef struct
 {
-	int pid;
+	uint32_t pid;
 	int prioridad;
 	char *path_instrucciones;
 	estados_t estado;

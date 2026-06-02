@@ -11,86 +11,85 @@ void *atender_cliente(void *arg)
 {
     int socket_cliente = *(int *)arg;
     free(arg);
-
-    op_code cod_op = recibir_operacion(socket_cliente);
-
+    
     while (1)
     {
+        op_code cod_op = recibir_operacion(socket_cliente);
 
         switch (cod_op)
         {
 
-        case CPU:
-        {
-        
-            t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
-            uint32_t id_cpu = *(uint32_t*)(buffer_recibido->stream);
-            liberar_buffer(buffer_recibido);
-
-            t_cpu *cpu = malloc(sizeof(t_cpu));
-            cpu->socket = socket_cliente;
-            cpu->id = (int)id_cpu;
-            cpu->proceso_actual = NULL;
-
-            pthread_mutex_lock(&mtx_cpus);
-            list_add(cpus_conectadas, cpu);
-            pthread_mutex_unlock(&mtx_cpus);
-
-            sem_post(&sem_hay_cpu_libre);
+            case CPU:
+            {
             
-            log_info(logger, "## CPU %d Conectada", id_cpu);
+                t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
+                uint32_t id_cpu = *(uint32_t*)(buffer_recibido->stream);
+                liberar_buffer(buffer_recibido);
 
-            // ponerlo en una funcion para que sea mas claro: linea 46 al 48
-            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            respuesta->buffer = crear_buffer(0); 
-            enviar_paquete(respuesta, socket_cliente);
-            eliminar_paquete(respuesta);
+                t_cpu *cpu = malloc(sizeof(t_cpu));
+                cpu->socket = socket_cliente;
+                cpu->id = (int)id_cpu;
+                cpu->proceso_actual = NULL;
 
-            int *socket_cpu_hilo = malloc(sizeof(int));
-            *socket_cpu_hilo = socket_cliente;
-            pthread_t hilo_cpu;
-            pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
-            pthread_detach(hilo_cpu);
-            break;
-        }
+                pthread_mutex_lock(&mtx_cpus);
+                list_add(cpus_conectadas, cpu);
+                pthread_mutex_unlock(&mtx_cpus);
 
-        case IO:
-        {
-            t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
-            int id_io = *(int*)(buffer_recibido->stream);
-            liberar_buffer(buffer_recibido);
+                sem_post(&sem_hay_cpu_libre);
+                
+                log_info(logger, "## CPU %d Conectada", id_cpu);
 
-            t_io *io = malloc(sizeof(t_io));
-            io->socket_fd = socket_cliente;
-            io->io_id = id_io;
-            io->estado = LIBRE;
+                // ponerlo en una funcion para que sea mas claro: linea 46 al 48
+                t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+                respuesta->buffer = crear_buffer(0); 
+                enviar_paquete(respuesta, socket_cliente);
+                eliminar_paquete(respuesta);
 
-            pthread_mutex_lock(&mtx_ios);
-            list_add(ios_conectadas, io);
-            pthread_mutex_unlock(&mtx_ios);
+                int *socket_cpu_hilo = malloc(sizeof(int));
+                *socket_cpu_hilo = socket_cliente;
+                pthread_t hilo_cpu;
+                pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
+                pthread_detach(hilo_cpu);
+                break;
+            }
 
-            log_info(logger, "## IO %d Conectada", id_io);
+            case IO:
+            {
+                t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
+                int id_io = *(int*)(buffer_recibido->stream);
+                liberar_buffer(buffer_recibido);
 
-            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            respuesta->buffer = crear_buffer(0);
-            enviar_paquete(respuesta, socket_cliente);
-            eliminar_paquete(respuesta);
+                t_io *io = malloc(sizeof(t_io));
+                io->socket_fd = socket_cliente;
+                io->io_id = id_io;
+                io->estado = LIBRE;
 
-            t_io *io_hilo = malloc(sizeof(t_io));
-            *io_hilo = *io;
-            pthread_t hilo_io;
-            pthread_create(&hilo_io, NULL, atender_io, io_hilo);
-            pthread_detach(hilo_io);
+                pthread_mutex_lock(&mtx_ios);
+                list_add(ios_conectadas, io);
+                pthread_mutex_unlock(&mtx_ios);
 
-            break;
-        }
-        default:
+                log_info(logger, "## IO %d Conectada", id_io);
+
+                t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+                respuesta->buffer = crear_buffer(0);
+                enviar_paquete(respuesta, socket_cliente);
+                eliminar_paquete(respuesta);
+
+                t_io *io_hilo = malloc(sizeof(t_io));
+                *io_hilo = *io;
+                pthread_t hilo_io;
+                pthread_create(&hilo_io, NULL, atender_io, io_hilo);
+                pthread_detach(hilo_io);
+
+                break;
+            }
+            default:
         {
             log_error(logger, "Operacion desconocida.");
             break;
         }
         }
-        cod_op = recibir_operacion(socket_cliente);
+        
     }
     close(socket_cliente);
     return NULL;
@@ -105,7 +104,7 @@ void *atender_cpu(void *arg)
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
     
     pthread_mutex_lock(&mtx_cpus);
-    t_cpu *cpu_actual = obtener_elemento(cpus_conectadas, por_cpu, &socket);
+    t_cpu *cpu_actual = (t_cpu*)obtener_elemento(cpus_conectadas, por_cpu, &socket);
     pthread_mutex_unlock(&mtx_cpus);
     
     
@@ -116,30 +115,18 @@ void *atender_cpu(void *arg)
         switch (cod_op)
         {
 
-        case SYSCALL_MUTEX_CREATE:
-        {
+            case SYSCALL_MUTEX_CREATE:{
             
-            t_buffer *buffer_recibido = obtener_buffer(socket);
-            uint32_t len_nombre;
-            leer_buffer(buffer_recibido, &len_nombre, sizeof(uint32_t));
+                char *nombre_recibido = recv_string(socket);
 
-            char *nombre_recibido = malloc(len_nombre);
+                t_pcb *proceso = cpu_actual->proceso_actual;
+                
+                mutex_create(nombre_recibido,proceso);
 
-            leer_buffer(buffer_recibido, nombre_recibido, len_nombre);
-
-            liberar_buffer(buffer_recibido);
-
-            t_pcb *proceso = cpu_actual->proceso_actual;
-
-            mutex_create(nombre_recibido, proceso);
-
-            free(nombre_recibido);
-
-            break;
-            
+                free(nombre_recibido);
+                break;
+                
             }
-
-            // case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;
             case SYSCALL_MUTEX_UNLOCK:
             {
                 t_mutex *contexto = recv_contexto_mutex(socket);
@@ -155,14 +142,14 @@ void *atender_cpu(void *arg)
             case SYSCALL_MEM_ALLOC:
             {
                 t_cxt_memoria *contexto = recv_contexto_memoria(socket);
-                enviar_KM(MEM_ALLOC, contexto, socket);
+                enviar_KM(MEM_ALLOC, contexto);
                 break;
             }
 
             case SYSCALL_MEM_FREE:
             {
                 t_cxt_memoria *contexto = recv_contexto_memoria(socket);
-                enviar_KM(MEM_FREE, contexto, socket);
+                enviar_KM(MEM_FREE, contexto);
                 break;
             }
 
@@ -213,7 +200,7 @@ void *atender_cpu(void *arg)
                 if (!list_any_satisfy(l_block, en_io_stdout))
                 { 
                     enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
-                    enviar_KM(SYSCALL_IO_STDOUT,contexto,socket);
+                    enviar_KM(SYSCALL_IO_STDOUT,contexto);
                 }
                 pasar_a_block(proceso, cpu_actual);
                 break;
@@ -232,7 +219,7 @@ void *atender_cpu(void *arg)
                 int pid_buscado = recv_pid(socket);
 
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb *proceso = extraer_elemento(l_exec, por_pid, &pid_buscado);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
                 if (proceso != NULL)
                 {
@@ -250,7 +237,7 @@ void *atender_cpu(void *arg)
                 int pid_buscado = recv_pid(socket);
 
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb *proceso = extraer_elemento(l_exec, por_pid, &pid_buscado);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
 
                 if (proceso != NULL)
@@ -263,8 +250,8 @@ void *atender_cpu(void *arg)
 
                 if(cpu_actual!=NULL){
                     pthread_mutex_lock(&mtx_cpus);
-                    cpu->estado = LIBRE;
-                    cpu->proceso_actual = NULL;
+                    cpu_actual->estado = LIBRE;
+                    cpu_actual->proceso_actual = NULL;
                     pthread_mutex_unlock(&mtx_cpus);
                     sem_post(&sem_hay_cpu_libre);
                 }
@@ -294,31 +281,32 @@ void *atender_io(void *arg)
     op_code cod_op = recibir_operacion(socket);
     uint32_t pid = recv_pid(socket);
     pthread_mutex_lock(&mtx_block);
-    t_pcb* proceso = obtener_elemento(l_block,por_pid,pid);
+    t_pcb* proceso = (t_pcb*) obtener_elemento(l_block, por_pid, &pid);
     pthread_mutex_unlock(&mtx_block);
     
     if (proceso == NULL){
         log_warning(logger,"## (%d) No existe. No pasa a READY",proceso->pid);
-        return;
+        return NULL;
     }
     while (1)
     {
+        cod_op = recibir_operacion(socket);
         switch (cod_op)
         {
             case FIN_IO_STDIN:
             {
                 char* caracteres_leidos = recv_string(socket);
                 log_info(logger,"## (%d) Finalizó IO, no pasa a READY falta guardarlos en memoria",proceso->pid);
-                enviar_KM(SYSCALL_STDIN,caracteres_leidos,socket); //no paso a ready hasta que km me confirme
+                enviar_KM(SYSCALL_STDIN,caracteres_leidos); //no paso a ready hasta que km me confirme
                 break;
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
                 pthread_mutex_lock(&mtx_block);
-                t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
+                t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &pid);
                 pthread_mutex_unlock(&mtx_block);
                 log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso->pid);
-                pasar_a_ready(proceso);
+                pasar_a_ready(proceso_extraido);
                 break;
             }
             default:
@@ -327,8 +315,6 @@ void *atender_io(void *arg)
                 break;
             }
         }
-
-        cod_op = recibir_operacion(socket);
     }
         
         log_info(logger, "IO desconectada, socket %d", socket);
@@ -340,12 +326,13 @@ void *atender_io(void *arg)
 void *atender_memoria(void *arg)
 {
     int socket = *(int *)arg;
+    socket_kernel_memory = socket;
     free(arg);
 
-    op_code cod_op = recibir_operacion(socket);
 
     while (1)
     {
+        op_code cod_op = recibir_operacion(socket);
 
         switch (cod_op)
         {
@@ -353,7 +340,7 @@ void *atender_memoria(void *arg)
         case RESPUESTA_LECTURA_MEMORIA: //STDIN
         {
             uint32_t pid = recv_pid(socket);
-            t_pcb* proceso = extraer_elemento(l_block,por_pid,pid);
+            t_pcb* proceso = (t_pcb*)extraer_elemento(l_block,por_pid,&pid);
             if (proceso != NULL)
                 {
                     log_info(logger,"## (%d) pasa a READY, caracteres guardados",proceso->pid);
@@ -368,7 +355,7 @@ void *atender_memoria(void *arg)
         case RESPUESTA_ESCRITURA_MEMORIA: //del STDOUT
         {
             char* bytes_obtenidos = recv_string(socket);
-            enviar_IO(IO_STDOUT, bytes_obtenidos,socket);
+            enviar_IO(IO_STDOUT, bytes_obtenidos);
             break;
         }
 
@@ -376,7 +363,6 @@ void *atender_memoria(void *arg)
             log_warning(logger, "Kernel Memory ha enviado algo erroneo.");
             break;
         }
-        cod_op = recibir_operacion(socket);
     }
     return NULL;
 }
@@ -415,9 +401,9 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     leer_buffer(&buffer, &len_nombre, sizeof(uint32_t));
 
     solicitud->nombre = malloc(len_nombre);
-    leer_buffer(&buffer, solicitud->nombre, len_nombre);
+    leer_buffer(&buffer, &(solicitud->nombre), len_nombre);
 
-    liberar_buffer(buffer);
+    liberar_buffer(&buffer);
     free(stream_std);
 
     return solicitud;
@@ -436,7 +422,6 @@ t_cxt_std *recv_contexto_std(int socket_cliente)
 t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
 {
     t_cxt_sleep *solicitud = malloc(sizeof(t_cxt_sleep));
-    uint32_t size;
     void *buffer = obtener_buffer(socket_cliente); // bytes del sockets
 
     leer_buffer(buffer, &(solicitud->tiempo), sizeof(int));
@@ -482,7 +467,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
 char* recv_string(int socket){ //generico para reutilizarlo
     t_buffer* buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
     u_int32_t longitud;
-    leer_buffer(buffer, &(longitud), sizeof(u_int32_t));
+    leer_buffer(buffer, &longitud, sizeof(u_int32_t));
 
     char* caracteres_leidos = malloc(longitud+1);
 
@@ -491,7 +476,7 @@ char* recv_string(int socket){ //generico para reutilizarlo
     return caracteres_leidos;
 }
 /*ENVIOS*/
-void enviar_KM(op_code operacion, void*arg, int socket_fd)
+void enviar_KM(op_code operacion, void*arg)
 {
     t_paquete *paquete = NULL;
     switch (operacion)
@@ -500,7 +485,7 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
         
         case MEM_FREE:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
-            t_paquete *paquete = crear_paquete(operacion);
+            paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->pid);
@@ -513,7 +498,7 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
             uint32_t longitud = strlen(pedido);
             uint32_t tamanio_buffer = sizeof(uint32_t)+longitud;
 
-            t_paquete *paquete = crear_paquete(operacion);
+            paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_string_a_buffer(paquete->buffer,longitud,pedido);
             break;
@@ -522,7 +507,7 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
         case SYSCALL_STDOUT:{
             t_cxt_std* pedido = (t_cxt_std*)arg;
             uint32_t tamanio_buffer = (sizeof(uint32_t)*2)+sizeof(int); //pid+direc_logica+tamanio
-            t_paquete *paquete = crear_paquete(operacion);
+            paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer,pedido->tamanio);
             agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
@@ -534,14 +519,15 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
         }
 
         if (paquete != NULL) {
-            enviar_paquete(paquete, socket_fd);
+            enviar_paquete(paquete, socket_kernel_memory);
             eliminar_paquete(paquete);
         }
 }
-void enviar_IO(op_code operacion, void *arg, int socket)
+void enviar_IO(op_code operacion, void *arg)
 {
-
+    pthread_mutex_lock(&mtx_ios);               
     t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io);
+    pthread_mutex_unlock(&mtx_ios);
     if (io_disponible != NULL)
     {
         t_paquete *paquete = crear_paquete(operacion);
@@ -553,19 +539,24 @@ void enviar_IO(op_code operacion, void *arg, int socket)
             cargar_paquete_sleep(paquete, arg);
             break;
         case IO_STDOUT:
-            paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-            cargar_paquete_std(paquete, arg);
+            char* bytes_obtenidos = (char *)arg;
+            uint32_t tamanio = strlen(bytes_obtenidos)+1;
+
+            uint32_t tamanio_buffer = sizeof(uint32_t)+tamanio;
+            paquete->buffer = crear_buffer(tamanio_buffer);
+
+            agregar_string_a_buffer(paquete->buffer,tamanio,bytes_obtenidos);
             break;
         case IO_STDIN:
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-            cargar_paquete_std(paquete, arg);
+            cargar_paquete_stdin(paquete, arg);
             break;
         default:
             log_warning(logger, "Operación invalida");
             eliminar_paquete(paquete);
             return;
         }
-        enviar_paquete(paquete, io_disponible->socket_fd;
+        enviar_paquete(paquete, io_disponible->socket_fd);
         eliminar_paquete(paquete);
     }
     else
@@ -618,5 +609,5 @@ void atender_siguiente_en_espera(op_code operacion)
     t_pcb *proceso = extraer_elemento(l_block, por_operacion, &operacion);
     pthread_mutex_unlock(&mtx_block);
 
-    enviar_IO(operacion, proceso->contexto_io, 0);
+    enviar_IO(operacion, proceso->contexto_io);
 }

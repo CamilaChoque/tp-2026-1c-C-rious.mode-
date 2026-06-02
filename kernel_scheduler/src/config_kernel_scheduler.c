@@ -115,8 +115,9 @@ void inicializar(char* path_proceso_inicial)
     cola_new       = queue_create();
     cola_ready     = queue_create();
     l_block        = list_create();
+    l_exec         = list_create();
     cpus_conectadas = list_create();
-
+    ios_conectadas = list_create();
     lista_global_mutex = list_create();
 
     inicializar_mutex();

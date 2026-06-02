@@ -47,14 +47,14 @@ t_cxt_memoria* recv_contexto_memoria(int socket_cliente);
 t_cxt_sleep* recv_contexto_sleep(int socket_cliente);
 t_cxt_init* recv_contexto_init(int socket_cliente);
 t_mutex* recv_contexto_mutex(int socket_cliente);
-int recv_pid(int socket_cliente);
+uint32_t recv_pid(int socket_cliente);
 char* recv_string(int socket_cliente);
 
 
-void enviar_IO(op_code operacion, void* contexto, int socket);
+void enviar_IO(op_code operacion, void* contexto);
 void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete* paquete, void* arg);
-void enviar_KM(op_code operacion, void*arg, int socket_fd);
+void enviar_KM(op_code operacion, void*arg);
 void enviar_interrupcion(t_cpu* cpu_trabajando, op_code operacion);
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
 
