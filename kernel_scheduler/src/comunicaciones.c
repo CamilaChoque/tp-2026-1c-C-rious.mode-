@@ -142,14 +142,14 @@ void *atender_cpu(void *arg)
             case SYSCALL_MEM_ALLOC:
             {
                 t_cxt_memoria *contexto = recv_contexto_memoria(socket);
-                enviar_KM(MEM_ALLOC, contexto, socket);
+                enviar_KM(MEM_ALLOC, contexto);
                 break;
             }
 
             case SYSCALL_MEM_FREE:
             {
                 t_cxt_memoria *contexto = recv_contexto_memoria(socket);
-                enviar_KM(MEM_FREE, contexto, socket);
+                enviar_KM(MEM_FREE, contexto);
                 break;
             }
 
@@ -166,7 +166,7 @@ void *atender_cpu(void *arg)
                 { // si en la lista de bloqueos hay alguien que tambien esta esperando para uar este recurso entonces hay que respetar la fila - NO SE USA COLAS XQ ACA ESTOY BUSCANDO UN ELEMENTO y en las colas no se hace eso - //si fuera NULL significa que no hay nadie que espera ese recurso
                     // proceso->contexto_io=(t_cxt_sleep*)contexto;
                     enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
-                    enviar_IO(IO_SLEEP, contexto,socket);
+                    enviar_IO(IO_SLEEP, contexto);
                 }
                 
                 pasar_a_block(proceso, cpu_actual);
@@ -184,7 +184,7 @@ void *atender_cpu(void *arg)
                 if (!list_any_satisfy(l_block, en_io_stdin))
                 { 
                     enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
-                    enviar_IO(IO_STDIN, contexto,socket);
+                    enviar_IO(IO_STDIN, contexto);
                 }
                 pasar_a_block(proceso, cpu_actual);
                 break;
@@ -200,7 +200,7 @@ void *atender_cpu(void *arg)
                 if (!list_any_satisfy(l_block, en_io_stdout))
                 { 
                     enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
-                    enviar_KM(SYSCALL_IO_STDOUT,contexto,socket);
+                    enviar_KM(SYSCALL_IO_STDOUT,contexto);
                 }
                 pasar_a_block(proceso, cpu_actual);
                 break;
@@ -297,7 +297,7 @@ void *atender_io(void *arg)
             {
                 char* caracteres_leidos = recv_string(socket);
                 log_info(logger,"## (%d) Finalizó IO, no pasa a READY falta guardarlos en memoria",proceso->pid);
-                enviar_KM(SYSCALL_STDIN,caracteres_leidos,socket); //no paso a ready hasta que km me confirme
+                enviar_KM(SYSCALL_STDIN,caracteres_leidos); //no paso a ready hasta que km me confirme
                 break;
             }
             case FIN_IO_SLEEP:
@@ -326,6 +326,7 @@ void *atender_io(void *arg)
 void *atender_memoria(void *arg)
 {
     int socket = *(int *)arg;
+    socket_kernel_memory = socket;
     free(arg);
 
 
@@ -354,7 +355,7 @@ void *atender_memoria(void *arg)
         case RESPUESTA_ESCRITURA_MEMORIA: //del STDOUT
         {
             char* bytes_obtenidos = recv_string(socket);
-            enviar_IO(IO_STDOUT, bytes_obtenidos,socket);
+            enviar_IO(IO_STDOUT, bytes_obtenidos);
             break;
         }
 
@@ -362,7 +363,6 @@ void *atender_memoria(void *arg)
             log_warning(logger, "Kernel Memory ha enviado algo erroneo.");
             break;
         }
-        cod_op = recibir_operacion(socket);
     }
     return NULL;
 }
@@ -476,7 +476,7 @@ char* recv_string(int socket){ //generico para reutilizarlo
     return caracteres_leidos;
 }
 /*ENVIOS*/
-void enviar_KM(op_code operacion, void*arg, int socket_fd)
+void enviar_KM(op_code operacion, void*arg)
 {
     t_paquete *paquete = NULL;
     switch (operacion)
@@ -485,7 +485,7 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
         
         case MEM_FREE:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
-            t_paquete *paquete = crear_paquete(operacion);
+            paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->pid);
@@ -498,7 +498,7 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
             uint32_t longitud = strlen(pedido);
             uint32_t tamanio_buffer = sizeof(uint32_t)+longitud;
 
-            t_paquete *paquete = crear_paquete(operacion);
+            paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_string_a_buffer(paquete->buffer,longitud,pedido);
             break;
@@ -507,7 +507,7 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
         case SYSCALL_STDOUT:{
             t_cxt_std* pedido = (t_cxt_std*)arg;
             uint32_t tamanio_buffer = (sizeof(uint32_t)*2)+sizeof(int); //pid+direc_logica+tamanio
-            t_paquete *paquete = crear_paquete(operacion);
+            paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer,pedido->tamanio);
             agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
@@ -519,14 +519,15 @@ void enviar_KM(op_code operacion, void*arg, int socket_fd)
         }
 
         if (paquete != NULL) {
-            enviar_paquete(paquete, socket_fd);
+            enviar_paquete(paquete, socket_kernel_memory);
             eliminar_paquete(paquete);
         }
 }
-void enviar_IO(op_code operacion, void *arg, int socket)
+void enviar_IO(op_code operacion, void *arg)
 {
-
+    pthread_mutex_lock(&mtx_ios);               
     t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io);
+    pthread_mutex_unlock(&mtx_ios);
     if (io_disponible != NULL)
     {
         t_paquete *paquete = crear_paquete(operacion);
@@ -608,5 +609,5 @@ void atender_siguiente_en_espera(op_code operacion)
     t_pcb *proceso = extraer_elemento(l_block, por_operacion, &operacion);
     pthread_mutex_unlock(&mtx_block);
 
-    enviar_IO(operacion, proceso->contexto_io, 0);
+    enviar_IO(operacion, proceso->contexto_io);
 }
