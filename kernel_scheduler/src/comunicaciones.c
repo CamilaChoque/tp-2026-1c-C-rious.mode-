@@ -11,86 +11,85 @@ void *atender_cliente(void *arg)
 {
     int socket_cliente = *(int *)arg;
     free(arg);
-
-    op_code cod_op = recibir_operacion(socket_cliente);
-
+    
     while (1)
     {
+        op_code cod_op = recibir_operacion(socket_cliente);
 
         switch (cod_op)
         {
 
-        case CPU:
-        {
-        
-            t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
-            uint32_t id_cpu = *(uint32_t*)(buffer_recibido->stream);
-            liberar_buffer(buffer_recibido);
-
-            t_cpu *cpu = malloc(sizeof(t_cpu));
-            cpu->socket = socket_cliente;
-            cpu->id = (int)id_cpu;
-            cpu->proceso_actual = NULL;
-
-            pthread_mutex_lock(&mtx_cpus);
-            list_add(cpus_conectadas, cpu);
-            pthread_mutex_unlock(&mtx_cpus);
-
-            sem_post(&sem_hay_cpu_libre);
+            case CPU:
+            {
             
-            log_info(logger, "## CPU %d Conectada", id_cpu);
+                t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
+                uint32_t id_cpu = *(uint32_t*)(buffer_recibido->stream);
+                liberar_buffer(buffer_recibido);
 
-            // ponerlo en una funcion para que sea mas claro: linea 46 al 48
-            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            respuesta->buffer = crear_buffer(0); 
-            enviar_paquete(respuesta, socket_cliente);
-            eliminar_paquete(respuesta);
+                t_cpu *cpu = malloc(sizeof(t_cpu));
+                cpu->socket = socket_cliente;
+                cpu->id = (int)id_cpu;
+                cpu->proceso_actual = NULL;
 
-            int *socket_cpu_hilo = malloc(sizeof(int));
-            *socket_cpu_hilo = socket_cliente;
-            pthread_t hilo_cpu;
-            pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
-            pthread_detach(hilo_cpu);
-            break;
-        }
+                pthread_mutex_lock(&mtx_cpus);
+                list_add(cpus_conectadas, cpu);
+                pthread_mutex_unlock(&mtx_cpus);
 
-        case IO:
-        {
-            t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
-            int id_io = *(int*)(buffer_recibido->stream);
-            liberar_buffer(buffer_recibido);
+                sem_post(&sem_hay_cpu_libre);
+                
+                log_info(logger, "## CPU %d Conectada", id_cpu);
 
-            t_io *io = malloc(sizeof(t_io));
-            io->socket_fd = socket_cliente;
-            io->io_id = id_io;
-            io->estado = LIBRE;
+                // ponerlo en una funcion para que sea mas claro: linea 46 al 48
+                t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+                respuesta->buffer = crear_buffer(0); 
+                enviar_paquete(respuesta, socket_cliente);
+                eliminar_paquete(respuesta);
 
-            pthread_mutex_lock(&mtx_ios);
-            list_add(ios_conectadas, io);
-            pthread_mutex_unlock(&mtx_ios);
+                int *socket_cpu_hilo = malloc(sizeof(int));
+                *socket_cpu_hilo = socket_cliente;
+                pthread_t hilo_cpu;
+                pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
+                pthread_detach(hilo_cpu);
+                break;
+            }
 
-            log_info(logger, "## IO %d Conectada", id_io);
+            case IO:
+            {
+                t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
+                int id_io = *(int*)(buffer_recibido->stream);
+                liberar_buffer(buffer_recibido);
 
-            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            respuesta->buffer = crear_buffer(0);
-            enviar_paquete(respuesta, socket_cliente);
-            eliminar_paquete(respuesta);
+                t_io *io = malloc(sizeof(t_io));
+                io->socket_fd = socket_cliente;
+                io->io_id = id_io;
+                io->estado = LIBRE;
 
-            t_io *io_hilo = malloc(sizeof(t_io));
-            *io_hilo = *io;
-            pthread_t hilo_io;
-            pthread_create(&hilo_io, NULL, atender_io, io_hilo);
-            pthread_detach(hilo_io);
+                pthread_mutex_lock(&mtx_ios);
+                list_add(ios_conectadas, io);
+                pthread_mutex_unlock(&mtx_ios);
 
-            break;
-        }
-        default:
+                log_info(logger, "## IO %d Conectada", id_io);
+
+                t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+                respuesta->buffer = crear_buffer(0);
+                enviar_paquete(respuesta, socket_cliente);
+                eliminar_paquete(respuesta);
+
+                t_io *io_hilo = malloc(sizeof(t_io));
+                *io_hilo = *io;
+                pthread_t hilo_io;
+                pthread_create(&hilo_io, NULL, atender_io, io_hilo);
+                pthread_detach(hilo_io);
+
+                break;
+            }
+            default:
         {
             log_error(logger, "Operacion desconocida.");
             break;
         }
         }
-        cod_op = recibir_operacion(socket_cliente);
+        
     }
     close(socket_cliente);
     return NULL;
@@ -105,7 +104,7 @@ void *atender_cpu(void *arg)
     log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
     
     pthread_mutex_lock(&mtx_cpus);
-    t_cpu *cpu_actual = obtener_elemento(cpus_conectadas, por_cpu, &socket);
+    t_cpu *cpu_actual = (t_cpu*)obtener_elemento(cpus_conectadas, por_cpu, &socket);
     pthread_mutex_unlock(&mtx_cpus);
     
     
@@ -116,27 +115,17 @@ void *atender_cpu(void *arg)
         switch (cod_op)
         {
 
-        case SYSCALL_MUTEX_CREATE:
-        {
+            case SYSCALL_MUTEX_CREATE:{
             
-            t_buffer *buffer_recibido = obtener_buffer(socket);
-            uint32_t len_nombre;
-            leer_buffer(buffer_recibido, &len_nombre, sizeof(uint32_t));
+                char *nombre_recibido = recv_string(socket);
 
-            char *nombre_recibido = malloc(len_nombre);
+                t_pcb *proceso = cpu_actual->proceso_actual;
+                
+                mutex_create(nombre_recibido,proceso);
 
-            leer_buffer(buffer_recibido, nombre_recibido, len_nombre);
-
-            liberar_buffer(buffer_recibido);
-
-            t_pcb *proceso = cpu_actual->proceso_actual;
-
-            mutex_create(nombre_recibido, proceso);
-
-            free(nombre_recibido);
-
-            break;
-            
+                free(nombre_recibido);
+                break;
+                
             }
 
             // case SYSCALL_MUTEX_CREATE: llama logica-crear-mutex que estara en admin_mutex break;
@@ -481,7 +470,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
 char* recv_string(int socket){ //generico para reutilizarlo
     t_buffer* buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
     u_int32_t longitud;
-    leer_buffer(buffer, &(longitud), sizeof(u_int32_t));
+    leer_buffer(buffer, &longitud, sizeof(u_int32_t));
 
     char* caracteres_leidos = malloc(longitud+1);
 
