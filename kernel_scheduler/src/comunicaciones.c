@@ -75,10 +75,10 @@ void *atender_cliente(void *arg)
                 enviar_paquete(respuesta, socket_cliente);
                 eliminar_paquete(respuesta);
 
-                t_io *io_hilo = malloc(sizeof(t_io));
-                *io_hilo = *io;
+                // t_io *io_hilo = malloc(sizeof(t_io));
+                // *io_hilo = *io;
                 pthread_t hilo_io;
-                pthread_create(&hilo_io, NULL, atender_io, io_hilo);
+                pthread_create(&hilo_io, NULL, atender_io, io);
                 pthread_detach(hilo_io);
 
                 break;
@@ -159,6 +159,8 @@ void *atender_cpu(void *arg)
                 t_cxt_sleep *contexto = recv_contexto_sleep(socket);
                 t_pcb *proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_SLEEP;
+                proceso->contexto_io = contexto;
+
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
                 
@@ -274,29 +276,43 @@ void *atender_io(void *arg)
 {
     t_io *io = (t_io *)arg;
     int socket = io->socket_fd;
-    free(arg);
 
-    log_info(logger, "Se conecto io al kernel en socket %d", socket);
+    log_info(logger, "Se conecto io %d al kernel en socket %d",io->io_id, socket);
 
-    op_code cod_op = recibir_operacion(socket);
-    uint32_t pid = recv_pid(socket);
-    pthread_mutex_lock(&mtx_block);
-    t_pcb* proceso = (t_pcb*) obtener_elemento(l_block, por_pid, &pid);
-    pthread_mutex_unlock(&mtx_block);
+    // op_code cod_op = recibir_operacion(socket);
+    // uint32_t pid = recv_pid(socket);
+    // pthread_mutex_lock(&mtx_block);
+    // t_pcb* proceso = (t_pcb*) obtener_elemento(l_block, por_pid, &pid);
+    // pthread_mutex_unlock(&mtx_block);
     
-    if (proceso == NULL){
-        log_warning(logger,"## (%d) No existe. No pasa a READY",proceso->pid);
-        return NULL;
-    }
+    // if (proceso == NULL){
+    //     log_warning(logger,"## (%d) No existe. No pasa a READY",proceso->pid);
+    //     return NULL;
+    // }
     while (1)
     {
-        cod_op = recibir_operacion(socket);
+        op_code cod_op = recibir_operacion(socket);
+        if(cod_op == -1){
+            break;
+        }
+
+        uint32_t pid = recv_pid(socket);
+
+        pthread_mutex_lock(&mtx_block);
+        t_pcb* proceso = (t_pcb*) obtener_elemento(l_block,por_pid,&pid);
+        pthread_mutex_unlock(&mtx_block);
+
+        if(proceso == NULL){
+            log_warning(logger,"## (%u) No existe en l_block. No pasa a READY", pid);
+            continue;
+        }
+
         switch (cod_op)
         {
             case FIN_IO_STDIN:
             {
                 char* caracteres_leidos = recv_string(socket);
-                log_info(logger,"## (%d) Finalizó IO, no pasa a READY falta guardarlos en memoria",proceso->pid);
+                log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",proceso->pid);
                 enviar_KM(SYSCALL_STDIN,caracteres_leidos); //no paso a ready hasta que km me confirme
                 break;
             }
@@ -391,21 +407,20 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     solicitud->proceso_asignado = NULL;
     solicitud->valor = false;
 
-    void *stream_std = obtener_buffer(socket_cliente); // bytes del sockets
+    t_buffer* buffer_recibido = obtener_buffer(socket_cliente); // bytes del sockets
     //void *buffer = stream_std;
-    t_buffer buffer;
-    buffer.stream=stream_std;
-    buffer.offset=0;
+    // t_buffer buffer;
+    // buffer.stream=stream_std;
+    // buffer.offset=0;
 
     uint32_t len_nombre;
-    leer_buffer(&buffer, &len_nombre, sizeof(uint32_t));
+    leer_buffer(buffer_recibido, &len_nombre, sizeof(uint32_t));
 
     solicitud->nombre = malloc(len_nombre);
-    leer_buffer(&buffer, &(solicitud->nombre), len_nombre);
+    leer_buffer(buffer_recibido, solicitud->nombre, len_nombre);
 
-    liberar_buffer(&buffer);
-    free(stream_std);
 
+    liberar_buffer(buffer_recibido);
     return solicitud;
 }
 t_cxt_std *recv_contexto_std(int socket_cliente)
