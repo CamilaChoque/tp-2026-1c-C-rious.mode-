@@ -93,7 +93,7 @@ void *atender_cliente(void *arg)
         }
         
     }
-    log_info(logger, "La conexión se perdió inesperadamente del socket %d", socket);
+    log_info(logger, "La conexión se perdió inesperadamente del socket %d", socket_cliente);
     close(socket_cliente);
     return NULL;
     // Revisar como atender todas los mensajes de los modulos, no sirve en las syscall, porque no llevan el cod_op.
@@ -272,7 +272,7 @@ void *atender_cpu(void *arg)
             case PROCESO_DESALOJADO:
             {
                 uint32_t pid_buscado = recv_pid(socket);
-                if(pid_a_buscado==-1){
+                if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
@@ -306,12 +306,9 @@ void *atender_cpu(void *arg)
         }
         
     }
-    log_info(logger, "CPU desconectada, socket %d", socket);
     
-    pthread_mutex_lock(&mtx_cpus);
-    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
-    free(cpu_desconectada);
-    pthread_mutex_lock(&mtx_cpus);
+    liberar_recursos(cpu_actual);
+    
     close(socket);
     return NULL;
 }
@@ -430,6 +427,24 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
+void liberar_recursos(t_cpu* cpu_actual){
+    t_pcb *proceso_dejo_de_ejecutar=NULL;
+    if(cpu_actual->proceso_actual != NULL){ //por si se descontecto sin tener un proceso asignaod
+        uint32_t pid_dejo_de_ejecutar = cpu_actual->proceso_actual->pid;
+        pthread_mutex_lock(&mtx_exec);
+        proceso_dejo_de_ejecutar= extraer_elemento(l_exec,por_pid,&pid_dejo_de_ejecutar);
+        pthread_mutex_unlock(&mtx_exec);
+    }
+    
+    pthread_mutex_lock(&mtx_cpus);
+    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
+    pthread_mutex_unlock(&mtx_cpus);
+    free(cpu_desconectada);
+
+    if(proceso_dejo_de_ejecutar!=NULL){
+        pasar_a_exit(proceso_dejo_de_ejecutar,NULL,"desconexión de cpu");
+    }
+}
 /*RECEPCIONES*/
 t_mutex *recv_contexto_mutex(int socket_cliente)
 {
@@ -450,7 +465,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     leer_buffer(buffer, &(solicitud->nombre), len_nombre);
     solicitud->nombre[len_nombre]='\0';
     liberar_buffer(buffer);
-    free(stream_std);
+    free(buffer);
 
     return solicitud;
 }
