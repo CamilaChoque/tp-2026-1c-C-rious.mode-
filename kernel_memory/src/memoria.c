@@ -13,7 +13,7 @@ void monitor_agregar_memoria_total (uint32_t memoria_a_agregar){
 }
 
 memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket){
-    memory_stick_t* ms = malloc(sizeof memory_stick_t);
+    memory_stick_t* ms = malloc(sizeof (memory_stick_t));
     ms->tamanio = tamanio;
     ms->socket_ms = socket;
     pthread_mutex_init(&ms->mutex_ms, NULL); 

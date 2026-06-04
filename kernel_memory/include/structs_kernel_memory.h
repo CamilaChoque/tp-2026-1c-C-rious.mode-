@@ -16,7 +16,7 @@ typedef struct
     uint32_t pid;
     t_registros registros;
     t_list *instrucciones;
-    tabla_de_segmentos_t * tabla_de_segmentos; //lista de segmentos
+    t_list *tabla_de_segmentos; //lista de segmentos
 
 } t_pcb_memoria;
 
@@ -27,12 +27,6 @@ typedef struct
 
 } segmento_t;
 
-typedef struct 
-{
-    segmento_t segmento;
-    tabla_de_segmentos_t *siguiente;
-
-} tabla_de_segmentos_t
 
 typedef struct
 {
@@ -40,7 +34,7 @@ typedef struct
     int socket_ms;
     pthread_mutex_t mutex_ms;
 
-} memory_stick_t
+} memory_stick_t;
 
 typedef struct {
 	uint32_t tamanio_total;

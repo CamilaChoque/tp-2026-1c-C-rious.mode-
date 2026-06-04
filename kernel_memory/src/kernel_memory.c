@@ -136,7 +136,7 @@ void *atender_cliente(void *arg)
         //atender_memory_stick(socket_cliente);
 
         //si sale de atender cierra todo, y deberia mandar un BSOD a ks
-        pthread_mutex_destroy(ms->mutex_ms);
+        pthread_mutex_destroy(&ms->mutex_ms);
         free(ms);
         break;
 
