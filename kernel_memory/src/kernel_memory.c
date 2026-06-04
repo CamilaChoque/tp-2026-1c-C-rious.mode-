@@ -106,20 +106,19 @@ void *atender_cliente(void *arg)
     switch (codigo_operacion)
     {
     case CPU:
-        log_info(logger, "CPU Conectada");
         t_buffer* buffer_cpu = obtener_buffer(socket_cliente);
         uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
         liberar_buffer(buffer_cpu);
         monitor_agregar_cpu_a_lista(cpuID);
        // enviar_op_code(socket_cliente, HANDSHAKE_OK);
-        log_info(logger, "se recibio una cpu con CPU ID %d", cpuID);
+        log_info(logger, "## CPU %d Conectada\n", cpuID);
         atender_cpu(socket_cliente);
         monitor_eliminar_cpu_de_lista(cpuID);
         break;
 
     case KERNEL_SCHEDULER:
-        log_info(logger, "Kernel Scheduler Conectado");
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
+        log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d\n", socket_cliente);
         atender_kernel_scheduler(socket_cliente);
         break;
 
@@ -128,11 +127,16 @@ void *atender_cliente(void *arg)
         t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
         uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
         liberar_buffer(buffer_memory_stick);
+
         monitor_agregar_memoria_total(tamanio_ms);
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
         monitor_agregar_memory_stick_lista (ms);
 
-        //  atender_memory_stick(socket_cliente);
+        log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
+        //atender_memory_stick(socket_cliente);
+
+        //si sale de atender cierra todo, y deberia mandar un BSOD a ks
+        pthread_mutex_destroy(ms->mutex_ms);
         free(ms);
         break;
 
