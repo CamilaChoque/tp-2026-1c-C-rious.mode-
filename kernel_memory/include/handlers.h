@@ -17,6 +17,6 @@ void enviar_contexto(int socket_cpu, t_contexto *contexto);
 void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos);
 
 //del MS handler
-
+void atender_memory_stick(memory_stick_t* ms);
 
 #endif

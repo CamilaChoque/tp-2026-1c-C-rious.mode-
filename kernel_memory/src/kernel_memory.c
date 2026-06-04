@@ -133,7 +133,7 @@ void *atender_cliente(void *arg)
         monitor_agregar_memory_stick_lista (ms);
 
         log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
-        //atender_memory_stick(socket_cliente);
+        atender_memory_stick(ms);
 
         //si sale de atender cierra todo, y deberia mandar un BSOD a ks
         pthread_mutex_destroy(&ms->mutex_ms);
