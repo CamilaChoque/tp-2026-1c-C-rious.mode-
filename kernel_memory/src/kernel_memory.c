@@ -1,19 +1,25 @@
 #include "../include/kernel_memory.h"
 
+//sockets
 int socket_servidor;
 int socket_cpu;
 int socket_memory_stick;
 int socket_kernel_scheduler;
 int socket_swap;
+//config y logs
 char *puerto;
 t_config *config;
 t_log *logger;
 t_log_level log_level;
-char *basepath = NULL; // este es el directorio
+char *basepath = NULL; 
+//semaforos
 pthread_mutex_t mutex_procesos;
-t_list *lista_procesos;
 pthread_mutex_t mutex_cpus;
+pthread_mutex_t mutex_memory_stick;
+//listas
+t_list *lista_procesos;
 t_list *lista_cpus;
+t_list *lista_memory_sticks;
 
 int main(int argc, char *argv[])
 {
@@ -39,8 +45,10 @@ int main(int argc, char *argv[])
 
     lista_procesos = list_create();
     lista_cpus = list_create();
+    lista_memory_sticks = list_create();
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
+    pthread_mutex_init(&mutex_memory_stick, NULL);
 
     socket_servidor = iniciar_servidor(puerto);
     log_info(logger, "Servidor listo para recibir cliente");
