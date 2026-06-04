@@ -18,7 +18,8 @@ extern bool g_interrupciones_pendientes;
 extern pthread_mutex_t g_mx_estado_cpu;
 extern pthread_mutex_t g_mx_interrupciones;
 extern sem_t sem_contexto;
+extern int socket_kernel_scheduler;
 
-void kernel_scheduler_handler(void *argumento);
+void kernel_scheduler_handler(void);
 
 #endif /* KERNEL_SCHEDULER_HANDLER_H_ */
