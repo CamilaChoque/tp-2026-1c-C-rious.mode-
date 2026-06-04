@@ -8,15 +8,39 @@ typedef struct
     uint32_t id;
     uint32_t direccion;
     uint32_t tamanio;
-    } t_segmentos;
+
+} t_segmentos;
 
 typedef struct
 {
     uint32_t pid;
     t_registros registros;
     t_list *instrucciones;
-   // void *tabla_segmentos;
+    tabla_de_segmentos_t * tabla_de_segmentos; //lista de segmentos
+
 } t_pcb_memoria;
+
+typedef struct
+{
+    uint32_t base;
+    uint32_t limite;
+
+} segmento_t;
+
+typedef struct 
+{
+    segmento_t segmento;
+    tabla_de_segmentos_t *siguiente;
+
+} tabla_de_segmentos_t
+
+typedef struct
+{
+    uint32_t tamaño;
+    int socket_ms;
+    memory_stick_t *siguiente;
+    
+} memory_stick_t
 
 
 
