@@ -87,7 +87,8 @@ void *atender_cliente(void *arg)
             default:
             {
                 log_error(logger, "Operacion desconocida.");
-                break;
+                close(socket_cliente);
+                return NULL;
             }
         }
         
@@ -269,6 +270,11 @@ void *atender_cpu(void *arg)
         
     }
     log_info(logger, "CPU desconectada, socket %d", socket);
+    
+    pthread_mutex_lock(&mtx_cpus);
+    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
+    free(cpu_desconectada);
+    pthread_mutex_lock(&mtx_cpus);
     close(socket);
     return NULL;
 }
