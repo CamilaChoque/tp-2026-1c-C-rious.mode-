@@ -46,18 +46,18 @@ char* estado_a_string(estados_t estado)
 
 void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
     int indice = obtener_indice(lista,condicion,valor_buscado);
-    if(obtener_indice!=-1){
-        list_remove(lista,indice);
+    if(indice!=-1){
+        return list_remove(lista,indice);
     }else{
-        NULL;
+        return NULL;
     }
 }
-t_cpu* obtener_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
+void* obtener_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
     int indice = obtener_indice(lista,condicion,valor_buscado);
-    if(obtener_indice!=-1){
-        list_get(lista,indice);
+    if(indice!=-1){
+        return list_get(lista,indice);
     }else{
-        NULL;
+        return NULL;
     }
 }
 
@@ -76,14 +76,18 @@ bool por_operacion(void* arg1, void* arg2){
     op_code operacion = *(op_code*)arg2;
     return proceso->peticion_externa==operacion;
 }
-bool por_mutex(void* arg1,void* arg2){
+bool por_mutex(void* arg1, void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    t_mutex mutex = *(t_mutex*)arg2;
-    return strcmp(proceso->uso_mutex,mutex.nombre)==0;
+    t_mutex* mutex = (t_mutex*)arg2;
+    
+    if (proceso->uso_mutex == NULL || mutex == NULL || mutex->nombre == NULL) {
+        return false;
+    }
+    return strcmp(proceso->uso_mutex, mutex->nombre) == 0;
 }
 bool por_pid(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    int pid_buscado = *(int*)arg2;
+    int pid_buscado = *(uint32_t*)arg2;
     return proceso->pid==pid_buscado;
 }
 bool por_cpu(void* arg1, void* arg2){
