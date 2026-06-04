@@ -15,7 +15,8 @@ void *atender_cliente(void *arg)
     while (1)
     {
         op_code cod_op = recibir_operacion(socket_cliente);
-
+        //aca provocamos que salga del while caso contrario auqnue el swtich contemple el caso nunca saldrá
+        if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
         switch (cod_op)
         {
 
@@ -84,13 +85,14 @@ void *atender_cliente(void *arg)
                 break;
             }
             default:
-        {
-            log_error(logger, "Operacion desconocida.");
-            break;
-        }
+            {
+                log_error(logger, "Operacion desconocida.");
+                break;
+            }
         }
         
     }
+    log_info(logger, "La conexión se perdió inesperadamente del socket %d", socket);
     close(socket_cliente);
     return NULL;
     // Revisar como atender todas los mensajes de los modulos, no sirve en las syscall, porque no llevan el cod_op.
@@ -111,7 +113,7 @@ void *atender_cpu(void *arg)
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
-        
+        if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
         switch (cod_op)
         {
 
@@ -262,6 +264,7 @@ void *atender_cpu(void *arg)
                 log_error(logger, "Operacion desconocida desde CPU socket %d", socket);
                 break;
             }
+            
         }
         
     }
@@ -373,12 +376,14 @@ void aceptar_conexion(int socket_cliente)
     int *socket_cliente_hilo = malloc(sizeof(int));
     *socket_cliente_hilo = socket_cliente;
     int result = pthread_create(&hilo_cliente, NULL, atender_cliente, socket_cliente_hilo);
-    pthread_detach(hilo_cliente);
+    
     if (result != 0)
     {
         perror("Error creando hilo");
         close(socket_cliente);
         free(socket_cliente_hilo);
+    }else{
+        pthread_detach(hilo_cliente);
     }
 }
 
