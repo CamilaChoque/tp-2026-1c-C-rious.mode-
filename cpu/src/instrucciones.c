@@ -72,7 +72,7 @@ t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
 void ejecutar_noop()
 {
     // NOOP
-    g_registros_cpu->pc++;
+    (g_registros_cpu->pc)++;
 }
 
 /**
@@ -127,7 +127,7 @@ void ejecutar_set(char *registro, char *valor)
 
     if (!modifica_pc)
     {
-        g_registros_cpu->pc++;
+        (g_registros_cpu->pc)++;
     }
 }
 
@@ -139,7 +139,7 @@ void ejecutar_set(char *registro, char *valor)
 void ejecutar_mov_in(char *registro_datos)
 {
     // TODO: leer de memoria
-    g_registros_cpu->pc++;
+    (g_registros_cpu->pc)++;
 }
 
 /**
@@ -150,7 +150,7 @@ void ejecutar_mov_in(char *registro_datos)
 void ejecutar_mov_out(char *registro_datos)
 {
     // TODO: guardar en memoria
-    g_registros_cpu->pc++;
+    (g_registros_cpu->pc)++;
 }
 
 /**
@@ -165,7 +165,7 @@ void ejecutar_sum(char *registro_destino, char *registro_origen)
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
     valor_destino += valor_origen;
     ejecutar_set(registro_origen, string_itoa(valor_destino));
-    g_registros_cpu->pc++;
+    (g_registros_cpu->pc)++;
 }
 
 /**
@@ -180,7 +180,7 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
     valor_destino -= valor_origen;
     ejecutar_set(registro_origen, string_itoa(valor_destino));
-    g_registros_cpu->pc++;
+    (g_registros_cpu->pc)++;
 }
 
 /**
@@ -210,5 +210,5 @@ void ejecutar_copy_mem(char *registro_size)
     uint32_t registro_si = obtener_valor_de_registro(SI);
     uint32_t registro_di = obtener_valor_de_registro(DI);
     // TODO: realizar copia en memoria
-    g_registros_cpu->pc++;
+    (g_registros_cpu->pc)++;
 }

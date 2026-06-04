@@ -1,8 +1,7 @@
 #include "../include/kernel_scheduler_handler.h"
 
-void kernel_scheduler_handler(void *argumento)
+void kernel_scheduler_handler()
 {
-    int socket_kernel_scheduler = *((int *)argumento);
     uint32_t pid_recibido;
     uint32_t size;
     t_buffer *buffer;
@@ -22,7 +21,6 @@ void kernel_scheduler_handler(void *argumento)
                 pthread_mutex_unlock(&g_mx_estado_cpu);
                 log_warning(logger, "CPU ocupada, no se puede ejecutar el proceso");
                 // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
-                break;
             }
             else
             {
@@ -35,8 +33,8 @@ void kernel_scheduler_handler(void *argumento)
                 pthread_mutex_unlock(&g_mx_interrupciones);
 
                 pthread_t atender_ejecucion;
-                pthread_create(&atender_ejecucion, NULL, (void *)ejecutar_proceso, (void *)(uintptr_t)pid_recibido);
-                pthread_detach(atender_ejecucion);
+                pthread_create(&atender_ejecucion, NULL, (void *)ejecutar_proceso, NULL);
+                pthread_join(atender_ejecucion, NULL);
             }
             break;
         case INTERRUPCION:
