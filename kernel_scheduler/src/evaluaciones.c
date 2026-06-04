@@ -95,3 +95,9 @@ bool por_cpu(void* arg1, void* arg2){
     int socket_buscado = *(int*)arg2;
     return cpu->socket==socket_buscado;
 }
+
+bool por_io(void* arg1, void* arg2){
+    t_io* io = (t_io*)arg1;
+    int socket_buscado = *(int*)arg2;
+    return io->socket_fd==socket_buscado;
+}

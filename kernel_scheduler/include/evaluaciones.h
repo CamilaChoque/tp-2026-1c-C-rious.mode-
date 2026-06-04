@@ -18,6 +18,7 @@ int obtener_indice(t_list* lista,bool(*condicion)(void*,void*),void* valor_busca
 bool por_operacion(void* arg1,void* arg2);
 bool por_mutex(void* arg1,void* arg2);
 bool por_pid(void* arg1,void* arg2);
+bool por_io(void* arg1, void* arg2);
 bool por_cpu(void* arg1,void* arg2);
 
 #endif

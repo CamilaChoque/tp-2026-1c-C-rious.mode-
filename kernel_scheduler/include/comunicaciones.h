@@ -41,7 +41,6 @@ void* atender_cpu(void* arg);
 void* atender_io(void* arg);
 void *atender_memoria(void *arg);
 void aceptar_conexion(int socket_cliente);
-void liberar_recursos(t_cpu* cpu_actual);
 
 t_cxt_std* recv_contexto_std(int socket_cliente);
 t_cxt_memoria* recv_contexto_memoria(int socket_cliente);

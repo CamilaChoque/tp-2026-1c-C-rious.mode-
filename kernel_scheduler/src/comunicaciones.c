@@ -64,6 +64,7 @@ void *atender_cliente(void *arg)
             io->socket_fd = socket_cliente;
             io->io_id = id_io;
             io->estado = LIBRE;
+            io->proceso_actual=NULL;
 
             pthread_mutex_lock(&mtx_ios);
             list_add(ios_conectadas, io);
@@ -103,14 +104,13 @@ void *atender_cpu(void *arg)
     t_cpu *cpu_actual = (t_cpu*)obtener_elemento(cpus_conectadas, por_cpu, &socket);
     pthread_mutex_unlock(&mtx_cpus);
     
-    
-
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
         
         if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
-        
+        //uint32_t pid_recibido = recv_pid(socket);
+        //t_pcb* proceso_elegido = obtener_elemento(l_exec,por_pid,pid_recibido);
         switch (cod_op)
         {
 
@@ -305,8 +305,21 @@ void *atender_cpu(void *arg)
         
     }
     
-    liberar_recursos(cpu_actual);
     
+    //preparamos datos para liberarlo
+    t_pcb *proceso_afectado=NULL;
+    if(cpu_actual->proceso_actual != NULL){ //por si se descontecto sin tener un proceso asignado
+        uint32_t pid_afectado = cpu_actual->proceso_actual->pid;
+        pthread_mutex_lock(&mtx_exec);
+        proceso_afectado= extraer_elemento(l_exec,por_pid,&pid_afectado);
+        pthread_mutex_unlock(&mtx_exec);
+    }
+    pthread_mutex_lock(&mtx_cpus);
+    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
+    pthread_mutex_unlock(&mtx_cpus);
+
+    free(cpu_desconectada);
+    pasar_a_exit(proceso_afectado,NULL,"desconexión de cpu");
     close(socket);
     return NULL;
 }
@@ -317,33 +330,22 @@ void *atender_io(void *arg)
     int socket = io->socket_fd;
 
     log_info(logger, "Se conecto io %d al kernel en socket %d",io->io_id, socket);
+    pthread_mutex_lock(&mtx_ios);
+    t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io, &socket);
+    pthread_mutex_unlock(&mtx_ios);
 
-    // op_code cod_op = recibir_operacion(socket);
-    // uint32_t pid = recv_pid(socket);
-    // pthread_mutex_lock(&mtx_block);
-    // t_pcb* proceso = (t_pcb*) obtener_elemento(l_block, por_pid, &pid);
-    // pthread_mutex_unlock(&mtx_block);
-    
-    // if (proceso == NULL){
-    //     log_warning(logger,"## (%d) No existe. No pasa a READY",proceso->pid);
-    //     return NULL;
-    // }
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
-        
-        if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
-
+        /*
+        no se usa mas adelante asi que no es necesario
         uint32_t pid = recv_pid(socket);
-
         pthread_mutex_lock(&mtx_block);
         t_pcb* proceso = (t_pcb*) obtener_elemento(l_block,por_pid,&pid);
         pthread_mutex_unlock(&mtx_block);
+        */
 
-        if(proceso == NULL){
-            log_warning(logger,"## (%u) No existe en l_block. No pasa a READY", pid);
-            continue;
-        }
+        if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break; 
 
         switch (cod_op)
         {
@@ -372,6 +374,21 @@ void *atender_io(void *arg)
     }
         
         log_info(logger, "IO desconectada, socket %d", socket);
+        
+        //preparamos datos para liberarlo
+        t_pcb *proceso_afectado=NULL;
+        if(io_actual->proceso_actual != NULL){ //por si se descontecto sin tener un proceso asignaod
+            uint32_t pid_afectado = io_actual->proceso_actual->pid;
+            pthread_mutex_lock(&mtx_block);
+            proceso_afectado= extraer_elemento(l_block,por_pid,&pid_afectado);
+            pthread_mutex_unlock(&mtx_block);
+        }
+        pthread_mutex_lock(&mtx_ios);
+        t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,io_actual);
+        pthread_mutex_unlock(&mtx_ios);
+
+        free(io_desconectada);
+        pasar_a_exit(proceso_afectado,NULL,"desconexión de io");
         close(socket);
         return NULL;
 }
@@ -438,24 +455,6 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
-void liberar_recursos(t_cpu* cpu_actual){
-    t_pcb *proceso_dejo_de_ejecutar=NULL;
-    if(cpu_actual->proceso_actual != NULL){ //por si se descontecto sin tener un proceso asignaod
-        uint32_t pid_dejo_de_ejecutar = cpu_actual->proceso_actual->pid;
-        pthread_mutex_lock(&mtx_exec);
-        proceso_dejo_de_ejecutar= extraer_elemento(l_exec,por_pid,&pid_dejo_de_ejecutar);
-        pthread_mutex_unlock(&mtx_exec);
-    }
-    
-    pthread_mutex_lock(&mtx_cpus);
-    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
-    pthread_mutex_unlock(&mtx_cpus);
-    free(cpu_desconectada);
-
-    if(proceso_dejo_de_ejecutar!=NULL){
-        pasar_a_exit(proceso_dejo_de_ejecutar,NULL,"desconexión de cpu");
-    }
-}
 /*RECEPCIONES*/
 t_mutex *recv_contexto_mutex(int socket_cliente)
 {
