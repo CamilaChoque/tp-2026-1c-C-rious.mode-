@@ -126,14 +126,15 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
+    if(cpu!=NULL){
+        pthread_mutex_lock(&mtx_cpus);
+        cpu->estado = LIBRE;
+        cpu->proceso_actual = NULL;
+        pthread_mutex_unlock(&mtx_cpus);
 
-    pthread_mutex_lock(&mtx_cpus);
-    cpu->estado = LIBRE;
-    cpu->proceso_actual = NULL;
-    pthread_mutex_unlock(&mtx_cpus);
-
-    sem_post(&sem_hay_cpu_libre);
-
+        sem_post(&sem_hay_cpu_libre);
+    }
+    
     free(proceso);
 
 }

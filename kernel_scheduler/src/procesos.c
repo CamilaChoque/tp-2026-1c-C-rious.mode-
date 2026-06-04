@@ -48,7 +48,6 @@ t_cpu* despachar_proceso(t_pcb* pcb) {
         pthread_mutex_unlock(&mtx_ready);
         return NULL;
     }
-
     cpu->estado = OCUPADO;
     pasar_a_exec(pcb, *cpu);    
     return cpu;

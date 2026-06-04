@@ -26,6 +26,7 @@ typedef struct{
     int io_id;
     disponibilidad estado;
     int socket_fd;
+    t_pcb* proceso_actual;
 } t_io;
 
 
