@@ -18,17 +18,17 @@ typedef struct{
 typedef struct{
     uint32_t direc_logica;
     int tamanio;
-    int pid;
+    uint32_t pid;
 }t_cxt_std;
 typedef struct{
     int tiempo;
-    int pid;
+    uint32_t pid;
 }t_cxt_sleep;
 
 typedef struct{
     char* path_intrucciones;
     int prioridad;
-    int pid;
+    uint32_t pid;
 }t_cxt_init;
 
 extern int socket_cpu;

@@ -87,7 +87,7 @@ bool por_mutex(void* arg1, void* arg2){
 }
 bool por_pid(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    int pid_buscado = *(uint32_t*)arg2;
+    uint32_t pid_buscado = *(uint32_t*)arg2;
     return proceso->pid==pid_buscado;
 }
 bool por_cpu(void* arg1, void* arg2){
