@@ -39,8 +39,13 @@ typedef struct
     uint32_t tamaño;
     int socket_ms;
     memory_stick_t *siguiente;
-    
+
 } memory_stick_t
+
+typedef struct {
+	uint32_t tamaño_total;
+	uint32_t tamaño_libre;
+} memoria_t;
 
 
 

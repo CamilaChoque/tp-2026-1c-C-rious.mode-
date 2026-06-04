@@ -11,15 +11,18 @@ char *puerto;
 t_config *config;
 t_log *logger;
 t_log_level log_level;
-char *basepath = NULL; 
 //semaforos
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
 pthread_mutex_t mutex_memory_stick;
+pthread_mutex_t mutex_memoria;
 //listas
 t_list *lista_procesos;
 t_list *lista_cpus;
 t_list *lista_memory_sticks;
+//otros
+char *basepath = NULL; 
+memoria_t memoria;
 
 int main(int argc, char *argv[])
 {
@@ -46,16 +49,18 @@ int main(int argc, char *argv[])
     lista_procesos = list_create();
     lista_cpus = list_create();
     lista_memory_sticks = list_create();
+
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
     pthread_mutex_init(&mutex_memory_stick, NULL);
+    pthread_mutex_init(&mutex_memoria, NULL);
+
 
     socket_servidor = iniciar_servidor(puerto);
     log_info(logger, "Servidor listo para recibir cliente");
-
     esperar_clientes(socket_servidor, logger);
 
-    // destruir logger y config - no lo pondre aqui xq no saldra mas de esperar_clientes
+
     // config_destroy(config);
     // log_destroy(logger);
     return 0;
@@ -121,6 +126,10 @@ void *atender_cliente(void *arg)
 
     case MEMORY_STICK:
         log_info(logger, "Memory Stick conectado");
+        t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
+        uint32_t tamaño_ms = leer_uint32_de_buffer(buffer_memory_stick);
+        liberar_buffer(buffer_memory_stick);
+
         //  atender_memory_stick(socket_cliente);
         break;
 
@@ -168,15 +177,3 @@ t_config *obtener_config(char *config_path)
 
     return config;
 }
-
-/*comunicacion-monohilo*/
-/*socket_cpu=esperar_conexion(socket_servidor,logger);
-log_info(logger,"## CPU <ID> Conectada");
-socket_memory_stick=esperar_conexion(socket_servidor,logger);
-log_info(logger,"## Memory Stick de <TAMANIO> Conectada");
-socket_kernel_scheduler=esperar_conexion(socket_servidor,logger);
-log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");
-socket_swap=esperar_conexion(socket_servidor,logger);
-log_info(logger,"## Swap Conectada");*/
-
-// Es el codigo de Cami, no tocar, solo lo movi para ver mejor lo de arriba.
