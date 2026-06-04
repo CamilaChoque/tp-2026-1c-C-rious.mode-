@@ -14,7 +14,7 @@ t_log_level log_level;
 //semaforos
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
-pthread_mutex_t mutex_memory_stick;
+pthread_mutex_t mutex_lista_memory_sticks;
 //listas
 t_list *lista_procesos;
 t_list *lista_cpus;
@@ -51,7 +51,7 @@ int main(int argc, char *argv[])
 
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
-    pthread_mutex_init(&mutex_memory_stick, NULL);
+    pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
 
     inicializar_memoria_del_sistema(0);
 
@@ -126,10 +126,14 @@ void *atender_cliente(void *arg)
     case MEMORY_STICK:
         log_info(logger, "Memory Stick conectado");
         t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
-        uint32_t tamaño_ms = leer_uint32_de_buffer(buffer_memory_stick);
+        uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
         liberar_buffer(buffer_memory_stick);
+        monitor_agregar_memoria_total(tamanio_ms);
+        memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
+        monitor_agregar_memory_stick_lista (ms);
 
         //  atender_memory_stick(socket_cliente);
+        free(ms);
         break;
 
     case SWAP:

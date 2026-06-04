@@ -38,7 +38,7 @@ typedef struct
 {
     uint32_t tamanio;
     int socket_ms;
-    memory_stick_t *siguiente;
+    pthread_mutex_t mutex_ms;
 
 } memory_stick_t
 

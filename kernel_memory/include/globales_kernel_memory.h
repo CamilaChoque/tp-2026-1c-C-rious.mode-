@@ -15,7 +15,7 @@ extern t_list *lista_memory_sticks;
 //semaforos
 extern pthread_mutex_t mutex_procesos; 
 extern pthread_mutex_t mutex_cpus;
-extern pthread_mutex_t mutex_memory_stick;
+extern pthread_mutex_t mutex_lista_memory_sticks;
 
 
 #endif
