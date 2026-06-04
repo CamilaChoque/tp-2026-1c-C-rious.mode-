@@ -111,10 +111,6 @@ void *atender_cpu(void *arg)
         
         if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
         
-        if(cpu_actual == NULL){
-            log_warning(logger,"## (%u) No existe en l_block. No pasa a READY", pid);
-            continue;
-        }
         switch (cod_op)
         {
 
@@ -480,7 +476,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     leer_buffer(buffer, &(solicitud->nombre), len_nombre);
     solicitud->nombre[len_nombre]='\0';
     liberar_buffer(buffer);
-    
+
     return solicitud;
 }
 t_cxt_std *recv_contexto_std(int socket_cliente)
