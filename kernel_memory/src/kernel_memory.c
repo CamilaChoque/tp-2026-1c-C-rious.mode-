@@ -15,14 +15,13 @@ t_log_level log_level;
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
 pthread_mutex_t mutex_memory_stick;
-pthread_mutex_t mutex_memoria;
 //listas
 t_list *lista_procesos;
 t_list *lista_cpus;
 t_list *lista_memory_sticks;
 //otros
 char *basepath = NULL; 
-memoria_t memoria;
+memoria_t memoria_sistema;
 
 int main(int argc, char *argv[])
 {
@@ -53,8 +52,8 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
     pthread_mutex_init(&mutex_memory_stick, NULL);
-    pthread_mutex_init(&mutex_memoria, NULL);
 
+    inicializar_memoria_del_sistema(0);
 
     socket_servidor = iniciar_servidor(puerto);
     log_info(logger, "Servidor listo para recibir cliente");

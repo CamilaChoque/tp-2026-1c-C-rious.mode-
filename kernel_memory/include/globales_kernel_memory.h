@@ -5,7 +5,7 @@
 
 extern int socket_kernel_scheduler;
 extern char* basepath;
-extern memoria_t memoria;
+extern memoria_t memoria_sistema;
 
 //listas
 extern t_list *lista_procesos;
@@ -16,6 +16,6 @@ extern t_list *lista_memory_sticks;
 extern pthread_mutex_t mutex_procesos; 
 extern pthread_mutex_t mutex_cpus;
 extern pthread_mutex_t mutex_memory_stick;
-extern pthread_mutex_t mutex_memoria;
+
 
 #endif

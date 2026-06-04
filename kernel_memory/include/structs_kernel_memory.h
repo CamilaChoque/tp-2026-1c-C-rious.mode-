@@ -36,15 +36,16 @@ typedef struct
 
 typedef struct
 {
-    uint32_t tamaño;
+    uint32_t tamanio;
     int socket_ms;
     memory_stick_t *siguiente;
 
 } memory_stick_t
 
 typedef struct {
-	uint32_t tamaño_total;
-	uint32_t tamaño_libre;
+	uint32_t tamanio_total;
+	uint32_t tamanio_libre;
+    pthread_mutex_t mutex;
 } memoria_t;
 
 
