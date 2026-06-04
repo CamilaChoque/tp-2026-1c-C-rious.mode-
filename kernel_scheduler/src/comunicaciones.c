@@ -352,16 +352,16 @@ void *atender_io(void *arg)
             case FIN_IO_STDIN:
             {
                 char* caracteres_leidos = recv_string(socket);
-                log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",proceso->pid);
+                log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
                 enviar_KM(SYSCALL_STDIN,caracteres_leidos); //no paso a ready hasta que km me confirme
                 break;
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
                 pthread_mutex_lock(&mtx_block);
-                t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &pid);
+                t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
                 pthread_mutex_unlock(&mtx_block);
-                log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso->pid);
+                log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
                 pasar_a_ready(proceso_extraido);
                 break;
             }
@@ -622,7 +622,7 @@ void enviar_KM(op_code operacion, void*arg)
 void enviar_IO(op_code operacion, void *arg)
 {
     pthread_mutex_lock(&mtx_ios);               
-    t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io);
+    t_io *io_disponible = list_find(ios_conectadas, esta_disponible_io); //mal: debe evaluar si la IO pedida de los 3 esta disponible o no
     pthread_mutex_unlock(&mtx_ios);
     if (io_disponible != NULL)
     {
