@@ -50,6 +50,7 @@ void ejecutar_algoritmo (t_pcb* pcb){
 void ejecutar_FIFO(t_pcb* pcb)
 {
     t_cpu* cpu = despachar_proceso(pcb);
+    cpu->proceso_actual = pcb;
 }
 
 void ejecutar_RR(t_pcb* pcb)
