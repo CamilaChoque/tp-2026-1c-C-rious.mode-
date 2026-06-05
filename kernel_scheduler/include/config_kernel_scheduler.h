@@ -14,7 +14,7 @@ extern char* ip_kernel_memory;
 extern char* puerto_kernel_memory;
 extern int socket_servidor;
 extern char* algoritmo;
-
+extern pid_global;
 
 //Esto no esta en el utils.h? Ysaac: no los encontre, esto igual esta desde el check1, creo que el unico que hay es el logger y en utils.c
 extern t_config *config;

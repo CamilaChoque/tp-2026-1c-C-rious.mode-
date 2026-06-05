@@ -5,9 +5,11 @@
 
 t_pcb *crear_proceso(uint32_t pid, uint32_t prioridad, char *path)
 {
+    /*no recibimos el pid por parametro xq estamos en un sistema donde hay mas de una cpu y si ambas crean proceso - */
+    
     t_pcb *pcb = malloc(sizeof(t_pcb));
     memset(pcb, 0, sizeof(t_pcb));
-    pcb->pid = pid;
+    pcb->pid = pid+1;
     pcb->estado = NEW;
     pcb->prioridad = prioridad;
     pcb->path_instrucciones = path;

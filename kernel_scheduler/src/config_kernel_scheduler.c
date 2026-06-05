@@ -14,7 +14,7 @@ char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
-
+uint32_t pid_global;
 
 t_queue* cola_new;
 t_queue* cola_ready;
