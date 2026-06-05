@@ -558,10 +558,12 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
     leer_buffer(buffer, &longitud_path, sizeof(uint32_t));
     solicitud->path_intrucciones=malloc(longitud_path+1);
 
+    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+    leer_buffer(buffer, &(solicitud->prioridad), sizeof(int));
     leer_buffer(buffer, &(solicitud->path_intrucciones), longitud_path);
     solicitud->path_intrucciones[longitud_path] = '\0';
-    leer_buffer(buffer, &(solicitud->prioridad), sizeof(int));
-    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+    
+    
     liberar_buffer(buffer);
     return solicitud;
 }
