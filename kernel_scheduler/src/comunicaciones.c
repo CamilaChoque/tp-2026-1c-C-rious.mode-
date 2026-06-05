@@ -140,6 +140,7 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 mutex_unlock(contexto);
+                free(contexto);
                 break;
             }
             case SYSCALL_MUTEX_LOCK:
@@ -150,6 +151,7 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 mutex_lock(contexto, cpu_actual);
+                free(contexto);
                 break;
             }
             case SYSCALL_MEM_ALLOC:
@@ -160,6 +162,7 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 enviar_KM(MEM_ALLOC, contexto);
+                free(contexto);
                 break;
             }
 
@@ -171,6 +174,7 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 enviar_KM(MEM_FREE, contexto);
+                free(contexto);
                 break;
             }
 
