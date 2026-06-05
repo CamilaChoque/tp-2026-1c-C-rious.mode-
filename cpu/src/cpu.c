@@ -103,6 +103,9 @@ int main(int argc, char *argv[])
     pthread_mutex_destroy(&g_mx_estado_cpu);
     pthread_mutex_destroy(&g_mx_interrupciones);
     pthread_mutex_destroy(&g_mx_instruccion_a_ejecutar);
+
+    sem_destroy(&sem_contexto);
+    sem_destroy(&sem_instruccion_obtenida);
     dictionary_destroy(g_diccionario_instrucciones);
     dictionary_destroy(g_diccionario_registros);
     return 0;
