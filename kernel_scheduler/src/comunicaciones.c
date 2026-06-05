@@ -127,8 +127,6 @@ void *atender_cpu(void *arg)
                 t_pcb *proceso = cpu_actual->proceso_actual;
                 
                 mutex_create(nombre_recibido,proceso);
-
-                free(nombre_recibido);
                 break;
                 
             }
@@ -140,7 +138,6 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 mutex_unlock(contexto);
-                free(contexto);
                 break;
             }
             case SYSCALL_MUTEX_LOCK:
@@ -151,7 +148,6 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 mutex_lock(contexto, cpu_actual);
-                free(contexto);
                 break;
             }
             case SYSCALL_MEM_ALLOC:
@@ -162,7 +158,6 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 enviar_KM(MEM_ALLOC, contexto);
-                free(contexto);
                 break;
             }
 
@@ -174,7 +169,6 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 enviar_KM(MEM_FREE, contexto);
-                free(contexto);
                 break;
             }
 
@@ -251,6 +245,7 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 crear_proceso(contexto->prioridad, contexto->path_intrucciones);
+                free(contexto);
                 break;
             }
             case SYSCALL_EXIT:
