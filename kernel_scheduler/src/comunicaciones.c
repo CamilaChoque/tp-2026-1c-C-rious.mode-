@@ -155,6 +155,10 @@ void *atender_cpu(void *arg)
             case SYSCALL_MEM_ALLOC:
             {
                 t_cxt_memoria *contexto = recv_contexto_memoria(socket);
+                if(contexto==NULL){
+                    log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
+                    break;
+                }
                 enviar_KM(MEM_ALLOC, contexto);
                 break;
             }
