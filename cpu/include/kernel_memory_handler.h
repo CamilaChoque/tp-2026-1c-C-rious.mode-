@@ -14,6 +14,7 @@ extern pthread_mutex_t g_mx_estado_cpu;
 extern pthread_mutex_t g_mx_instruccion_a_ejecutar;
 extern char *g_instruccion_a_ejecutar;
 extern sem_t sem_instruccion_obtenida;
+extern int socket_kernel_memory;
 
 /**
  * @brief Estructura del memory stick.
@@ -29,7 +30,7 @@ typedef struct
 extern t_list *lista_memory_sticks;
 extern pthread_mutex_t g_mx_lista_memory_sticks;
 
-void kernel_memory_handler(void *argumento);
+void kernel_memory_handler(void);
 void recibir_memory_stick(int socket_kernel_memory);
 void ts_agregar_memory_stick(t_memory_stick *memory_stick);
 void ts_eliminar_memory_stick(t_memory_stick *memory_stick);

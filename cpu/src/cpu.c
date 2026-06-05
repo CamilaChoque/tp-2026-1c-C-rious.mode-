@@ -89,8 +89,8 @@ int main(int argc, char *argv[])
 
     pthread_t thread_kernel_scheduler, thread_kernel_memory;
 
-    pthread_create(&thread_kernel_memory, NULL, (void *)kernel_memory_handler, (void *)&socket_kernel_memory);
-    pthread_create(&thread_kernel_scheduler, NULL, (void *)kernel_scheduler_handler, (void *)&socket_kernel_scheduler);
+    pthread_create(&thread_kernel_memory, NULL, (void *)kernel_memory_handler, NULL);
+    pthread_create(&thread_kernel_scheduler, NULL, (void *)kernel_scheduler_handler, NULL);
     pthread_join(thread_kernel_memory, NULL);
     pthread_join(thread_kernel_scheduler, NULL);
 

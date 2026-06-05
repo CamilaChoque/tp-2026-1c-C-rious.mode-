@@ -8,14 +8,17 @@
 #include "config_kernel_scheduler.h"
 #include "admin_mutex.h"
 
-extern t_list* l_mutex_syscall;
+extern t_list *l_mutex_syscall;
+extern sem_t sem_proceso_creado;
 
-typedef struct{
+typedef struct
+{
     int id_segmento;
     int tamanio;
     int pid;
-}t_cxt_memoria;
-typedef struct{
+} t_cxt_memoria;
+typedef struct
+{
     uint32_t direc_logica;
     int tamanio;
     uint32_t pid;
@@ -25,8 +28,9 @@ typedef struct{
     uint32_t pid;
 }t_cxt_sleep;
 
-typedef struct{
-    char* path_intrucciones;
+typedef struct
+{
+    char *path_intrucciones;
     int prioridad;
     uint32_t pid;
 }t_cxt_init;
@@ -36,27 +40,26 @@ extern int socket_io;
 extern uint32_t pid_a_buscar;
 extern int socket_a_buscar;
 
-void* atender_cliente(void* arg);
-void* atender_cpu(void* arg);
-void* atender_io(void* arg);
+void *atender_cliente(void *arg);
+void *atender_cpu(void *arg);
+void *atender_io(void *arg);
 void *atender_memoria(void *arg);
 void aceptar_conexion(int socket_cliente);
 
-t_cxt_std* recv_contexto_std(int socket_cliente);
-t_cxt_memoria* recv_contexto_memoria(int socket_cliente);
-t_cxt_sleep* recv_contexto_sleep(int socket_cliente);
-t_cxt_init* recv_contexto_init(int socket_cliente);
-t_mutex* recv_contexto_mutex(int socket_cliente);
+t_cxt_std *recv_contexto_std(int socket_cliente);
+t_cxt_memoria *recv_contexto_memoria(int socket_cliente);
+t_cxt_sleep *recv_contexto_sleep(int socket_cliente);
+t_cxt_init *recv_contexto_init(int socket_cliente);
+t_mutex *recv_contexto_mutex(int socket_cliente);
 uint32_t recv_pid(int socket_cliente);
-char* recv_string(int socket_cliente);
+char *recv_string(int socket_cliente);
 
-
-void enviar_IO(op_code operacion, void* contexto);
+void enviar_IO(op_code operacion, void *contexto);
 void cargar_paquete_stdin(t_paquete *paquete, void *arg);
-void cargar_paquete_sleep(t_paquete* paquete, void* arg);
-void enviar_KM(op_code operacion, void*arg);
-void enviar_interrupcion(t_cpu* cpu_trabajando, op_code operacion);
-void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
+void cargar_paquete_sleep(t_paquete *paquete, void *arg);
+void enviar_KM(op_code operacion, void *arg);
+void enviar_interrupcion(t_cpu *cpu_trabajando, op_code operacion);
+void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso);
 
 void atender_siguiente_en_espera(op_code peticion);
 

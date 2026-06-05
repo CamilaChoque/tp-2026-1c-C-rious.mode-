@@ -5,10 +5,8 @@
  *
  * @param fd_kernel_memory Socket de conexión con el kernel memory.
  */
-void kernel_memory_handler(void *fd_kernel_memory)
+void kernel_memory_handler()
 {
-    int socket_kernel_memory = *((int *)fd_kernel_memory);
-
     while (1)
     {
         op_code operacion = recibir_operacion(socket_kernel_memory);
@@ -23,10 +21,9 @@ void kernel_memory_handler(void *fd_kernel_memory)
             t_contexto *contexto = deserializar_contexto(buffer_contexto);
             liberar_buffer(buffer_contexto);
             pthread_mutex_lock(&g_mx_estado_cpu);
-            *g_registros_cpu = *(contexto->registros);
+            g_registros_cpu = contexto->registros;
             pthread_mutex_unlock(&g_mx_estado_cpu);
             sem_post(&sem_contexto);
-            free(contexto->registros);
             free(contexto);
             break;
         }
@@ -39,6 +36,7 @@ void kernel_memory_handler(void *fd_kernel_memory)
             pthread_mutex_unlock(&g_mx_instruccion_a_ejecutar);
             sem_post(&sem_instruccion_obtenida);
             free(buffer);
+            break;
         }
         case HANDSHAKE_OK:
             log_info(logger, "Recibido Handshake OK: %d", operacion);

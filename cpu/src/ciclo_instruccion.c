@@ -1,9 +1,8 @@
 #include "../include/ciclo_instruccion.h"
 
-void ejecutar_proceso(void *args)
+void ejecutar_proceso()
 {
-    uint32_t pid = (uint32_t)(uintptr_t)args;
-
+    int pid = g_pid_en_ejecucion;
     t_contexto *contexto = obtener_contexto_de_ejecucion(pid);
 
     // g_registros_cpu = contexto->registros;
@@ -187,7 +186,7 @@ bool chequear_interrupciones()
         g_interrupciones_pendientes = false;
     }
     pthread_mutex_unlock(&g_mx_interrupciones);
-    return hay_interrupciones;
+    return !hay_interrupciones;
 }
 
 t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)
