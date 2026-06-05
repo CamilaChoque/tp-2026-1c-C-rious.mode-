@@ -21,24 +21,23 @@ typedef struct
 {
     uint32_t direc_logica;
     int tamanio;
-    int pid;
-} t_cxt_std;
-typedef struct
-{
+    uint32_t pid;
+}t_cxt_std;
+typedef struct{
     int tiempo;
-    int pid;
-} t_cxt_sleep;
+    uint32_t pid;
+}t_cxt_sleep;
 
 typedef struct
 {
     char *path_intrucciones;
     int prioridad;
-    int pid;
-} t_cxt_init;
+    uint32_t pid;
+}t_cxt_init;
 
 extern int socket_cpu;
 extern int socket_io;
-extern int pid_a_buscar;
+extern uint32_t pid_a_buscar;
 extern int socket_a_buscar;
 
 void *atender_cliente(void *arg);
