@@ -14,7 +14,7 @@ char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
-uint32_t pid_global;
+uint32_t pid_global=0;
 
 t_queue* cola_new;
 t_queue* cola_ready;
@@ -29,6 +29,7 @@ pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
+pthread_mutex_t mtx_pid_nuevo;
 
 sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
@@ -145,7 +146,7 @@ void inicializar(char* path_proceso_inicial)
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
 
-    t_pcb* proceso_inicial = crear_proceso(0, 0, path_proceso_inicial); 
+    t_pcb* proceso_inicial = crear_proceso(pid_global, 0, path_proceso_inicial); 
     
 
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
@@ -163,6 +164,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_interrupcion,NULL);
     pthread_mutex_init(&mtx_mutex, NULL);
     pthread_mutex_init(&mtx_ios, NULL);
+    pthread_mutex_init(&mtx_pid_nuevo, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpu_libre,      0, 0);

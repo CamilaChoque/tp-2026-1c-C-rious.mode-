@@ -246,7 +246,7 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                crear_proceso(contexto->pid, contexto->prioridad, contexto->path_intrucciones);
+                crear_proceso(pid_global++, contexto->prioridad, contexto->path_intrucciones);
                 break;
             }
             case SYSCALL_EXIT:
