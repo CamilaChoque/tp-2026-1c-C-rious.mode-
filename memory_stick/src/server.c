@@ -7,8 +7,8 @@ int socket_server_memory_stick;
  */
 void iniciar_servidor_memory_stick()
 {
-    socket_server_memory_stick = iniciar_servidor(configuraciones->puerto_kernel_memory);                  // YSAAC: Aca cambie config->puerto_kernel_memory por este. Creo que por eso no encontraba el puerto.
-    log_info(logger, "Servidor Memory Stick iniciado en puerto %s", configuraciones->puerto_memory_stick); // YSAAC: aca lo mismo, los dos estaban usando config en vez de configuraciones, fue la solucion que encontre.
+    socket_server_memory_stick = iniciar_servidor(configuraciones->puerto_kernel_memory);
+    log_info(logger, "Servidor Memory Stick iniciado en puerto %s", configuraciones->puerto_memory_stick);
 }
 
 /**
@@ -34,8 +34,14 @@ void atender_cpu(int *socket_cpu)
         }
         switch (codigo_operacion)
         {
-        case MEMORY_STICK:
+        case CPU:
             log_info(logger, "CPU conectado al Memory Stick");
+            break;
+        case KERNEL_MEMORY:
+            log_info(logger, "KERNEL_MEMORY conectado al Memory Stick");
+            break;
+        case LEER_DATOS:
+            leer_datos(socket);
             break;
         case HANDSHAKE_OK:
             log_info(logger, "Handshake exitoso con CPU");

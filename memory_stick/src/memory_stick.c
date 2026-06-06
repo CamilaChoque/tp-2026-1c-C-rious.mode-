@@ -2,6 +2,8 @@
 
 void *g_memory;
 
+pthread_mutex_t mx_memoria;
+
 int main(int argc, char *argv[])
 {
     signal(SIGINT, sign_handler);
@@ -39,6 +41,9 @@ int main(int argc, char *argv[])
 
     // Conecto con el kernel memory
     conectar_kernel_memory();
+
+    // Inicializo mutex
+    pthread_mutex_init(&mx_memoria, NULL);
 
     // Inicio servidor para esperara a los cpus
     iniciar_servidor_memory_stick();
