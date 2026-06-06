@@ -6,13 +6,36 @@ int main(int argc, char *argv[])
 {
     signal(SIGINT, sign_handler);
     saludar("memory_stick");
+    // Verificar que se hayan proporcionado los argumentos necesarios
+    if (argc < 3)
+    {
+        error_show("Uso: %s <Archivo Config> <Tamaño>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    // Obtener la ruta del archivo de configuración desde los argumentos
+    char *config_path = argv[1];
+    if (config_path == NULL)
+    {
+        error_show("No se proporcionó la ruta del archivo de configuración\n");
+        return EXIT_FAILURE;
+    }
+
+    // Obtengo config e incializo el log
+    obtener_config(config_path);
+    iniciar_log();
+
     // Obengo el tamaño y reservo memoria.
     int memory_stick_size = atoi(argv[2]);
+
+    // Obtengo el tamaño y reservo memoria
+    if (memory_stick_size <= 0)
+    {
+        log_error(logger, "No se proporcionó el tamaño de la memory stick");
+        finalizar();
+        return EXIT_FAILURE;
+    }
     g_memory = malloc(memory_stick_size);
-    
-    // Obtengo config e incializo el log
-    obtener_config(argv[1]);  
-    iniciar_log();
 
     // Conecto con el kernel memory
     conectar_kernel_memory();
@@ -33,5 +56,5 @@ int main(int argc, char *argv[])
 
     // Finalizo
     finalizar();
-    return 0;
+    return EXIT_SUCCESS;
 }
