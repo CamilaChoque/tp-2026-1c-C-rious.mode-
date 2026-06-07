@@ -366,7 +366,7 @@ void *atender_io(void *arg)
                     t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
                     pedido->pid = pid_obtenido;
                     pedido->caracteres_leidos = recv_string(socket);
-                    pedido->direc_logica = contexto_del_proceso->direc_logica;
+                    pedido->direc_fisica = contexto_del_proceso->direc_fisica;
 
                     log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
                     enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
@@ -463,8 +463,11 @@ void *atender_memoria(void *arg)
 
         case RESPUESTA_ESCRITURA_MEMORIA: // del STDOUT
         {
-            char *bytes_obtenidos = recv_string(socket);
-            enviar_IO(IO_STDOUT, bytes_obtenidos);
+            t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
+            pedido->pid=recv_pid(socket);
+            pedido->bytes=recv_string(socket);
+            
+            enviar_IO(IO_STDOUT, pedido);
             break;
         }
 
@@ -534,7 +537,7 @@ t_cxt_std *recv_contexto_std(int socket_cliente)
         return NULL;
     }
     leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
-    leer_buffer(buffer, &(solicitud->direc_logica), sizeof(uint32_t));
+    leer_buffer(buffer, &(solicitud->direc_fisica), sizeof(uint32_t));
     leer_buffer(buffer, &(solicitud->tamanio), sizeof(int));
     
     liberar_buffer(buffer);
@@ -658,19 +661,19 @@ void enviar_KM(op_code operacion, void *arg)
             
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_string_a_buffer(paquete->buffer, longitud, pedido->caracteres_leidos);
-            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_logica);
+            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);
             break;
         }
 
         case SYSCALL_STDOUT:
         {
             t_cxt_std *pedido = (t_cxt_std *)arg;
-            uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_logica+tamanio
+            uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_fisica+tamanio
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_logica);
+            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);
         }
         default: break;
     }
@@ -697,13 +700,15 @@ void enviar_IO(op_code operacion, void *arg)
             cargar_paquete_sleep(paquete, arg);
             break;
         case IO_STDOUT:
-            char *bytes_obtenidos = (char *)arg;
-            uint32_t tamanio = strlen(bytes_obtenidos) + 1;
+            t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)arg;
+            uint32_t tamanio = strlen(pedido->bytes) + 1;
 
-            uint32_t tamanio_buffer = sizeof(uint32_t) + tamanio;
+            uint32_t tamanio_buffer = sizeof(uint32_t)*2 + tamanio; //tamanio+pid
             paquete->buffer = crear_buffer(tamanio_buffer);
 
-            agregar_string_a_buffer(paquete->buffer, tamanio, bytes_obtenidos);
+            agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
+            agregar_uint32_a_buffer(paquete->buffer,tamanio);
+            agregar_string_a_buffer(paquete->buffer, tamanio, pedido->bytes);
             break;
         case IO_STDIN:
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
@@ -756,7 +761,6 @@ void cargar_paquete_stdin(t_paquete *paquete, void *arg)
     t_cxt_std *contexto = (t_cxt_std *)arg;
     agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
-    //agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->direc_logica);
 }
 
 void atender_siguiente_en_espera(op_code operacion,t_io *io_actual)

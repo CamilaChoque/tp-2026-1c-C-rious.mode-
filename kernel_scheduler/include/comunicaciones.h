@@ -20,7 +20,7 @@ typedef struct
 typedef struct
 {
     uint32_t pid;
-    uint32_t direc_logica;
+    uint32_t direc_fisica;
     int tamanio;
 }t_cxt_std;
 
@@ -38,7 +38,12 @@ typedef struct
 typedef struct
 {
     u_int32_t pid;
-    uint32_t direc_logica;
+    char* bytes;
+}t_pedido_io_stdout;
+typedef struct
+{
+    u_int32_t pid;
+    uint32_t direc_fisica;
     char* caracteres_leidos;
 }t_pedido_km;
 
