@@ -9,5 +9,6 @@ extern t_configuraciones *configuraciones;
 extern pthread_mutex_t mx_memoria;
 
 void leer_datos(int socket);
+void escribir_datos(int socket);
 
 #endif
