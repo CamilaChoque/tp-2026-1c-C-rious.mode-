@@ -629,28 +629,30 @@ void enviar_KM(op_code operacion, void *arg)
         }
             
         case SYSCALL_STDIN:{
-            char* pedido = (char*) arg;
-            uint32_t longitud = strlen(pedido);
-            uint32_t tamanio_buffer = sizeof(uint32_t)+longitud;
+            t_pedido_km *pedido = (t_pedido_km*) arg;
+            uint32_t longitud = strlen(pedido->caracteres_leidos);
 
-        paquete = crear_paquete(operacion);
-        paquete->buffer = crear_buffer(tamanio_buffer);
-        agregar_string_a_buffer(paquete->buffer, longitud, pedido);
-        break;
-    }
+            uint32_t tamanio_buffer = sizeof(uint32_t)*3+longitud; //pid,tamanio,direc + longitud
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(tamanio_buffer);
+            
+            agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
+            agregar_string_a_buffer(paquete->buffer, longitud, pedido->caracteres_leidos);
+            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_logica);
+            break;
+        }
 
-    case SYSCALL_STDOUT:
-    {
-        t_cxt_std *pedido = (t_cxt_std *)arg;
-        uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_logica+tamanio
-        paquete = crear_paquete(operacion);
-        paquete->buffer = crear_buffer(tamanio_buffer);
-        agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
-        agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
-        agregar_uint32_a_buffer(paquete->buffer, pedido->direc_logica);
-    }
-    default:
-        break;
+        case SYSCALL_STDOUT:
+        {
+            t_cxt_std *pedido = (t_cxt_std *)arg;
+            uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_logica+tamanio
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(tamanio_buffer);
+            agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
+            agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
+            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_logica);
+        }
+        default: break;
     }
 
     if (paquete != NULL)

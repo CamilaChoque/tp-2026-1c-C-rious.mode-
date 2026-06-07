@@ -26,6 +26,7 @@ typedef struct
 
 typedef struct
 {
+    u_int32_t pid;
     uint32_t direc_logica;
     char* caracteres_leidos;
 }t_pedido_km;
