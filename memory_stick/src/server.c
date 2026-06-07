@@ -25,13 +25,6 @@ void atender_cpu(int *socket_cpu)
     while (true)
     {
         codigo_operacion = recibir_operacion(socket);
-        // En caso de handshake fallido, salgo del buvcle y cierro la conexión con el CPU
-        if (codigo_operacion == HANDSHAKE_ERROR)
-        {
-            log_info(logger, "CPU desconectada del socket %d", socket);
-            close(socket);
-            return;
-        }
         switch (codigo_operacion)
         {
         case CPU:
@@ -46,6 +39,10 @@ void atender_cpu(int *socket_cpu)
         case HANDSHAKE_OK:
             log_info(logger, "Handshake exitoso con CPU");
             break;
+        case HANDSHAKE_ERROR:
+            log_info(logger, "CPU desconectada del socket %d", socket);
+            close(socket);
+            return;
         default:
             log_warning(logger, "Código de operación desconocido recibido: %d", codigo_operacion);
             break;
