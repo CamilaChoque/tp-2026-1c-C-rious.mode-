@@ -668,8 +668,8 @@ void enviar_KM(op_code operacion, void *arg)
             uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_logica+tamanio
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
+            agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
             agregar_uint32_a_buffer(paquete->buffer, pedido->direc_logica);
         }
         default: break;
