@@ -371,6 +371,11 @@ void *atender_io(void *arg)
                     enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
                 }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,pid_obtenido);
+                    if(proceso_obtenido!=NULL){
+                        pasar_a_exit(proceso_obtenido,NULL) //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                    }
+                    
                 }
                 
                 break;
