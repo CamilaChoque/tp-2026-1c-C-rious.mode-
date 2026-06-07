@@ -28,13 +28,21 @@ void atender_cpu(int *socket_cpu)
         switch (codigo_operacion)
         {
         case CPU:
-            log_info(logger, "CPU conectado al Memory Stick");
+        {
+            t_buffer *buffer = obtener_buffer(socket);
+            uint32_t cpu_id = leer_uint32_de_buffer(buffer);
+            log_info(logger, "CPU %d conectada", cpu_id);
+            liberar_buffer(buffer);
             break;
+        }
         case KERNEL_MEMORY:
             log_info(logger, "KERNEL_MEMORY conectado al Memory Stick");
             break;
         case LEER_DATOS:
             leer_datos(socket);
+            break;
+        case ESCRIBIR_DATOS:
+            escribir_datos(socket);
             break;
         case HANDSHAKE_OK:
             log_info(logger, "Handshake exitoso con CPU");
