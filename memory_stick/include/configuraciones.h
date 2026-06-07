@@ -8,6 +8,7 @@
 #include "../../utils/include/utils.h"
 
 extern pthread_mutex_t mx_memoria;
+extern void *g_memory;
 
 typedef struct
 {

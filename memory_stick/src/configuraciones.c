@@ -68,6 +68,7 @@ void finalizar()
     config_destroy(config);
     log_destroy(logger);
     free(configuraciones);
+    free(g_memory);
     pthread_mutex_destroy(&mx_memoria);
 }
 
