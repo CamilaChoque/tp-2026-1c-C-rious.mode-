@@ -364,6 +364,7 @@ void *atender_io(void *arg)
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
                     t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
+                    pedido->pid = pid_obtenido;
                     pedido->caracteres_leidos = recv_string(socket);
                     pedido->direc_logica = contexto_del_proceso->direc_logica;
 
@@ -371,7 +372,9 @@ void *atender_io(void *arg)
                     enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
                 }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                    pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,pid_obtenido);
+                    pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
                         pasar_a_exit(proceso_obtenido,NULL) //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
                     }
@@ -382,11 +385,23 @@ void *atender_io(void *arg)
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
-                pthread_mutex_lock(&mtx_block);
-                t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
-                pthread_mutex_unlock(&mtx_block);
-                log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
-                pasar_a_ready(proceso_extraido);
+                uint32_t pid_obtenido = recv_pid(socket);
+                if(io_actual->proceso_actual->pid==pid_obtenido){
+                    pthread_mutex_lock(&mtx_block);
+                    t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
+                    pthread_mutex_unlock(&mtx_block);
+                    log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
+                    pasar_a_ready(proceso_extraido);
+                }else{
+                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                    pthread_mutex_lock(&mtx_block);
+                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,pid_obtenido);
+                    pthread_mutex_unlock(&mtx_block);
+                    if(proceso_obtenido!=NULL){
+                        pasar_a_exit(proceso_obtenido,NULL) //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                    }
+                    
+                }
                 break;
             }
             default:
