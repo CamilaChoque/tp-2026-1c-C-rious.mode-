@@ -66,6 +66,7 @@ void ejecutar_RR(t_pcb* pcb)
 
 // se intenta imprimir un enum(estados_t) directamente con %s, esto imprime char, no numeros, me va a dar segment fault creo
 // falta una funcion aux char* estado_a_string(estados_t estado) por ejemplo, para que me devuelva los estados en texto., sucede lo mismo en pasar_a_ready
+//
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
         estados_t estado_anterior = proceso->estado;
