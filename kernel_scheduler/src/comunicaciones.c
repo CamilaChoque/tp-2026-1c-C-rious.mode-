@@ -479,40 +479,45 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     solicitud->proceso_asignado = NULL;
     solicitud->valor = false;
 
+    uint32_t pid_leido;
+    leer_buffer(buffer, &pid_leido, sizeof(uint32_t));
+
     uint32_t len_nombre;
     leer_buffer(buffer, &len_nombre, sizeof(uint32_t));
 
     solicitud->nombre = malloc(len_nombre+1);
-    leer_buffer(buffer, &(solicitud->nombre), len_nombre);
+    leer_buffer(buffer, solicitud->nombre, len_nombre);
     solicitud->nombre[len_nombre]='\0';
-    liberar_buffer(buffer);
 
+    liberar_buffer(buffer);
     return solicitud;
 }
 t_cxt_std *recv_contexto_std(int socket_cliente)
 {
     t_cxt_std *solicitud = malloc(sizeof(t_cxt_std));
-    t_buffer *buffer = obtener_buffer( socket_cliente); // bytes del sockets
-    if(buffer->size==0){
-        liberar_buffer(buffer);
-        return NULL;
-    }
-    leer_buffer(buffer, &(solicitud->direc_logica), sizeof(uint32_t));
-    leer_buffer(buffer, &(solicitud->tamanio), sizeof(int));
-    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
-    liberar_buffer(buffer);
-    return solicitud;
-}
-t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
-{
-    t_cxt_sleep *solicitud = malloc(sizeof(t_cxt_sleep));
     t_buffer *buffer = obtener_buffer(socket_cliente); // bytes del sockets
     if(buffer->size==0){
         liberar_buffer(buffer);
         return NULL;
     }
-    leer_buffer(buffer, &(solicitud->tiempo), sizeof(int));
     leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+    leer_buffer(buffer, &(solicitud->direc_logica), sizeof(uint32_t));
+    leer_buffer(buffer, &(solicitud->tamanio), sizeof(int));
+    
+    liberar_buffer(buffer);
+    return solicitud;
+}
+t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
+{
+    t_buffer *buffer = obtener_buffer(socket_cliente); // bytes del sockets
+    if(buffer->size==0){
+        liberar_buffer(buffer);
+        return NULL;
+    }
+    t_cxt_sleep *solicitud = malloc(sizeof(t_cxt_sleep));
+
+    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+    leer_buffer(buffer, &(solicitud->tiempo), sizeof(int));
     liberar_buffer(buffer);
     return solicitud;
 }
@@ -550,18 +555,28 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
 {
     t_cxt_init *solicitud = malloc(sizeof(t_cxt_init));
     t_buffer *buffer = obtener_buffer(socket_cliente); // bytes del sockets
+
     if(buffer->size==0){
         liberar_buffer(buffer);
+        free(solicitud);
         return NULL;
     }
+
+    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+    
     uint32_t longitud_path;
     leer_buffer(buffer, &longitud_path, sizeof(uint32_t));
-    solicitud->path_intrucciones=malloc(longitud_path+1);
+    
+    solicitud->path_intrucciones = malloc(longitud_path + 1 );
 
-    leer_buffer(buffer, &(solicitud->path_intrucciones), longitud_path);
+    leer_buffer(buffer, solicitud->path_intrucciones, longitud_path);
     solicitud->path_intrucciones[longitud_path] = '\0';
-    leer_buffer(buffer, &(solicitud->prioridad), sizeof(int));
-    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+
+    uint8_t prioridad_recibida;
+    leer_buffer(buffer, &prioridad_recibida, sizeof(uint8_t));
+    solicitud->prioridad = (int)prioridad_recibida;
+    
+
     liberar_buffer(buffer);
     return solicitud;
 }
