@@ -23,6 +23,12 @@ typedef struct
     int tamanio;
     uint32_t pid;
 }t_cxt_std;
+
+typedef struct
+{
+    uint32_t direc_logica;
+    char* caracteres_leidos;
+}t_pedido_km;
 typedef struct{
     int tiempo;
     uint32_t pid;

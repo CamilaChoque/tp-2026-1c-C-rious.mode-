@@ -209,6 +209,7 @@ void *atender_cpu(void *arg)
                 }
                 t_pcb *proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_STDIN;
+                proceso->contexto_io = contexto;
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
             if (!list_any_satisfy(l_block, en_io_stdin))
@@ -230,6 +231,7 @@ void *atender_cpu(void *arg)
                 }
                 t_pcb *proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_STDOUT;
+                proceso->contexto_io = contexto;
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                 if (!list_any_satisfy(l_block, en_io_stdout))
                 { 
@@ -357,9 +359,20 @@ void *atender_io(void *arg)
         {
             case FIN_IO_STDIN:
             {
-                char* caracteres_leidos = recv_string(socket);
-                log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
-                enviar_KM(SYSCALL_STDIN,caracteres_leidos); //no paso a ready hasta que km me confirme
+                uint32_t pid_obtenido = recv_pid(socket);
+                if(io_actual->proceso_actual->pid==pid_obtenido){
+                    t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
+
+                    t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
+                    pedido->caracteres_leidos = recv_string(socket);
+                    pedido->direc_logica = contexto_del_proceso->direc_logica;
+
+                    log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
+                    enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
+                }else{
+                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                }
+                
                 break;
             }
             case FIN_IO_SLEEP:
@@ -720,8 +733,8 @@ void cargar_paquete_stdin(t_paquete *paquete, void *arg)
 {
     t_cxt_std *contexto = (t_cxt_std *)arg;
     agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
-    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->direc_logica);
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
+    //agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->direc_logica);
 }
 
 void atender_siguiente_en_espera(op_code operacion,t_io *io_actual)
