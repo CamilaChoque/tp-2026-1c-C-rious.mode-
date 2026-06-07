@@ -724,13 +724,18 @@ void cargar_paquete_stdin(t_paquete *paquete, void *arg)
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
 }
 
-void atender_siguiente_en_espera(op_code operacion)
+void atender_siguiente_en_espera(op_code operacion,t_io *io_actual)
 {
 
     // buscamos al 1er proceso que este esperando esa peticion
     pthread_mutex_lock(&mtx_block);
     t_pcb *proceso = extraer_elemento(l_block, por_operacion, &operacion);
     pthread_mutex_unlock(&mtx_block);
-
-    enviar_IO(operacion, proceso->contexto_io);
+    if(proceso!=NULL){
+        enviar_IO(operacion, proceso->contexto_io);
+    }else{
+        io_actual->estado=LIBRE;
+        io_actual->proceso_actual=NULL;
+    }
+    
 }
