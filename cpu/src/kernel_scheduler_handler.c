@@ -3,7 +3,6 @@
 void kernel_scheduler_handler()
 {
     uint32_t pid_recibido;
-    uint32_t size;
     t_buffer *buffer;
 
     while (1)

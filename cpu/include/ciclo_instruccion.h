@@ -27,6 +27,7 @@ void fetch(uint32_t pid, uint32_t pc);
 t_instruccion_deserializada *decode(char *instruccion_string);
 bool execute(t_instruccion_deserializada *instruccion_a_ejecutar);
 bool chequear_interrupciones(void);
-t_contexto *obtener_contexto_de_ejecucion(uint32_t pid);
+void obtener_contexto_de_ejecucion(uint32_t pid);
+void desalojar_proceso(void);
 
 #endif /* CICLO_INSTRUCCION_H_ */
