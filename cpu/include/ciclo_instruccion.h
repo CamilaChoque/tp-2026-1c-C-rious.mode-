@@ -19,6 +19,7 @@ extern sem_t sem_contexto;
 extern sem_t sem_instruccion_obtenida;
 extern char *g_instruccion_a_ejecutar;
 extern pthread_mutex_t g_mx_instruccion_a_ejecutar;
+extern uint32_t g_pid_en_ejecucion;
 
 void ejecutar_proceso(void);
 void guardar_contexto(void);

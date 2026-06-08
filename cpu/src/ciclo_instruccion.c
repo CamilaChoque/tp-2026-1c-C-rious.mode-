@@ -53,6 +53,7 @@ void guardar_contexto()
     contexto->registros = g_registros_cpu;
     paquete->buffer = serializar_contexto(contexto);
     enviar_paquete(paquete, socket_kernel_memory);
+    free(contexto->registros);
     free(contexto);
     eliminar_paquete(paquete);
 }
@@ -197,4 +198,11 @@ t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
     return NULL;
+}
+
+void desalojar_proceso()
+{
+    guardar_contexto();
+    g_cpu_ocupada = false;
+    g_pid_en_ejecucion = -1;
 }
