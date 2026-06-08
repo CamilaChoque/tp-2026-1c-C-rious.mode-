@@ -96,7 +96,7 @@ void *atender_cliente(void *arg)
 
 void *atender_cpu(void *arg)
 {
-    bool envio_correcto;
+    
     int socket = *(int *)arg;
     free(arg);
 
@@ -160,6 +160,7 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                
                 enviar_KM(MEM_ALLOC, contexto);
                 break;
             }
