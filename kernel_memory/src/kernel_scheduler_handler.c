@@ -8,17 +8,17 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
         op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
         switch (codigo_operacion)
         {
-        case OBTENER_PATH:
-            t_buffer *buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
-            obtener_path_handler(socket_kernel_scheduler, buffer_obtener_path, basepath, logger);
-            liberar_buffer(buffer_obtener_path);
-            break;
+            case OBTENER_PATH:
+	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
+                obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path, basepath, logger);
+                liberar_buffer(buffer_obtener_path);
+                break;
 
-        case FINALIZAR_PROCESO:
-            t_buffer *buffer_finalizar_proceso = obtener_buffer(socket_kernel_scheduler);
-            finalizar_proceso_handler(socket_kernel_scheduler, buffer_finalizar_proceso, lista_procesos);
-            liberar_buffer(buffer_finalizar_proceso);
-            break;
+            case FINALIZAR_PROCESO:
+	            t_buffer * buffer_finalizar_proceso = obtener_buffer(socket_kernel_scheduler);
+                finalizar_proceso_handler(socket_kernel_scheduler, buffer_finalizar_proceso, lista_procesos);
+                liberar_buffer(buffer_finalizar_proceso);
+                break;
 
         case ENVIAR_MOCK:
             uint32_t valor_fijo = 5;
@@ -76,12 +76,12 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
         list_add(lista_procesos, procesoNuevo);
         pthread_mutex_unlock(&mutex_procesos);
         log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
-        enviar_op_code(socket_cliente, PROCESO_CREADO);
+        enviar_op_code(socket_cliente,  pid, PROCESO_CREADO);
     }
     else
     {
         log_info(logger, "algo fallo en la creacion del proceso");
-        enviar_op_code(socket_cliente, HANDSHAKE_ERROR);
+        enviar_op_code(socket_cliente, pid, HANDSHAKE_ERROR);
     }
     free(path);
 }
@@ -92,12 +92,21 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
  * @param socket_cliente a quien se lo envia
  * @param codigo el op_code
  */
-void enviar_op_code(int socket_cliente, op_code codigo)
+void enviar_op_code(int socket_cliente, uint32_t pid, op_code codigo)
 {
-    int bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
+    int bytes_enviados;
+
+    bytes_enviados = send(socket_cliente, &pid, sizeof(uint32_t), 0);
+    if (bytes_enviados == -1)
+    {
+        perror("ERROR: No se pudo enviar el PID");
+        return;
+    }
+    bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
     if (bytes_enviados == -1)
     {
         perror("ERROR: No se pudo enviar el codigo de operación");
+        return;
     }
 }
 

@@ -122,7 +122,7 @@ t_pcb_memoria* crear_proceso(uint32_t pid, char* path, char* directorio, t_log* 
     auxiliar->pid = pid;
     memset(&(auxiliar->registros), 0, sizeof(t_registros));
     auxiliar->instrucciones = obtener_lista_de_instrucciones(path, directorio);
-     //auxiliar->tabla_segmentos = NULL;
+    auxiliar->tabla_de_segmentos = NULL;
      if(auxiliar->instrucciones == NULL)
     {
         free(auxiliar);
