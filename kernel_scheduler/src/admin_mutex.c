@@ -9,7 +9,6 @@ void mutex_create(char* nombre_recibido,t_pcb* proceso){
     strcpy(nuevo_mutex->nombre, nombre_recibido);
 
     nuevo_mutex->habilitado = true;
-    nuevo_mutex->proceso_asignado = NULL;
     nuevo_mutex->bloqueados = list_create();
     
 
@@ -21,8 +20,11 @@ void mutex_create(char* nombre_recibido,t_pcb* proceso){
 }
 void mutex_lock(t_mutex* mutex, t_cpu* cpu){
     cpu->proceso_actual->uso_mutex=mutex->nombre;
+    mutex_requerido->pid_duenio = mutex->pid_duenio;
+    mutex_requerido->nombre = mutex->nombre;
     
-    t_mutex mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,mutex->nombre);
+    t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,mutex->nombre);
+    
 
     if(!mutex->habilitado){
         cancelar_quantum(cpu->socket);
