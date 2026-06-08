@@ -1,19 +1,27 @@
 #include "../include/kernel_memory.h"
 
+//sockets
 int socket_servidor;
 int socket_cpu;
 int socket_memory_stick;
 int socket_kernel_scheduler;
 int socket_swap;
+//config y logs
 char *puerto;
 t_config *config;
 t_log *logger;
 t_log_level log_level;
-char *basepath = NULL; // este es el directorio
+//semaforos
 pthread_mutex_t mutex_procesos;
-t_list *lista_procesos;
 pthread_mutex_t mutex_cpus;
+pthread_mutex_t mutex_lista_memory_sticks;
+//listas
+t_list *lista_procesos;
 t_list *lista_cpus;
+t_list *lista_memory_sticks;
+//otros
+char *basepath = NULL; 
+memoria_t memoria_sistema;
 
 int main(int argc, char *argv[])
 {
@@ -39,15 +47,19 @@ int main(int argc, char *argv[])
 
     lista_procesos = list_create();
     lista_cpus = list_create();
+    lista_memory_sticks = list_create();
+
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
+    pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
+
+    inicializar_memoria_del_sistema(0);
 
     socket_servidor = iniciar_servidor(puerto);
     log_info(logger, "Servidor listo para recibir cliente");
-
     esperar_clientes(socket_servidor, logger);
 
-    // destruir logger y config - no lo pondre aqui xq no saldra mas de esperar_clientes
+
     // config_destroy(config);
     // log_destroy(logger);
     return 0;
@@ -94,26 +106,38 @@ void *atender_cliente(void *arg)
     switch (codigo_operacion)
     {
     case CPU:
-        log_info(logger, "CPU Conectada");
         t_buffer* buffer_cpu = obtener_buffer(socket_cliente);
         uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
         liberar_buffer(buffer_cpu);
         monitor_agregar_cpu_a_lista(cpuID);
        // enviar_op_code(socket_cliente, HANDSHAKE_OK);
-        log_info(logger, "se recibio una cpu con CPU ID %d", cpuID);
+        log_info(logger, "## CPU %d Conectada\n", cpuID);
         atender_cpu(socket_cliente);
         monitor_eliminar_cpu_de_lista(cpuID);
         break;
 
     case KERNEL_SCHEDULER:
-        log_info(logger, "Kernel Scheduler Conectado");
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
+        log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d\n", socket_cliente);
         atender_kernel_scheduler(socket_cliente);
         break;
 
     case MEMORY_STICK:
         log_info(logger, "Memory Stick conectado");
-        //  atender_memory_stick(socket_cliente);
+        t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
+        uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
+        liberar_buffer(buffer_memory_stick);
+
+        monitor_agregar_memoria_total(tamanio_ms);
+        memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
+        monitor_agregar_memory_stick_lista (ms);
+
+        log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
+        atender_memory_stick(ms);
+
+        //si sale de atender cierra todo, y deberia mandar un BSOD a ks
+        pthread_mutex_destroy(&ms->mutex_ms);
+        free(ms);
         break;
 
     case SWAP:
@@ -160,15 +184,3 @@ t_config *obtener_config(char *config_path)
 
     return config;
 }
-
-/*comunicacion-monohilo*/
-/*socket_cpu=esperar_conexion(socket_servidor,logger);
-log_info(logger,"## CPU <ID> Conectada");
-socket_memory_stick=esperar_conexion(socket_servidor,logger);
-log_info(logger,"## Memory Stick de <TAMANIO> Conectada");
-socket_kernel_scheduler=esperar_conexion(socket_servidor,logger);
-log_info(logger,"## Kernel Scheduler Conectado - FD del socket: <FD_DEL_SOCKET>");
-socket_swap=esperar_conexion(socket_servidor,logger);
-log_info(logger,"## Swap Conectada");*/
-
-// Es el codigo de Cami, no tocar, solo lo movi para ver mejor lo de arriba.
