@@ -96,6 +96,7 @@ void *atender_cliente(void *arg)
 
 void *atender_cpu(void *arg)
 {
+    bool envio_correcto;
     int socket = *(int *)arg;
     free(arg);
 
@@ -639,20 +640,24 @@ void enviar_KM(op_code operacion, void *arg)
     t_paquete *paquete = NULL;
     switch (operacion)
     {
-        case MEM_ALLOC:
+        //no recibimos aun de KM porque recien estamos check 3
+        /*case MEM_ALLOC:
         
         case MEM_FREE:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
+            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->tamanio);
             break;
-        }
+        }*/
             
         case SYSCALL_STDIN:{
-            t_pedido_km *pedido = (t_pedido_km*) arg;
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(0);
+            log_info(logger,"Enviado a KM SYSCALL_STDin");
+            /*t_pedido_km *pedido = (t_pedido_km*) arg;
             uint32_t longitud = strlen(pedido->caracteres_leidos);
 
             uint32_t tamanio_buffer = sizeof(uint32_t)*3+longitud; //pid,tamanio,direc + longitud
@@ -661,21 +666,29 @@ void enviar_KM(op_code operacion, void *arg)
             
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_string_a_buffer(paquete->buffer, longitud, pedido->caracteres_leidos);
-            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);
+            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);*/
             break;
         }
 
         case SYSCALL_STDOUT:
         {
-            t_cxt_std *pedido = (t_cxt_std *)arg;
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(0);
+            log_info(logger,"Enviado a KM SYSCALL_STDOUT");
+            //comentaod xq KM todavia no lo recibe
+            /*t_cxt_std *pedido = (t_cxt_std *)arg;
             uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_fisica+tamanio
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);
+            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);*/
+            break;
         }
-        default: break;
+        default: {
+            log_warning(logger,"Operacion inexistente");
+            break;
+        }
     }
 
     if (paquete != NULL)
@@ -684,6 +697,7 @@ void enviar_KM(op_code operacion, void *arg)
         eliminar_paquete(paquete);
     }
 }
+
 void enviar_IO(op_code operacion, void *arg)
 {
     pthread_mutex_lock(&mtx_ios);               
