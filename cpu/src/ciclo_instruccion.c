@@ -26,14 +26,21 @@ void ejecutar_proceso()
         pthread_mutex_unlock(&g_mx_instruccion_a_ejecutar);
 
         // Fase Execute: Ejecuto la instrucción correspondiente y actualizo el PC
-        execute(instruccion_a_ejecutar);
+        bool es_syscall = execute(instruccion_a_ejecutar);
 
         // Fase Check Interrupt: Verifico interrupciones y actúo en consecuencia.
-        continuar_ejecutando = chequear_interrupciones();
+        if (!es_syscall)
+        {
+            continuar_ejecutando = chequear_interrupciones();
+        }
+        else
+        {
+            continuar_ejecutando = false;
+        }
 
         if (!continuar_ejecutando)
         {
-            guardar_contexto();
+            desalojar_proceso();
         }
 
         string_array_destroy(instruccion_a_ejecutar->args);
@@ -87,11 +94,13 @@ t_instruccion_deserializada *decode(char *instruccion_string)
 /**
  * @brief Fase de ejecucion de la instruccion obtenida
  * @param instruccion_a_ejecutar Instrucción deserializada en código de isntrucción y parámetros
+ * @return devuelve si la instruccion es syscall
  */
-void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
+bool execute(t_instruccion_deserializada *instruccion_a_ejecutar)
 {
     char *instruccion_log = string_duplicate(instruccion_a_ejecutar->args[0]);
     char *parametros_log;
+    bool es_syscall = false;
 
     switch (instruccion_a_ejecutar->cod_instruccion)
     {
@@ -130,42 +139,52 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     case I_MUTEX_CREATE:
         ejecutar_mutex_create(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        es_syscall = true;
         break;
     case I_MUTEX_LOCK:
         ejecutar_mutex_lock(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        es_syscall = true;
         break;
     case I_MUTEX_UNLOCK:
         ejecutar_mutex_unlock(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        es_syscall = true;
         break;
     case I_MEM_ALLOC:
         ejecutar_mem_alloc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        es_syscall = true;
         break;
     case I_MEM_FREE:
         ejecutar_mem_free(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        es_syscall = true;
         break;
     case SLEEP:
         ejecutar_sleep(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
+        es_syscall = true;
         break;
     case STDOUT:
         ejecutar_stdout(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        es_syscall = true;
         break;
     case STDIN:
         ejecutar_stdin(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        es_syscall = true;
         break;
     case INIT_PROC:
         ejecutar_init_proc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        es_syscall = true;
         break;
     case I_EXIT:
         ejecutar_exit();
         parametros_log = string_from_format("");
+        es_syscall = true;
         break;
     default:
         log_error(logger, "Instruccion desconocida");
