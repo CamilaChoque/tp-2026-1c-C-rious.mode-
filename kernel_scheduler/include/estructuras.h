@@ -18,7 +18,7 @@ typedef struct{
 
 typedef struct {
     char* nombre;
-    bool valor; //Esto podria ser un boole?
+    bool habilitado; //Esto podria ser un boole?
     t_pcb* proceso_asignado;
     t_list* bloqueados; // Procesos esperando este mutex
 } t_mutex;

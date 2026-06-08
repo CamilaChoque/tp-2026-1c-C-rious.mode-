@@ -115,10 +115,10 @@ void *atender_cpu(void *arg)
         switch (cod_op)
         {
 
-        case SYSCALL_MUTEX_CREATE:
-        {
+            case SYSCALL_MUTEX_CREATE:
+            {
 
-            char *nombre_recibido = recv_string(socket);
+                char *nombre_recibido = recv_string(socket);
 
                 if(nombre_recibido==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");

@@ -8,7 +8,7 @@ void mutex_create(char* nombre_recibido,t_pcb* proceso){
     nuevo_mutex->nombre = malloc(strlen(nombre_recibido)+1);
     strcpy(nuevo_mutex->nombre, nombre_recibido);
 
-    nuevo_mutex->valor = 1;
+    nuevo_mutex->habilitado = true;
     nuevo_mutex->proceso_asignado = NULL;
     nuevo_mutex->bloqueados = list_create();
     
@@ -21,13 +21,13 @@ void mutex_create(char* nombre_recibido,t_pcb* proceso){
 }
 void mutex_lock(t_mutex* mutex, t_cpu* cpu){
     cpu->proceso_actual->uso_mutex=mutex->nombre;
-    if(mutex->valor==0){
+    if(!mutex->habilitado){
         cancelar_quantum(cpu->socket);
         //bloqueamos el proceso
         list_add(mutex->bloqueados,cpu->proceso_actual);
         enviar_interrupcion(cpu,INTERRUPCION); //xq bloqueado significa dejar de trabajar
     }else{
-        mutex->valor=0; //no hago nada xq quiero que la cpu siga ejeuctando el proceso y para eso no le mando ninguna interrupcion
+        mutex->habilitado=false; //no hago nada xq quiero que la cpu siga ejeuctando el proceso y para eso no le mando ninguna interrupcion
         mutex->proceso_asignado=cpu->proceso_actual;
         log_info(logger, "## (%d) Toma el mutex %s", cpu->proceso_actual->pid, mutex->nombre);
         
@@ -38,7 +38,7 @@ void mutex_unlock(t_mutex* mutex){
     
     t_pcb* proceso = extraer_elemento(mutex->bloqueados,por_mutex,mutex);
     if(proceso==NULL){
-        mutex->valor=1;
+        mutex->habilitado=true;
         log_info(logger, "## (%d) Libera el mutex %s", mutex->proceso_asignado->pid, mutex->nombre);
         mutex->proceso_asignado=NULL;
         
