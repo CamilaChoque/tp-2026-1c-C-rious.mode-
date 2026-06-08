@@ -3,21 +3,26 @@
 #include "../include/procesos.h"
 #include "../include/planificacion.h"
 
-t_pcb *crear_proceso(uint32_t pid, uint32_t prioridad, char *path)
+t_pcb *crear_proceso(uint32_t prioridad, char *path)
 {
+    /*no recibimos el pid por parametro xq estamos en un sistema donde hay mas de una cpu y si ambas crean proceso - */
+    
     t_pcb *pcb = malloc(sizeof(t_pcb));
     memset(pcb, 0, sizeof(t_pcb));
-    pcb->pid = pid;
+    pthread_mutex_lock(&mtx_pid_nuevo);
+    //pcb->pid = pid; 
+    pcb->pid = pid_global++;
+    pthread_mutex_unlock(&mtx_pid_nuevo);
     pcb->estado = NEW;
     pcb->prioridad = prioridad;
-    pcb->path_instrucciones = path;
-
+    pcb->path_instrucciones = string_duplicate(path); //duplico el valor del path por si la estructura donde esta el path se libera.
+    
     pthread_mutex_lock(&mtx_new);
     queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mtx_new);
 
     sem_post(&sem_hay_proceso_new);
-    log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pid);
+    log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pcb->pid);
 
     return pcb;
 }
