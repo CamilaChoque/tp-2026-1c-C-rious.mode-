@@ -21,6 +21,9 @@ void mutex_create(char* nombre_recibido,t_pcb* proceso){
 }
 void mutex_lock(t_mutex* mutex, t_cpu* cpu){
     cpu->proceso_actual->uso_mutex=mutex->nombre;
+    
+    t_mutex mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,mutex->nombre);
+
     if(!mutex->habilitado){
         cancelar_quantum(cpu->socket);
         //bloqueamos el proceso
@@ -36,7 +39,7 @@ void mutex_lock(t_mutex* mutex, t_cpu* cpu){
 
 void mutex_unlock(t_mutex* mutex){
     
-    t_pcb* proceso = extraer_elemento(mutex->bloqueados,por_mutex,mutex);
+    t_pcb* proceso = extraer_elemento(mutex->bloqueados,por_mutex,mutex); //mal xq el proceso de BLOQUEADOS se igualda por PID
     if(proceso==NULL){
         mutex->habilitado=true;
         log_info(logger, "## (%d) Libera el mutex %s", mutex->proceso_asignado->pid, mutex->nombre);

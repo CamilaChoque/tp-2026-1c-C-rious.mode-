@@ -44,7 +44,7 @@ typedef struct
 	void *contexto_io;
 
 	// uso de mutex
-	char *uso_mutex;
+	//char *uso_mutex;
 } t_pcb;
 
 extern t_log *logger;

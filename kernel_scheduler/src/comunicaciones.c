@@ -475,14 +475,9 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     }
     t_mutex *solicitud = malloc(sizeof(t_mutex));
     solicitud->bloqueados = list_create();
-    solicitud->proceso_asignado = NULL;
-    solicitud->habilitado = false;
+    solicitud->habilitado = true;
     
-    uint32_t pid_leido;
-    leer_buffer(buffer, &pid_leido, sizeof(uint32_t));
-    pthread_mutex_lock(&mtx_exec);
-    solicitud->proceso_asignado = obtener_elemento(l_exec,por_pid,pid_leido);
-    pthread_mutex_unlock(&mtx_exec);
+    leer_buffer(buffer, &solicitud->pid_duenio, sizeof(uint32_t));
 
     uint32_t len_nombre;
     leer_buffer(buffer, &len_nombre, sizeof(uint32_t));
