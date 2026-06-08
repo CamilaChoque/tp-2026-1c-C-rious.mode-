@@ -3,7 +3,7 @@
 void ejecutar_proceso()
 {
     int pid = g_pid_en_ejecucion;
-    t_contexto *contexto = obtener_contexto_de_ejecucion(pid);
+    obtener_contexto_de_ejecucion(pid);
 
     // g_registros_cpu = contexto->registros;
 
@@ -193,6 +193,7 @@ bool execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     log_info(logger, "## PID: %d - Ejecutando: %s - %s", g_pid_en_ejecucion, instruccion_log, parametros_log);
     free(instruccion_log);
     free(parametros_log);
+    return es_syscall;
 }
 
 bool chequear_interrupciones()
@@ -209,14 +210,13 @@ bool chequear_interrupciones()
     return !hay_interrupciones;
 }
 
-t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)
+void obtener_contexto_de_ejecucion(uint32_t pid)
 {
     t_paquete *paquete = crear_paquete(OBTENER_CONTEXTO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer, pid);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-    return NULL;
 }
 
 void desalojar_proceso()
