@@ -42,7 +42,6 @@ typedef struct
 	// cuando hace peticion IO
 	op_code peticion_externa;
 	void *contexto_io;
-
 	// uso de mutex
 	char *uso_mutex;
 } t_pcb;
