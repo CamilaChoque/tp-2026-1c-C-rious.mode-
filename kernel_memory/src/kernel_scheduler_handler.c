@@ -92,12 +92,21 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
  * @param socket_cliente a quien se lo envia
  * @param codigo el op_code
  */
-void enviar_op_code(int socket_cliente, op_code codigo)
+void enviar_op_code(int socket_cliente, uint32_t pid, op_code codigo)
 {
-    int bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
+    int bytes_enviados;
+
+    bytes_enviados = send(socket_cliente, &pid, sizeof(uint32_t), 0);
+    if (bytes_enviados == -1)
+    {
+        perror("ERROR: No se pudo enviar el PID");
+        return;
+    }
+    bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
     if (bytes_enviados == -1)
     {
         perror("ERROR: No se pudo enviar el codigo de operación");
+        return;
     }
 }
 
