@@ -56,23 +56,18 @@ void kernel_memory_handler()
  */
 void recibir_memory_stick(int socket_kernel_memory)
 {
-    uint32_t size;
-    recv(socket_kernel_memory, &size, sizeof(uint32_t), MSG_WAITALL);
-
-    t_buffer *buffer = crear_buffer(size);
-    recv(socket_kernel_memory, buffer->stream, size, MSG_WAITALL);
+    t_buffer *buffer = obtener_buffer(socket_kernel_memory);
 
     t_memory_stick *nuevo_memory_stick = malloc(sizeof(t_memory_stick));
     nuevo_memory_stick->socket = -1;
 
-    uint32_t memory_stick_id;
-    memory_stick_id = leer_uint32_de_buffer(buffer);
+    uint32_t memory_stick_id = leer_uint32_de_buffer(buffer);
     nuevo_memory_stick->memory_stick_id = memory_stick_id;
-    uint32_t ip_len, puerto_len;
-    ip_len = leer_uint8_de_buffer(buffer);
-    nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &ip_len);
-    puerto_len = leer_uint8_de_buffer(buffer);
-    nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &puerto_len);
+    uint32_t len;
+    len = leer_uint8_de_buffer(buffer);
+    nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
+    len = leer_uint8_de_buffer(buffer);
+    nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
 
     ts_agregar_memory_stick(nuevo_memory_stick);
 
