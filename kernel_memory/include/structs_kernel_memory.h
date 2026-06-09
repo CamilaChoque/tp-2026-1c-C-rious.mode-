@@ -9,7 +9,8 @@ typedef struct
     uint32_t direccion;
     uint32_t tamanio;
 
-} t_segmentos;
+} t_segmentos;  // esta definida doble?
+
 
 typedef struct
 {
@@ -22,6 +23,7 @@ typedef struct
 
 typedef struct
 {
+    uint32_t id_segmento;
     uint32_t base;
     uint32_t limite;
 
@@ -32,6 +34,8 @@ typedef struct
 {
     uint32_t tamanio;
     int socket_ms;
+    uint32_t base;
+    uint32_t limite;
     pthread_mutex_t mutex_ms;
 
 } memory_stick_t;
@@ -39,8 +43,16 @@ typedef struct
 typedef struct {
 	uint32_t tamanio_total;
 	uint32_t tamanio_libre;
+    t_list* lista_huecos;
     pthread_mutex_t mutex;
 } memoria_t;
+
+typedef struct
+{
+    uint32_t base;
+    uint32_t tamanio;
+
+} hueco_t;
 
 
 
