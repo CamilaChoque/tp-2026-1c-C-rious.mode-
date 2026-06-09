@@ -8,6 +8,7 @@
 #include "globales_kernel_memory.h"
 #include "procesos.h"
 #include "handlers.h"
+#include "memoria.h"
 
 t_config *obtener_config(char* config_path);
 t_log *iniciar_logger();

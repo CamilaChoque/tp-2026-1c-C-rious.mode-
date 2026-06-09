@@ -149,9 +149,9 @@ void ejecutar_init_proc(char *archivo_instrucciones, char *prioridad)
     uint8_t prio = atoi(prioridad);
     t_paquete *paquete = crear_paquete(SYSCALL_INIT_PROC);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2 + len + sizeof(uint8_t));
-    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     agregar_string_a_buffer(paquete->buffer, len, archivo_instrucciones);
     agregar_uint8_a_buffer(paquete->buffer, prio);
+    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     enviar_paquete(paquete, socket_kernel_scheduler);
     eliminar_paquete(paquete);
     (g_registros_cpu->pc)++;
@@ -162,7 +162,7 @@ void ejecutar_init_proc(char *archivo_instrucciones, char *prioridad)
  */
 void ejecutar_exit()
 {
-    t_paquete *paquete = crear_paquete(SYSCALL_INIT_PROC);
+    t_paquete *paquete = crear_paquete(SYSCALL_EXIT);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     enviar_paquete(paquete, socket_kernel_scheduler);

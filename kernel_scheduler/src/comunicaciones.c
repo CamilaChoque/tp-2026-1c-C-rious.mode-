@@ -128,8 +128,6 @@ void *atender_cpu(void *arg)
                 t_pcb *proceso = cpu_actual->proceso_actual;
                 
                 mutex_create(nombre_recibido,proceso);
-
-                free(nombre_recibido);
                 break;
                 
             }
@@ -250,7 +248,8 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                crear_proceso(contexto->pid, contexto->prioridad, contexto->path_intrucciones);
+                crear_proceso(contexto->prioridad, contexto->path_intrucciones);
+                free(contexto);
                 break;
             }
             case SYSCALL_EXIT:
