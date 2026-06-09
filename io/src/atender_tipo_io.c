@@ -1,15 +1,22 @@
 #include"../include/io.h"
 
 void inicio_tipo_de_io(int socket_kernel_scheduler, char* tipo_io){
+    string_to_upper(tipo_io);
     if(strcmp(tipo_io, "STDIN") == 0){
+        op_code stdin = IO_STDIN;
+        handshake_con_kernel_scheduler(socket_kernel_scheduler, stdin);
         log_info(logger, "Se conecto la io de STDIN");
         atencion_io_stdin(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "STDOUT") == 0){
+        op_code stdout = IO_STDOUT;
+        handshake_con_kernel_scheduler(socket_kernel_scheduler, stdout);
         log_info(logger, "Se conecto la io de STDOUT");
         atencion_io_stdout(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "SLEEP") == 0){
+        op_code sleep = IO_SLEEP;
+        handshake_con_kernel_scheduler(socket_kernel_scheduler, sleep);
         log_info(logger, "Se conecto la io de SLEEP");
         atencion_io_sleep(socket_kernel_scheduler);
     }
