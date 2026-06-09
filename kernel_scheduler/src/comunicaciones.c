@@ -262,7 +262,7 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                crear_proceso(contexto->pid, contexto->prioridad, contexto->path_intrucciones);
+                crear_proceso(contexto->prioridad, contexto->path_intrucciones);
                 break;
             }
             case SYSCALL_EXIT:
@@ -464,20 +464,21 @@ void *atender_memoria(void *arg)
 
         case RESPUESTA_ESCRITURA_MEMORIA: // del STDOUT
         {
-            uint32_t pid_recibido = recv_pid(socket);
-            char *bytes_obtenidos = recv_string(socket);
-
+            t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
+            pedido->pid=recv_pid(socket);
+            pedido->bytes=recv_string(socket);
+            
             pthread_mutex_lock(&mtx_block);
             t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pid_recibido);
-
+            pthread_mutex_unlock(&mtx_block);
             if(proceso != NULL)
             {
-                proceso->contexto_io = bytes_obtenidos;
+                proceso->contexto_io = (t_pedido_io_stdout*)pedido;
                 enviar_IO(IO_STDOUT,proceso);
             } else {
-                free(bytes_obtenidos);
+                free(pedido);
             }
-            pthread_mutex_unlock(&mtx_block);
+            
 
             break;
         }
@@ -715,13 +716,15 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             cargar_paquete_sleep(paquete, proceso->contexto_io);
             break;
         case IO_STDOUT:
-            char *bytes_obtenidos = (char *)proceso->contexto_io;
-            uint32_t tamanio = strlen(bytes_obtenidos) + 1;
+            t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)arg;
+            uint32_t tamanio = strlen(pedido->bytes) + 1;
 
-            uint32_t tamanio_buffer = sizeof(uint32_t) + tamanio;
+            uint32_t tamanio_buffer = sizeof(uint32_t)*2 + tamanio; //tamanio+pid
             paquete->buffer = crear_buffer(tamanio_buffer);
 
-            agregar_string_a_buffer(paquete->buffer, tamanio, bytes_obtenidos);
+            agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
+            agregar_uint32_a_buffer(paquete->buffer,tamanio);
+            agregar_string_a_buffer(paquete->buffer, tamanio, pedido->bytes);
             break;
         case IO_STDIN:
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
