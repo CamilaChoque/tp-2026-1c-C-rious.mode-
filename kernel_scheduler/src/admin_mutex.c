@@ -29,9 +29,10 @@ void mutex_lock(t_mutex* pedido){
     //peticion de bloqueo a un mutex existente -> lo buscamos de la lista
     pthread_mutex_lock(&mtx_mutex);
     t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
-    pthread_mutex_unlock(&mtx_mutex);
+    
 
     if(mutex_requerido==NULL){
+        pthread_mutex_unlock(&mtx_mutex);
         log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
         return;
     }
@@ -56,8 +57,10 @@ void mutex_lock(t_mutex* pedido){
         pthread_mutex_unlock(&mtx_mutex);
         enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar
     }else{
+        pthread_mutex_lock(&mtx_mutex);
         mutex_requerido->habilitado=false; //no mando interrupcion xq quiero que la cpu siga ejecutando el proceso y para eso no le mando ninguna interrupcion
         mutex_requerido->pid_duenio=pedido->pid_duenio;
+        pthread_mutex_unlock(&mtx_mutex);
         log_info(logger, "## (%d) Toma el mutex %s", pedido->pid_duenio, mutex_requerido->nombre);
         
     }
