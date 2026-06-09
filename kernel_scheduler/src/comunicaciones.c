@@ -147,7 +147,8 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                mutex_lock(contexto, cpu_actual);
+                cpu->proceso_actual->uso_mutex=contexto->nombre;
+                mutex_lock(contexto);
                 break;
             }
             case SYSCALL_MEM_ALLOC:
@@ -474,8 +475,6 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
         return NULL;
     }
     t_mutex *solicitud = malloc(sizeof(t_mutex));
-    solicitud->bloqueados = list_create();
-    solicitud->habilitado = true;
     
     leer_buffer(buffer, &solicitud->pid_duenio, sizeof(uint32_t));
 

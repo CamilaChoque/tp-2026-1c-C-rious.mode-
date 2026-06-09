@@ -18,23 +18,25 @@ void mutex_create(char* nombre_recibido,t_pcb* proceso){
 
     free(nombre_recibido);
 }
-void mutex_lock(t_mutex* mutex, t_cpu* cpu){
-    cpu->proceso_actual->uso_mutex=mutex->nombre;
-    mutex_requerido->pid_duenio = mutex->pid_duenio;
-    mutex_requerido->nombre = mutex->nombre;
-    
-    t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,mutex->nombre);
-    
+void mutex_lock(t_mutex* pedido){
 
-    if(!mutex->habilitado){
-        cancelar_quantum(cpu->socket);
-        //bloqueamos el proceso
-        list_add(mutex->bloqueados,cpu->proceso_actual);
-        enviar_interrupcion(cpu,INTERRUPCION); //xq bloqueado significa dejar de trabajar
+    t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
+
+    if(!mutex_requerido->habilitado){
+        //bloqueamos el proceso -> ya no esta en ejecucion
+        t_cpu *cpu_trabajando = obtener_elemento(cpus_conectadas,por_pid_en_cpu,pedido->pid_duenio);
+        cancelar_quantum(cpu_trabajando->socket);
+        
+        pthread_mutex_lock(&mtx_exec);
+        t_pcb *proceso_obtenido = extraer_elemento(l_exec,por_pid,pedido->pid_duenio);
+        pthread_mutex_unlock(&mtx_exec);
+
+        list_add(mutex_requerido->bloqueados,proceso_obtenido);
+        enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar
     }else{
-        mutex->habilitado=false; //no hago nada xq quiero que la cpu siga ejeuctando el proceso y para eso no le mando ninguna interrupcion
-        mutex->proceso_asignado=cpu->proceso_actual;
-        log_info(logger, "## (%d) Toma el mutex %s", cpu->proceso_actual->pid, mutex->nombre);
+        mutex_requerido->habilitado=false; //no mando interrupcion xq quiero que la cpu siga ejecutando el proceso y para eso no le mando ninguna interrupcion
+        mutex_requerido->pid_duenio=pedido->pid_duenio;
+        log_info(logger, "## (%d) Toma el mutex %s", pedido->pid_duenio, mutex->nombre);
         
     }
 }
