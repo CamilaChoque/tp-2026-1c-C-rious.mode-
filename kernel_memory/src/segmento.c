@@ -52,3 +52,38 @@ void reservar_hueco(hueco_t* hueco, uint32_t tamanio){
         hueco->tamanio -= tamanio;
     }
 }
+
+/**
+ * @brief Crea e inicializa la estructura de un segmento
+ * @param id_segmento 
+ * @param base 
+ * @param tamanio 
+ * @return segmento_t* Puntero al segmento creado.
+ */
+
+segmento_t* crear_estructura_segmento(uint32_t id_segmento, uint32_t base, uint32_t tamanio)
+{
+    segmento_t* nuevo_segmento = malloc(sizeof(segmento_t));
+    nuevo_segmento->id_segmento = id_segmento;
+    nuevo_segmento->base = base;
+    nuevo_segmento->tamanio = tamanio;
+    nuevo_segmento->limite = base + tamanio - 1;
+    return nuevo_segmento;
+}
+
+
+/**
+ * @brief Agrega un segmento a la tabla de segmentos de un proceso.
+ * @param proceso 
+ * @param segmento 
+ */
+
+void agregar_segmento_a_tabla(t_pcb_memoria* proceso, segmento_t* segmento)
+{
+    if(proceso == NULL || segmento == NULL)
+    {
+        return;
+    }
+    list_add(proceso->tabla_de_segmentos, segmento);
+}
+
