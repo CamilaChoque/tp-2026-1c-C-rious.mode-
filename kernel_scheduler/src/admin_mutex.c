@@ -2,15 +2,15 @@
 #include "../include/planificacion.h"
 t_list* l_mutex_syscall;
 
-void mutex_create(char* nombre_recibido,t_pcb* proceso){
-    log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", proceso->pid, nombre_recibido);
+void mutex_create(t_mutex* pedido){
+    log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", pedido->pid_duenio, pedido->nombre);
     t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
-    nuevo_mutex->nombre = malloc(strlen(nombre_recibido)+1);
-
+    
     pthread_mutex_lock(&mtx_mutex);
-    t_mutex *mutex_existente = obtener_elemento(lista_global_mutex,por_mutex,nombre_recibido);
+    t_mutex *mutex_existente = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
     pthread_mutex_unlock(&mtx_mutex);
     if(mutex_existente==NULL){
+        nuevo_mutex->nombre = malloc(strlen(pedido->nombre)+1);
         strcpy(nuevo_mutex->nombre, nombre_recibido);
         nuevo_mutex->habilitado = true;
         nuevo_mutex->bloqueados = list_create();

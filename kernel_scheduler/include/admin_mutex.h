@@ -7,7 +7,7 @@
 #include "evaluaciones.h"
 
 
-void mutex_create(char* nombre_recibido,t_pcb* proceso);
+void mutex_create(t_mutex* pedido);
 void mutex_lock(t_mutex* mutex);
 void mutex_unlock(t_mutex* mutex);
 

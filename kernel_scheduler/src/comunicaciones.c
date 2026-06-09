@@ -118,15 +118,15 @@ void *atender_cpu(void *arg)
             case SYSCALL_MUTEX_CREATE:
             {
 
-                char *nombre_recibido = recv_string(socket);
+                t_mutex *contexto = recv_contexto_mutex(socket);
 
-                if(nombre_recibido==NULL){
+                if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
                 t_pcb *proceso = cpu_actual->proceso_actual;
                 
-                mutex_create(nombre_recibido,proceso);
+                mutex_create(contexto,proceso);
                 break;
                 
             }
