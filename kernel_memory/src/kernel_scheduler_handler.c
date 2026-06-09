@@ -76,12 +76,14 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
         list_add(lista_procesos, procesoNuevo);
         pthread_mutex_unlock(&mutex_procesos);
         log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
-        enviar_op_code(socket_cliente,  pid, PROCESO_CREADO);
+        //enviar_op_code(socket_cliente,  pid, PROCESO_CREADO);
+        enviar_paquete_con_pid (socket_cliente, PROCESO_CREADO, pid);
     }
     else
     {
         log_info(logger, "algo fallo en la creacion del proceso");
-        enviar_op_code(socket_cliente, pid, HANDSHAKE_ERROR);
+        enviar_paquete_con_pid (socket_cliente, HANDSHAKE_ERROR, pid);
+        //enviar_op_code(socket_cliente, pid, HANDSHAKE_ERROR);
     }
     free(path);
 }
@@ -92,22 +94,37 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
  * @param socket_cliente a quien se lo envia
  * @param codigo el op_code
  */
-void enviar_op_code(int socket_cliente, uint32_t pid, op_code codigo)
+void enviar_op_code(int socket_cliente, op_code codigo)
 {
     int bytes_enviados;
 
-    bytes_enviados = send(socket_cliente, &pid, sizeof(uint32_t), 0);
+    /*bytes_enviados = send(socket_cliente, &pid, sizeof(uint32_t), 0);
     if (bytes_enviados == -1)
     {
         perror("ERROR: No se pudo enviar el PID");
         return;
-    }
+    }*/
     bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
     if (bytes_enviados == -1)
     {
         perror("ERROR: No se pudo enviar el codigo de operación");
         return;
     }
+}
+/**
+ * @brief envia un paquete que tiene el pid que pasas
+ * 
+ * @param socket_cliente 
+ * @param codigo 
+ * @param pid 
+ */
+void enviar_paquete_con_pid (int socket_cliente, op_code codigo, uint32_t pid){
+    t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(buffer_envio, pid);
+    t_paquete* paquete_envio = crear_paquete (codigo);
+    paquete_envio->buffer = buffer_envio;
+    enviar_paquete(paquete_envio, socket_cliente);
+    eliminar_paquete(paquete_envio);
 }
 
 /**
