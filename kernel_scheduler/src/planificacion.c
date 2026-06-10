@@ -104,8 +104,8 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     list_add(l_block,proceso);
     pthread_mutex_unlock(&mtx_block);
 
-    pthread_create(&(proceso->h_suspension), NULL, contador_espera, (void*)proceso);
-    pthread_detach(proceso->h_suspension);
+    pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
+    pthread_detach(proceso->h_espera);
 
     pthread_mutex_lock(&mtx_cpus);
     cpu->estado = LIBRE;
@@ -119,7 +119,9 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
 void pasar_a_susp_block(t_pcb* proceso){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=SUSP_BLOCK;
+
     enviar_KM(SUSPENDER_PROCESO,proceso->pid);
+    proceso->tiempo_ingreso_suspension = obtener_time_actual_ms();
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
 }
 
@@ -190,4 +192,10 @@ void cancelar_quantum(int socket)
         }
     }
     
+}
+
+uint64_t obtener_time_actual_ms(){
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC,&time);
+    return (uint64_t)(ts.tv_sec * 1000) + (uint64_t)(ts.tv_nsec / 1000000);
 }

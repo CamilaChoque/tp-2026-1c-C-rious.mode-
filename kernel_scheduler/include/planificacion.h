@@ -21,11 +21,11 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo);
 
 void* contador_quantum(void* arg);
 void* contador_espera(void* arg);
-void* contador_suspension(void* arg);
 void cancelar_quantum(int socket);
 
 
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
 
+uint64_t obtener_time_actual_ms();
 
 #endif
