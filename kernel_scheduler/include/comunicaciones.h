@@ -66,7 +66,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente);
 uint32_t recv_pid(int socket_cliente);
 char *recv_string(int socket_cliente);
 
-void enviar_IO(op_code operacion, void *contexto);
+void enviar_IO(op_code operacion, t_pcb* proceso);
 void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete *paquete, void *arg);
 void enviar_KM(op_code operacion, void *arg);
