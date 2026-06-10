@@ -14,14 +14,14 @@ extern sem_t sem_proceso_creado;
 typedef struct
 {
     uint32_t pid;
-    int id_segmento;
-    int tamanio;
+    uint32_t id_segmento;
+    uint32_t tamanio;
 } t_cxt_memoria;
 typedef struct
 {
     uint32_t pid;
     uint32_t direc_fisica;
-    int tamanio;
+    uint32_t tamanio;
 }t_cxt_std;
 
 typedef struct{
@@ -32,7 +32,7 @@ typedef struct
 {
     uint32_t pid;
     char *path_intrucciones;
-    int prioridad;
+    uint32_t prioridad;
 }t_cxt_init;
 
 typedef struct
