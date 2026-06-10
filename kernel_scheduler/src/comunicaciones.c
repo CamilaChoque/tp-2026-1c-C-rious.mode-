@@ -200,7 +200,7 @@ void *atender_cpu(void *arg)
                     enviar_interrupcion(cpu_actual, INTERRUPCION);
                     enviar_IO(IO_SLEEP, proceso);
                 }
-
+            
             pasar_a_block(proceso, cpu_actual);
             break;
         }

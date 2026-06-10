@@ -42,6 +42,10 @@ void planificador_corto_plazo()
 
 void planificador_mediano_plazo(){
     sem_wait(&sem_hay_proceso_block);
+    
+    pthread_t h_suspension;
+    pthread_create(&(h_suspension), NULL, contador_suspension, (void*)cpu);
+    pthread_detach(h_suspension);
 }
 void ejecutar_algoritmo (t_pcb* pcb){
     if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
@@ -155,15 +159,11 @@ void* contador_quantum(void* arg){
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
 
-void* contador_suspension(void* arg){
-    t_cpu* cpu_trabajando = (t_cpu*)arg;
+void* contador_suspension(){
     int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
-    usleep(tiempo_quantum*1000); //usleep: entiende microsegundos
-    
-    //interrupcion es solo para tiempo de ejeucion en CPU no IO
-    enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
-    //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
-    return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
+    usleep(tiempo_suspension*1000); //usleep: entiende microsegundos
+    pasar_a_susp_block();
+    return NULL; 
 }
 
 
