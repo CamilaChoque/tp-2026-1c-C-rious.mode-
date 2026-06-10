@@ -153,7 +153,7 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_MEM_ALLOC:
             {
-                t_cxt_memoria *contexto = recv_contexto_memoria(socket);
+                t_cxt_memoria *contexto = recv_cxt_mem_alloc(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
@@ -165,7 +165,7 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_MEM_FREE:
             {
-                t_cxt_memoria *contexto = recv_contexto_memoria(socket);
+                t_cxt_memoria *contexto = recv_cxt_mem_free(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
@@ -621,7 +621,7 @@ uint32_t recv_pid(int socket)
     return pid;
 }
 
-t_cxt_memoria *recv_contexto_memoria(int socket_cliente)
+t_cxt_memoria *recv_cxt_mem_alloc(int socket_cliente)
 {
     t_cxt_memoria *solicitud = malloc(sizeof(t_cxt_memoria));
     t_buffer *buffer= obtener_buffer(socket_cliente); // bytes del sockets
@@ -632,6 +632,20 @@ t_cxt_memoria *recv_contexto_memoria(int socket_cliente)
     leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
     leer_buffer(buffer, &(solicitud->id_segmento), sizeof(int));
     leer_buffer(buffer, &(solicitud->tamanio), sizeof(int));
+    liberar_buffer(buffer);
+    return solicitud;
+}
+
+t_cxt_memoria *recv_cxt_mem_free(int socket_cliente)
+{
+    t_cxt_memoria *solicitud = malloc(sizeof(t_cxt_memoria));
+    t_buffer *buffer= obtener_buffer(socket_cliente); // bytes del sockets
+    if(buffer->size==0){
+        liberar_buffer(buffer);
+        return NULL;
+    }
+    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+    leer_buffer(buffer, &(solicitud->id_segmento), sizeof(int));
     liberar_buffer(buffer);
     return solicitud;
 }
