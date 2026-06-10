@@ -22,6 +22,7 @@ void atender_cpu(int socket_cpu)
 
         case OBTENER_INSTRUCCION:
             t_buffer *buffer_obtener_instruccion = obtener_buffer(socket_cpu);
+            usleep(delay_instruccion * 1000); //nos pasan en milisegundos y la funcion recibe en microsegundos
             enviar_instruccion_handler(socket_cpu, buffer_obtener_instruccion, lista_procesos);
             liberar_buffer(buffer_obtener_instruccion);
             break;
