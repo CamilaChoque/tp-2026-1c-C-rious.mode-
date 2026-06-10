@@ -21,5 +21,6 @@ bool por_pid(void* arg1,void* arg2);
 bool por_io(void* arg1, void* arg2);
 bool por_cpu(void* arg1,void* arg2);
 bool por_pid_en_cpu(void* arg1, void* arg2);
+bool por_io_id(void* arg1, void* arg2);
 
 #endif
