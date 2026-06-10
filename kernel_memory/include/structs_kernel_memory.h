@@ -3,14 +3,6 @@
 
 #include "../../utils/include/utils.h"
 
-typedef struct
-{
-    uint32_t id;
-    uint32_t direccion;
-    uint32_t tamanio;
-
-} t_segmentos;  // esta definida doble?
-
 
 typedef struct
 {
