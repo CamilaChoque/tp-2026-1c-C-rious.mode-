@@ -20,6 +20,8 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo);
 
 
 void* contador_quantum(void* arg);
+void* contador_espera(void* arg);
+void* contador_suspension(void* arg);
 void cancelar_quantum(int socket);
 
 

@@ -45,6 +45,7 @@ typedef struct
 	// uso de mutex
 	char *uso_mutex; //aplicado asi el mutex sabe que mutex esta esperando este proceso en procesos_lista_espera 
 	// contador suspension
+	pthread_t h_espera;
 	pthread_t h_suspension;
 } t_pcb;
 
