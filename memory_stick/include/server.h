@@ -6,6 +6,7 @@
 #include "../../utils/include/utils.h"
 #include "../../utils/include/protocolo.h"
 #include "configuraciones.h"
+#include "datos.h"
 
 extern int socket_server_memory_stick;
 extern t_log *logger;
