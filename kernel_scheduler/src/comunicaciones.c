@@ -116,20 +116,18 @@ void *atender_cpu(void *arg)
         switch (cod_op)
         {
 
-        case SYSCALL_MUTEX_CREATE:
-        {
+            case SYSCALL_MUTEX_CREATE:
+            {
 
-            char *nombre_recibido = recv_string(socket);
+                t_mutex *contexto = recv_contexto_mutex(socket);
 
-                if(nombre_recibido==NULL){
+                if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
                 t_pcb *proceso = cpu_actual->proceso_actual;
                 
-                mutex_create(nombre_recibido,proceso);
-
-                free(nombre_recibido);
+                mutex_create(contexto,proceso);
                 break;
                 
             }
@@ -150,7 +148,8 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                mutex_lock(contexto, cpu_actual);
+                cpu->proceso_actual->uso_mutex=contexto->nombre;
+                mutex_lock(contexto);
                 break;
             }
             case SYSCALL_MEM_ALLOC:
@@ -251,8 +250,19 @@ void *atender_cpu(void *arg)
 
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
  
-                enviar_interrupcion(cpu_actual, INTERRUPCION); //xq la cpu no sabe que la syscall interrumpen
-                enviar_KM(SYSCALL_IO_STDOUT,contexto);
+                pthread_mutex_lock(&mtx_ios);
+                op_code op_buscada = IO_STDOUT;
+                t_io *io_stdin = (t_io*)obtener_elemento(ios_conectadas,por_io_id,&op_buscada);
+                pthread_mutex_unlock(&mtx_ios);
+
+                bool esta_libre = (io_stdin != NULL && io_stdin->estado == LIBRE);
+
+                if(esta_libre)
+                {
+                    enviar_interrupcion(cpu_actual,INTERRUPCION);
+                    enviar_KM(SYSCALL_IO_STDOUT,contexto);
+                }
+                
 
                 pasar_a_block(proceso, cpu_actual);
                 break;
@@ -552,12 +562,8 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
         return NULL;
     }
     t_mutex *solicitud = malloc(sizeof(t_mutex));
-    solicitud->bloqueados = list_create();
-    solicitud->proceso_asignado = NULL;
-    solicitud->valor = false;
-
-    uint32_t pid_leido;
-    leer_buffer(buffer, &pid_leido, sizeof(uint32_t));
+    
+    leer_buffer(buffer, &solicitud->pid_duenio, sizeof(uint32_t));
 
     uint32_t len_nombre;
     leer_buffer(buffer, &len_nombre, sizeof(uint32_t));

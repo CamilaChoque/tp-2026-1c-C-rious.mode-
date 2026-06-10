@@ -43,7 +43,7 @@ typedef struct
 	op_code peticion_externa;
 	void *contexto_io;
 	// uso de mutex
-	char *uso_mutex;
+	char *uso_mutex; //aplicado asi el mutex sabe que mutex esta esperando este proceso en procesos_lista_espera 
 } t_pcb;
 
 extern t_log *logger;
