@@ -13,27 +13,39 @@ extern sem_t sem_proceso_creado;
 
 typedef struct
 {
+    uint32_t pid;
     int id_segmento;
     int tamanio;
-    int pid;
 } t_cxt_memoria;
 typedef struct
 {
-    uint32_t direc_logica;
+    uint32_t pid;
+    uint32_t direc_fisica;
     int tamanio;
-    uint32_t pid;
 }t_cxt_std;
+
 typedef struct{
-    int tiempo;
     uint32_t pid;
+    uint8_t tiempo;
 }t_cxt_sleep;
+typedef struct
+{
+    uint32_t pid;
+    char *path_intrucciones;
+    int prioridad;
+}t_cxt_init;
 
 typedef struct
 {
-    char *path_intrucciones;
-    int prioridad;
-    uint32_t pid;
-}t_cxt_init;
+    u_int32_t pid;
+    char* bytes;
+}t_pedido_io_stdout;
+typedef struct
+{
+    u_int32_t pid;
+    uint32_t direc_fisica;
+    char* caracteres_leidos;
+}t_pedido_km;
 
 extern int socket_cpu;
 extern int socket_io;
@@ -54,7 +66,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente);
 uint32_t recv_pid(int socket_cliente);
 char *recv_string(int socket_cliente);
 
-void enviar_IO(op_code operacion, void *contexto);
+void enviar_IO(op_code operacion, t_pcb* proceso);
 void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete *paquete, void *arg);
 void enviar_KM(op_code operacion, void *arg);

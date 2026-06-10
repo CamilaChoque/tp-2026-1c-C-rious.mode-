@@ -14,7 +14,7 @@ extern char* ip_kernel_memory;
 extern char* puerto_kernel_memory;
 extern int socket_servidor;
 extern char* algoritmo;
-
+extern uint32_t pid_global;
 
 //Esto no esta en el utils.h? Ysaac: no los encontre, esto igual esta desde el check1, creo que el unico que hay es el logger y en utils.c
 extern t_config *config;
@@ -37,6 +37,7 @@ extern pthread_mutex_t mtx_cpus;
 extern pthread_mutex_t mtx_ios;
 extern pthread_mutex_t mtx_interrupcion;
 extern pthread_mutex_t mtx_mutex; //preguntar si este es igual que interrupcion. por ahora solo lo uso para syscall_mutex_create, por eso
+extern pthread_mutex_t mtx_pid_nuevo;
 extern sem_t sem_hay_cpu_libre;
 extern sem_t sem_hay_proceso_ready;
 extern sem_t sem_hay_proceso_new;
