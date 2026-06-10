@@ -530,7 +530,12 @@ void *atender_memoria(void *arg)
                 break;
             }
 
-            //case 
+            case HAY_ESPACIO:{
+                uint64_t time_actual = obtener_time_actual_ms();
+                //de cada proceso obtener que el tiene MAYOR TIEMPO SUSPENDIDO y agarrar ese y pasarlo a BLOCK o READY
+            }
+                
+            }
 
             default:{
                 log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
