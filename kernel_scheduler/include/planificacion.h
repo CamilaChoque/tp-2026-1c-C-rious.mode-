@@ -10,6 +10,7 @@
 void resolver_bloqueo();
 void planificador_largo_plazo();
 void planificador_corto_plazo();
+void planificador_mediano_plazo();
 
 void pasar_a_ready(t_pcb* pcb);
 void pasar_a_exec();
@@ -21,7 +22,6 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo);
 void* contador_quantum(void* arg);
 void cancelar_quantum(int socket);
 
-void planificador_corto_plazo();
 
 void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
 

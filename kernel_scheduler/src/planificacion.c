@@ -40,6 +40,9 @@ void planificador_corto_plazo()
     }
 }
 
+void planificador_mediano_plazo(){
+    sem_wait(&sem_hay_proceso_block);
+}
 void ejecutar_algoritmo (t_pcb* pcb){
     if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
         ejecutar_FIFO(pcb);
