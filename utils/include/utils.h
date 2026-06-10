@@ -44,6 +44,8 @@ typedef struct
 	void *contexto_io;
 	// uso de mutex
 	char *uso_mutex; //aplicado asi el mutex sabe que mutex esta esperando este proceso en procesos_lista_espera 
+	// contador suspension
+	pthread_t h_suspension;
 } t_pcb;
 
 extern t_log *logger;

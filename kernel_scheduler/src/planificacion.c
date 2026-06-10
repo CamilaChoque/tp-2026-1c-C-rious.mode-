@@ -43,9 +43,9 @@ void planificador_corto_plazo()
 void planificador_mediano_plazo(){
     sem_wait(&sem_hay_proceso_block);
     
-    pthread_t h_suspension;
+    /*pthread_t h_suspension;
     pthread_create(&(h_suspension), NULL, contador_suspension, (void*)cpu);
-    pthread_detach(h_suspension);
+    pthread_detach(h_suspension);*/
 }
 void ejecutar_algoritmo (t_pcb* pcb){
     if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
@@ -103,10 +103,13 @@ void pasar_a_ready(t_pcb* pcb){
 void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=BLOCK;
-        
+    
     pthread_mutex_lock(&mtx_block);
     list_add(l_block,proceso);
     pthread_mutex_unlock(&mtx_block);
+
+    pthread_create(&(proceso->h_suspension), NULL, contador_suspension, (void*)proceso);
+    pthread_detach(proceso->h_suspension);
 
     pthread_mutex_lock(&mtx_cpus);
     cpu->estado = LIBRE;
@@ -115,7 +118,13 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     sem_post(&sem_hay_cpu_libre);
     sem_post(&sem_hay_proceso_block);
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
-    
+}
+
+void pasar_a_susp_block(t_pcb* proceso){
+    estados_t estado_anterior = proceso->estado;
+    proceso->estado=SUSP_BLOCK;
+    enviar_KM(SUSPENDER_PROCESO,proceso->pid);
+    log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
 }
 
 void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
@@ -159,10 +168,12 @@ void* contador_quantum(void* arg){
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
 
-void* contador_suspension(){
+void* contador_suspension(void *arg){
+    t_pcb* proceso = (t_pcb*)arg;
     int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
     usleep(tiempo_suspension*1000); //usleep: entiende microsegundos
-    pasar_a_susp_block();
+    
+    pasar_a_susp_block(proceso);
     return NULL; 
 }
 

@@ -751,6 +751,14 @@ void enviar_KM(op_code operacion, void *arg)
             agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);*/
             break;
         }
+        case SUSPENDER_PROCESO:
+        {
+            uint32_t pid = *(uint32_t *)arg;
+            uint32_t tamanio_buffer = sizeof(uint32_t);
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(tamanio_buffer);
+            agregar_uint32_a_buffer(paquete->buffer, pid);
+        }
         default: {
             log_warning(logger,"Operacion inexistente");
             break;
