@@ -629,9 +629,9 @@ t_cxt_memoria *recv_contexto_memoria(int socket_cliente)
         liberar_buffer(buffer);
         return NULL;
     }
+    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
     leer_buffer(buffer, &(solicitud->id_segmento), sizeof(int));
     leer_buffer(buffer, &(solicitud->tamanio), sizeof(int));
-    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
     liberar_buffer(buffer);
     return solicitud;
 }
