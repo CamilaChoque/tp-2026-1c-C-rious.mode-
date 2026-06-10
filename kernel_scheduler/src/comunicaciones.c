@@ -401,7 +401,7 @@ void *atender_io(void *arg)
                 }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
                     pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,pid_obtenido);
+                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
                         pasar_a_exit(proceso_obtenido,NULL,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
@@ -428,7 +428,7 @@ void *atender_io(void *arg)
                 }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
                     pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,pid_obtenido);
+                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
                         pasar_a_exit(proceso_obtenido,NULL,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO

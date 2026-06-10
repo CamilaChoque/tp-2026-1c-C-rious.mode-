@@ -42,13 +42,13 @@ void mutex_lock(t_mutex* pedido){
     
         //bloqueamos el proceso -> ya no esta en ejecucion
         pthread_mutex_lock(&mtx_cpus);
-        t_cpu *cpu_trabajando = obtener_elemento(cpus_conectadas,por_pid_en_cpu,pedido->pid_duenio);
+        t_cpu *cpu_trabajando = obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pedido->pid_duenio);
         pthread_mutex_unlock(&mtx_cpus);
         cancelar_quantum(cpu_trabajando->socket);
         
         
         pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_obtenido = extraer_elemento(l_exec,por_pid,pedido->pid_duenio);
+        t_pcb *proceso_obtenido = extraer_elemento(l_exec,por_pid,&pedido->pid_duenio);
         pthread_mutex_unlock(&mtx_exec);
         proceso_obtenido->estado = BLOCK;
 
