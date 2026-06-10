@@ -13,7 +13,7 @@ extern sem_t sem_proceso_creado;
 
 typedef struct
 {
-    int pid;
+    uint32_t pid;
     int id_segmento;
     int tamanio;
 } t_cxt_memoria;
@@ -26,7 +26,7 @@ typedef struct
 
 typedef struct{
     uint32_t pid;
-    int tiempo;
+    uint8_t tiempo;
 }t_cxt_sleep;
 typedef struct
 {

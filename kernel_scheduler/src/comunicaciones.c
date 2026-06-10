@@ -125,9 +125,8 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                t_pcb *proceso = cpu_actual->proceso_actual;
                 
-                mutex_create(contexto,proceso);
+                mutex_create(contexto);
                 break;
                 
             }
@@ -148,7 +147,7 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                cpu->proceso_actual->uso_mutex=contexto->nombre;
+                cpu_actual->proceso_actual->uso_mutex=contexto->nombre;
                 mutex_lock(contexto);
                 break;
             }
@@ -386,6 +385,9 @@ void *atender_io(void *arg)
             case FIN_IO_STDIN:
             {
                 uint32_t pid_obtenido = recv_pid(socket);
+                pthread_mutex_lock(&mtx_block);
+                t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
+                pthread_mutex_unlock(&mtx_block);
                 if(io_actual->proceso_actual->pid==pid_obtenido){
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
@@ -402,7 +404,7 @@ void *atender_io(void *arg)
                     t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
-                        pasar_a_exit(proceso_obtenido,NULL) //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                        pasar_a_exit(proceso_obtenido,NULL,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
                     }
                     
                 }
@@ -429,7 +431,7 @@ void *atender_io(void *arg)
                     t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
-                        pasar_a_exit(proceso_obtenido,NULL) //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                        pasar_a_exit(proceso_obtenido,NULL,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
                     }
                     
                 }
@@ -508,7 +510,7 @@ void *atender_memoria(void *arg)
             pedido->bytes=recv_string(socket);
             
             pthread_mutex_lock(&mtx_block);
-            t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pid_recibido);
+            t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pedido->pid);
             pthread_mutex_unlock(&mtx_block);
             if(proceso != NULL)
             {
@@ -765,7 +767,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             cargar_paquete_sleep(paquete, proceso->contexto_io);
             break;
         case IO_STDOUT:
-            t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)arg;
+            t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso->contexto_io;
             uint32_t tamanio = strlen(pedido->bytes) + 1;
 
             uint32_t tamanio_buffer = sizeof(uint32_t)*2*2 + tamanio; //tamanio+pid //tamanio+pid
@@ -836,8 +838,11 @@ void atender_siguiente_en_espera(op_code operacion_liberada)
     t_pcb *proceso = extraer_elemento(l_block, por_operacion, &operacion_liberada);
     pthread_mutex_unlock(&mtx_block);
     if(proceso!=NULL){
-        enviar_IO(operacion, proceso->contexto_io);
+        enviar_IO(operacion_liberada, proceso->contexto_io);
     }else{
+        pthread_mutex_lock(&mtx_ios);
+        t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io_id, &operacion_liberada);
+        pthread_mutex_unlock(&mtx_ios);
         io_actual->estado=LIBRE;
         io_actual->proceso_actual=NULL;
     }
