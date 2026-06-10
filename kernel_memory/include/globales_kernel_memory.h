@@ -6,12 +6,16 @@
 extern int socket_kernel_scheduler;
 extern char* basepath;
 extern memoria_t memoria_sistema;
+extern int tamanio_maximo_segmento;
+extern char *estrategia_alojamiento;
+extern int delay_instruccion;
+extern int delay_compactacion;
 
 //listas
 extern t_list *lista_procesos;
 extern t_list *lista_cpus;
 extern t_list *lista_memory_sticks;
-extern memoria_t memoria_principal;
+extern memoria_t memoria_principal; //para que?
 
 
 
