@@ -6,11 +6,17 @@ int socket_cpu;
 int socket_memory_stick;
 int socket_kernel_scheduler;
 int socket_swap;
-//config y logs
-char *puerto;
+//config 
 t_config *config;
-t_log *logger;
+char *puerto;
 t_log_level log_level;
+char *basepath = NULL; 
+int tamanio_maximo_segmento;
+char *estrategia_alojamiento;
+int delay_instruccion;
+int delay_compactacion;
+//log
+t_log *logger;
 //semaforos
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
@@ -20,7 +26,6 @@ t_list *lista_procesos;
 t_list *lista_cpus;
 t_list *lista_memory_sticks;
 //otros
-char *basepath = NULL; 
 memoria_t memoria_sistema;
 
 int main(int argc, char *argv[])
@@ -179,6 +184,10 @@ t_config *obtener_config(char *config_path)
     puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     basepath = config_get_string_value(config, "SCRIPTS_BASEPATH");
+    delay_compactacion = config_get_int_value(config, "COMPACTION_DELAY");
+    delay_instruccion = config_get_int_value(config, "INSTRUCTION_DELAY");
+    tamanio_maximo_segmento = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+    estrategia_alojamiento = config_get_string_value (config, "ALLOCATION_STRATEGY");
 
     printf("Config cargado correctamente.\n");
 

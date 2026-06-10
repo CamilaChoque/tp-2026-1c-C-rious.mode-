@@ -3,6 +3,7 @@
 void inicializar_memoria_del_sistema (uint32_t tamanio_inicial){
     memoria_sistema.tamanio_total = tamanio_inicial;
     memoria_sistema.tamanio_libre = tamanio_inicial;
+    memoria_sistema.lista_huecos = list_create();
     pthread_mutex_init(&memoria_sistema.mutex, NULL);
 }
 
