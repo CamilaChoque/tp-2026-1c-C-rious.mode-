@@ -60,7 +60,7 @@ void ejecutar_RR(t_pcb* pcb)
     cpu->proceso_actual=pcb;
 
     // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
-    pthread_create(&(cpu->h_quantum), NULL, contador_tiempo, (void*)cpu);
+    pthread_create(&(cpu->h_quantum), NULL, contador_quantum, (void*)cpu);
     pthread_detach(cpu->h_quantum);
 }
 
@@ -141,9 +141,20 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 }
 
 
-void* contador_tiempo(void* arg){
+void* contador_quantum(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
+    usleep(tiempo_quantum*1000); //usleep: entiende microsegundos
+    
+    //interrupcion es solo para tiempo de ejeucion en CPU no IO
+    enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
+    //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
+    return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
+}
+
+void* contador_suspension(void* arg){
+    t_cpu* cpu_trabajando = (t_cpu*)arg;
+    int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
     usleep(tiempo_quantum*1000); //usleep: entiende microsegundos
     
     //interrupcion es solo para tiempo de ejeucion en CPU no IO

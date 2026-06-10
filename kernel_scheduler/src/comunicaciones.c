@@ -487,52 +487,56 @@ void *atender_memoria(void *arg)
         switch (cod_op)
         {
 
-        case RESPUESTA_LECTURA_MEMORIA: // STDIN
-        {
-            uint32_t pid = recv_pid(socket);
-            t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
-            if (proceso != NULL)
+            case RESPUESTA_LECTURA_MEMORIA: // STDIN
             {
-                log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
-                pasar_a_ready(proceso);
+                uint32_t pid = recv_pid(socket);
+                t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
+                if (proceso != NULL)
+                {
+                    log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
+                    pasar_a_ready(proceso);
+                }
+                else
+                {
+                    log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", proceso->pid);
+                }
+                break;
             }
-            else
+
+            case RESPUESTA_ESCRITURA_MEMORIA: // del STDOUT
             {
-                log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", proceso->pid);
-            }
-            break;
-        }
+                t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
+                pedido->pid=recv_pid(socket);
+                pedido->bytes=recv_string(socket);
+                
+                pthread_mutex_lock(&mtx_block);
+                t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pedido->pid);
+                pthread_mutex_unlock(&mtx_block);
+                if(proceso != NULL)
+                {
+                    proceso->contexto_io = (t_pedido_io_stdout*)pedido;
+                    enviar_IO(IO_STDOUT,proceso);
+                } else {
+                    free(pedido);
+                }
+                
 
-        case RESPUESTA_ESCRITURA_MEMORIA: // del STDOUT
-        {
-            t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
-            pedido->pid=recv_pid(socket);
-            pedido->bytes=recv_string(socket);
-            
-            pthread_mutex_lock(&mtx_block);
-            t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pedido->pid);
-            pthread_mutex_unlock(&mtx_block);
-            if(proceso != NULL)
+                break;
+            }
+
+            case PROCESO_CREADO:
             {
-                proceso->contexto_io = (t_pedido_io_stdout*)pedido;
-                enviar_IO(IO_STDOUT,proceso);
-            } else {
-                free(pedido);
+                sem_post(&sem_proceso_creado);
+                break;
             }
-            
 
-            break;
-        }
+            //case 
 
-        case PROCESO_CREADO:
-        {
-            sem_post(&sem_proceso_creado);
-            break;
-        }
-
-        default:
-            log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
-            break;
+            default:{
+                log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
+                break;
+            }
+                
         }
     }
     return NULL;

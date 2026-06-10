@@ -40,6 +40,9 @@ typedef enum
     PROCESO_DESALOJADO = 8000, // recibido de CPU
     SYSCALL_MEM_ALLOC = 2021,
     SYSCALL_MEM_FREE = 2040,
+
+    HAY_ESPACIO = 2050,
+    COMPACTACION_HECHO = 2060,
     /*------KM-------*/
     BLOQUEAR_PROCESO = 1001,
     OBTENER_PATH = 1002,
