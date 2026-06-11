@@ -67,7 +67,7 @@ segmento_t* crear_estructura_segmento(uint32_t id_segmento, uint32_t base, uint3
     nuevo_segmento->id_segmento = id_segmento;
     nuevo_segmento->base = base;
     nuevo_segmento->tamanio = tamanio;
-    nuevo_segmento->limite = base + tamanio - 1;
+    //nuevo_segmento->limite = base + tamanio - 1;
     return nuevo_segmento;
 }
 
