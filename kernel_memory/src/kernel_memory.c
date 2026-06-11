@@ -54,7 +54,7 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
 
-    inicializar_memoria_del_sistema(0);
+    memoria_sistema = inicializar_memoria_del_sistema(0);
 
     socket_servidor = iniciar_servidor(puerto);
     log_info(logger, "Servidor listo para recibir cliente");
@@ -63,6 +63,7 @@ int main(int argc, char *argv[])
 
     // config_destroy(config);
     // log_destroy(logger);
+    free(memoria_sistema);
     return 0;
 }
 

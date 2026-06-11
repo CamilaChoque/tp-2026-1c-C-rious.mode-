@@ -1,15 +1,32 @@
 #include "../include/memoria.h"
 
-void inicializar_memoria_del_sistema (uint32_t tamanio_inicial){
-    memoria_sistema->tamanio_total = tamanio_inicial;
-    memoria_sistema->tamanio_libre = tamanio_inicial;
-    memoria_sistema->lista_huecos = list_create();
-    memoria_sistema->lista_memory_sticks = list_create();
-    memoria_sistema->lista_global_segmentos = list_create();
-    pthread_mutex_init(&memoria_sistema->mutex, NULL);
+/**
+ * @brief funcion que hace malloc, crea listas, inicializa semaforo
+ * 
+ * @param tamanio_inicial 
+ */
+memoria_t* inicializar_memoria_del_sistema (uint32_t tamanio_inicial){
+    memoria_t* memoria_sist = malloc(sizeof(memoria_t));
+    if (mem == NULL) {
+        perror("Falla crítica: No hay memoria suficiente para inicializar el módulo");
+        exit(EXIT_FAILURE);
+    }
+    memoria_sist->tamanio_total = tamanio_inicial;
+    memoria_sist->tamanio_libre = tamanio_inicial;
+    memoria_sist->lista_huecos = list_create();
+    memoria_sist->lista_memory_sticks = list_create();
+    memoria_sist->lista_global_segmentos = list_create();
+    pthread_mutex_init(&memoria_sist->mutex, NULL);
+    return memoria_sist;
 }
 
-
+/**
+ * @brief hace malloc, inicializa semaforo
+ * 
+ * @param tamanio 
+ * @param socket 
+ * @return memory_stick_t* 
+ */
 memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket){
     memory_stick_t* ms = malloc(sizeof (memory_stick_t));
     ms->tamanio = tamanio;
@@ -18,24 +35,137 @@ memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket){
     return ms;
 }
 
+/**
+ * @brief funcion que agrega ms a memoria del sistema, modifica tamaños, agrega base al ms y crea un nuevo hueco
+ * 
+ * @param ms ms a agregar
+ */
 void monitor_agregar_memory_stick_lista (memory_stick_t* ms){
     pthread_mutex_lock(&memoria_sistema->mutex);
+
+    int cantidad_sticks = list_size(memoria_sistema->lista_memory_sticks);
+    if (cantidad_sticks == 0) ms->base = 0;
+    else {
+        memory_stick_t* ms_anterior = list_get(memoria_sistema->lista_memory_sticks, cantidad_sticks - 1);
+        ms->base = ms_anterior->base + ms_anterior->tamanio;
+    }
     memoria_sistema->tamanio_total += ms->tamanio;
+    memoria_sistema->tamanio_libre += ms->tamanio;
     list_add(memoria_sistema->lista_memory_sticks, ms);
-    pthread_mutex_unlock(&memoria_sistema->mutex);
+    hueco_t* nuevo_hueco = crear_hueco(ms->base, ms->tamanio);
+    if(nuevo_hueco != NULL) {
+        list_add(memoria_sistema->lista_huecos, nuevo_hueco);
+        consolidar_huecos(); 
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+    }
 }
 
+/**
+ * @brief genera un hueco nuevo con malloc
+ * 
+ * @param base 
+ * @param tamanio 
+ * @return hueco_t* 
+ */
+hueco_t* crear_hueco(uint32_t base, uint32_t tamanio){
+    hueco_t* nuevo_hueco = malloc(sizeof(hueco_t));
+    
+    if (nuevo_hueco == NULL) return NULL;
+    
+    nuevo_hueco->base = base;
+    nuevo_hueco->tamanio = tamanio;
+    return nuevo_hueco;
+}
+
+/**
+ * @brief destruye un hueco, aplicable a funciones de listas de las commons
+ * 
+ * @param hueco
+ */
+void destruir_hueco(void* hueco){
+    hueco_t* hueco_auxiliar = (hueco_t*) hueco;
+    free(hueco_auxiliar);
+}
+
+void consolidar_huecos() {
+    list_sort(memoria_sistema->lista_huecos, comparar_bases_huecos);
+
+    int i = 0;
+    int tamanio_sin_ultimo = list_size(memoria_sistema->lista_huecos) - 1
+    while (i < tamanio_sin_ultimo) {
+
+        t_hueco* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
+        t_hueco* hueco_siguiente = list_get(memoria_sistema->lista_huecos, i + 1);
+
+        if ((hueco_actual->base + hueco_actual->size) == hueco_siguiente->base) {
+            hueco_actual->size += hueco_siguiente->size;
+            t_hueco* hueco_a_borrar = list_remove(lista_huecos, i + 1);
+            free(hueco_a_borrar);
+        } //como el remove mueve los elementos de la lista i+1 pasa a ser i, y no hace falta hacer i++
+        else {
+            i++;
+        }
+    }
+}
+
+/**
+ * @brief funcion que realiza la compactacion, bloquea semaforo mem_sistema
+ * 
+ */
 void ejecutar_rutina_compactacion(){
     pthread_mutex_lock(&memoria_sistema->mutex);
     list_sort(memoria_sistema->lista_global_segmentos, comparar_bases_segmentos);
     uint32_t puntero_aux_base = 0;
     int cantidad_segmentos = list_size(memoria_sistema->lista_global_segmentos);
-    for(int i = 0; i<cantidad_segmentos; i++){
-
+    for(int i = 0; i<cantidad_segmentos; i++)
+    {
+        segmento_t* segmento_aux = list_get(memoria_sistema->lista_global_segmentos, i);
+        if(segmento_aux->base > puntero_aux_base){
+            void* buffer_temporal = malloc(segmento_aux->tamanio);
+            if(buffer_temporal == NULL) {exit(EXIT_FAILURE);}
+            //crear funcion que lea datos de ms
+            //crear funcion que escriba en ms
+            free(buffer_temporal);
+            segmento_aux->base = puntero_aux_base;
+        }
+        puntero_aux_base += segmento_aux->tamanio;
+    }
+    //limpio huecos y creo uno nuevo con todo el espacio sobrante
+    list_clean_and_destroy_elements(memoria_sistema->lista_huecos, destruir_hueco);
+    if(puntero_aux_base < memoria_sistema->tamanio_total){
+        hueco_t* nuevo_hueco = crear_hueco(puntero_aux_base, (memoria_sistema->tamanio_total - puntero_aux_base));
+        if (nuevo_hueco != NULL) list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     }
 }
 
+/**
+ * @brief chequea que la base del primero sea menor que la base del segundo, usado para sort
+ * 
+ * @param un_segmento el 1, su base ha de ser menor 
+ * @param otro_segmento 
+ * @return true 
+ * @return false 
+ */
 //castea a segmento_t(dado que debe ser void el argumento para usarlo en list sort)
-bool comparar_bases_segmentos(void* un_segmento, void* otro_segmento) {
+bool comparar_bases_segmentos (void* un_segmento, void* otro_segmento){
     return ((segmento_t*) un_segmento)->base < ((segmento_t*) otro_segmento)->base;
+}
+
+bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
+    return ((segmento_t*) un_segmento)->base < ((segmento_t*) otro_hueco)->base;
+}
+/**
+ * @brief devuelve el ms de la lista que tiene esa direccion fisica
+ * 
+ * @param dir_fisica 
+ * @return memory_stick_t* 
+ */
+memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica){
+    for(int i = 0; i < list_size(memoria_sistema->lista_memory_sticks); i++) {
+        memory_stick_t* ms = list_get(memoria_sistema->lista_memory_sticks, i);
+        if(dir_fisica >= ms->base && dir_fisica < (ms->base + ms->tamanio)) {
+            return ms;
+        }
+    }
+    return NULL;
 }
