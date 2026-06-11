@@ -120,6 +120,7 @@ void consolidar_huecos() {
  * 
  */
 void ejecutar_rutina_compactacion(){
+    usleep(delay_compactacion*1000);
     pthread_mutex_lock(&memoria_sistema->mutex);
     list_sort(memoria_sistema->lista_global_segmentos, comparar_bases_segmentos);
     uint32_t puntero_aux_base = 0;
@@ -130,7 +131,7 @@ void ejecutar_rutina_compactacion(){
         if(segmento_aux->base > puntero_aux_base){
             void* buffer_temporal = malloc(segmento_aux->tamanio);
             if(buffer_temporal == NULL) exit(EXIT_FAILURE);
-            //crear funcion que lea datos de ms
+            lectura_memory_stick_general(segmento_aux->pid, segmento_aux->base, segmento_aux->tamanio, buffer_temporal);
             //crear funcion que escriba en ms
             free(buffer_temporal);
             segmento_aux->base = puntero_aux_base;
@@ -158,6 +159,14 @@ bool comparar_bases_segmentos (void* un_segmento, void* otro_segmento){
     return ((segmento_t*) un_segmento)->base < ((segmento_t*) otro_segmento)->base;
 }
 
+/**
+ * @brief chequea que la base del primer hueco sea menor que la del segundo, para sort
+ * 
+ * @param un_hueco 
+ * @param otro_hueco 
+ * @return true 
+ * @return false 
+ */
 bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
-    return ((segmento_t*) un_hueco)->base < ((segmento_t*) otro_hueco)->base;
+    return ((hueco_t*) un_hueco)->base < ((hueco_t*) otro_hueco)->base;
 }

@@ -54,32 +54,14 @@ void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos){
     }
     else{
         t_buffer* buffer = obtener_buffer(socket_cliente);
-        uint32_t pid = leer_uint32_de_buffer(buffer);
+        uint32_t pid = leer_uint32_de_buffer(buffer); //tira una warning de que no se usa
         uint32_t length_lectura;
         char* datos_leidos = leer_string_de_buffer(buffer, &length_lectura);
 
-        if (bytes_leidos_out != NULL) *bytes_leidos_out = length_lectura;
+        if (bytes_leidos != NULL) *bytes_leidos = length_lectura;
         liberar_buffer(buffer);
         return datos_leidos;
     }
-}
-
-/*
-void enviar_peticion_escritura(int socket, uint32_t offset, uint32_t size, void* buffer) {
-    t_paquete* paquete = crear_paquete(PETICION_ESCRITURA);
-    agregar_a_paquete(paquete, &offset, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &size, sizeof(uint32_t));
-    agregar_a_paquete(paquete, buffer, size); 
-    
-    if(enviar_paquete(paquete, socket) <= 0) {
-        exit(EXIT_FAILURE);
-    }
-    eliminar_paquete(paquete);
-}
-*/
-
-void leer_memory_stick_generico(uint32_t base, uint32_t tamanio, void* buffer){
-
 }
 
 /**
@@ -91,7 +73,7 @@ void leer_memory_stick_generico(uint32_t base, uint32_t tamanio, void* buffer){
  * @param tamanio 
  * @param buffer parametro al que le quedara lo leido
  */
-void leer_memory_stick_privado (memory_stick_t* ms, uint32_t pid, uint32_t dir_fisica_interna, uint32_t tamanio, void* buffer){
+void lectura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32_t dir_fisica_interna, uint32_t tamanio, void* buffer){
     pthread_mutex_lock(&ms->mutex_ms);
     enviar_lectura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna);
 
@@ -108,3 +90,35 @@ void leer_memory_stick_privado (memory_stick_t* ms, uint32_t pid, uint32_t dir_f
     pthread_mutex_unlock(&ms->mutex_ms);
 }
 
+/**
+ * @brief NO BLOQUEA MUTEX MEM_SIST, realiza la lectura, teniendo en cuenta si esta en dos ms distintos
+ * 
+ * @param pid 
+ * @param direccion_fisica_inicial 
+ * @param tamanio 
+ * @param buffer 
+ */
+void lectura_memory_stick_general(uint32_t pid, uint32_t direccion_fisica_inicial, uint32_t tamanio, void* buffer){
+    uint32_t bytes_pendientes = tamanio; //todo lo que debe leer
+    uint32_t direccion_fisica_actual = direccion_fisica_inicial; //base desde la que comienza a leer
+    uint32_t bytes_leidos = 0; //como contador
+
+    while (bytes_pendientes > 0) { //itera por si el segmento esta entre 2 ms distintos
+        
+        memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);
+        if (memory_stick_actual == NULL) exit(EXIT_FAILURE); //si falla termina
+
+        uint32_t posicion_relativa = direccion_fisica_actual - memory_stick_actual->base; //para mandarle la dir_fisica relativa al ms 
+        uint32_t espacio_ms = memory_stick_actual->tamanio - posicion_relativa; //puede escribir todo el segmento en ese ms?
+        uint32_t bytes_a_leer;
+        if (bytes_pendientes < espacio_ms) bytes_a_leer = bytes_pendientes;
+        else bytes_a_leer = espacio_ms; //si no puede escribirlo entero, escribe hasta donde puede
+
+        void* puntero_destino_actual = (char*)buffer + bytes_leidos; //por si itera, mueve el buffer para no sobreescribir el buffer
+        lectura_memory_stick_individual(memory_stick_actual, pid, posicion_relativa, bytes_a_leer, puntero_destino_actual); //hace la operacion con ms
+
+        bytes_pendientes -= bytes_a_leer;
+        direccion_fisica_actual += bytes_a_leer;
+        bytes_leidos += bytes_a_leer; //modifica valores previo a iterar
+    }
+}
