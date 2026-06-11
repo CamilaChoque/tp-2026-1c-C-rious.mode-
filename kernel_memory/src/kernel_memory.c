@@ -129,16 +129,14 @@ void *atender_cliente(void *arg)
         uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
         liberar_buffer(buffer_memory_stick);
 
-        monitor_agregar_memoria_total(tamanio_ms);
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
         monitor_agregar_memory_stick_lista (ms);
 
         log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
-        atender_memory_stick(ms);
-
+       /* atender_memory_stick(ms);
         //si sale de atender cierra todo, y deberia mandar un BSOD a ks
         pthread_mutex_destroy(&ms->mutex_ms);
-        free(ms);
+        free(ms); */
         break;
 
     case SWAP:
