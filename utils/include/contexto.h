@@ -15,8 +15,21 @@ typedef struct
 
 typedef struct
 {
+    uint32_t id;
+    uint32_t base;
+    uint32_t limite;
+} t_segmento;
+
+typedef struct
+{
+    t_list *segementos;
+} t_tabla_segmentos;
+
+typedef struct
+{
     uint32_t pid;
     t_registros *registros;
+    t_tabla_segmentos *tabla_segmentos;
 } t_contexto;
 
 t_buffer *serializar_contexto(t_contexto *contexto);
