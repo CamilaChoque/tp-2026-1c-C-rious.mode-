@@ -15,7 +15,6 @@ extern char* puerto_kernel_memory;
 extern int socket_servidor;
 extern char* algoritmo;
 extern uint32_t pid_global;
-extern bool fase_compactacion = false;
 
 //Esto no esta en el utils.h? Ysaac: no los encontre, esto igual esta desde el check1, creo que el unico que hay es el logger y en utils.c
 extern t_config *config;
@@ -45,6 +44,7 @@ extern sem_t sem_hay_cpu_libre;
 extern sem_t sem_hay_proceso_ready;
 extern sem_t sem_hay_proceso_new;
 extern sem_t sem_hay_proceso_block;
+extern sem_t sem_permitir_planificacion;
 
 
 t_config* obtener_config();

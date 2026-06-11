@@ -29,6 +29,9 @@ void planificador_corto_plazo()
 {
     t_pcb* pcb;
     while(1) {
+        sem_wait(&sem_permitir_planificacion);
+        sem_post(&sem_permitir_planificacion);
+
         sem_wait(&sem_hay_proceso_ready);
         sem_wait(&sem_hay_cpu_libre);
 
@@ -37,6 +40,7 @@ void planificador_corto_plazo()
         pthread_mutex_unlock(&mtx_ready);
 
         ejecutar_algoritmo(pcb);
+        
     }
 }
 

@@ -15,7 +15,6 @@ int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
 uint32_t pid_global=0;
-bool fase_compactacion = false;
 t_queue* cola_new;
 t_queue* cola_ready;
 t_queue* cola_desalojados_ready;
@@ -37,6 +36,7 @@ sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
+sem_t sem_permitir_planificacion;
 
 t_config *obtener_config()
 {
@@ -175,4 +175,5 @@ void inicializar_semaforos(){
     sem_init(&sem_hay_proceso_ready,  0, 0);
     sem_init(&sem_hay_proceso_new,    0, 0);
     sem_init(&sem_hay_proceso_block,  0, 0);
+    sem_init(&sem_permitir_planificacion,0,1);
 }

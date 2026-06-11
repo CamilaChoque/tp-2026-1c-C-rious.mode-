@@ -299,7 +299,7 @@ void *atender_cpu(void *arg)
                 break;
             }
 
-            case PROCESO_DESALOJADO:
+            case PROCESO_DESALOJADO_FIN_QUANTUM:
             {
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -310,12 +310,7 @@ void *atender_cpu(void *arg)
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
 
-                if(fase_compactacion){
-                    pthread_mutex_lock(&mtx_desalojados);
-                    queue_push(cola_desalojados_ready,proceso);
-                    pthread_mutex_unlock(&mtx_desalojados);   
-                }else{
-                    if (proceso != NULL)
+                if (proceso != NULL)
                     {
                         log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY", proceso->pid);
                         pasar_a_ready(proceso);
@@ -332,8 +327,15 @@ void *atender_cpu(void *arg)
                         pthread_mutex_unlock(&mtx_cpus);
                         sem_post(&sem_hay_cpu_libre);
                     }
-                }
                 
+                break;
+            }
+            
+            case PROCESO_DESALOJADO_COMPACTACION:
+            {
+                pthread_mutex_lock(&mtx_desalojados);
+                queue_push(cola_desalojados_ready,pcb);
+                pthread_mutex_unlock(&mtx_desalojados);
                 break;
             }
             default:
@@ -550,11 +552,14 @@ void *atender_memoria(void *arg)
         case SOLICITUD_COMPACTACION:
         {
             //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
+            sem_wait(&sem_permitir_planificacion);
+
             pthread_mutex_lock(&mtx_cpus);
             t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
             pthread_mutex_unlock(&mtx_cpus);
             list_iterate(cpu_ocupadas,enviar_desalojo);
             list_destroy(cpu_ocupadas);
+            fase_compactacion = true;
         }
 
         default:
