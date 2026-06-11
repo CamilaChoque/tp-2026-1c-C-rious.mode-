@@ -494,7 +494,13 @@ void *atender_memoria(void *arg)
                 if (proceso != NULL)
                 {
                     log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
-                    pasar_a_ready(proceso);
+                    if(proceso->estado==BLOCK){
+                        pasar_a_ready(proceso);
+                    }else if(proceso->estado==SUSP_BLOCK){
+                        pasar_a_susp_ready(proceso);
+                    }
+                    
+                    
                 }
                 else
                 {
@@ -567,7 +573,9 @@ void aceptar_conexion(int socket_cliente)
 
 void actualizar_times_total_procesos(){
     uint64_t time_actual = obtener_time_actual_ms();        
+    pthread_mutex_lock(&mtx_block);
     t_list_iterator* bloqueados = list_iterator_create(l_block);
+    
     while(list_iterator_has_next(bloqueados)) {
         t_pcb* bloqueado = list_iterator_next(bloqueados);
         if(bloqueado->estado==SUSP_BLOCK){
@@ -575,6 +583,7 @@ void actualizar_times_total_procesos(){
         }
     }
     list_iterator_destroy(bloqueados);
+    pthread_mutex_unlock(&mtx_block);
 }
 
 /*RECEPCIONES*/
