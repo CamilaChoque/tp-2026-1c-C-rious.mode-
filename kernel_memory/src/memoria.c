@@ -131,8 +131,10 @@ void ejecutar_rutina_compactacion(){
         if(segmento_aux->base > puntero_aux_base){
             void* buffer_temporal = malloc(segmento_aux->tamanio);
             if(buffer_temporal == NULL) exit(EXIT_FAILURE);
+            
             lectura_memory_stick_general(segmento_aux->pid, segmento_aux->base, segmento_aux->tamanio, buffer_temporal);
-            //crear funcion que escriba en ms
+            escritura_memory_stick_general(segmento_aux->pid, puntero_aux_base, segmento_aux->tamanio, buffer_temporal);
+
             free(buffer_temporal);
             segmento_aux->base = puntero_aux_base;
         }

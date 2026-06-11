@@ -20,9 +20,12 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos);
 //del MS
 memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica);
 void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lectura, uint32_t dir_base);
-void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos);
+void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t pid);
 void lectura_memory_stick_individual(memory_stick_t* ms, uint32_t pid, uint32_t dir_fisica_interna, uint32_t tamanio, void* buffer);
 void lectura_memory_stick_general(uint32_t pid, uint32_t direccion_fisica_inicial, uint32_t tamanio, void* buffer);
+void enviar_escritura_datos(int socket_cliente, uint32_t pid, uint32_t length_escritura, uint32_t dir_base, void* payload);
+void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32_t dir_fisica_interna, uint32_t tamanio, void* payload);
+void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura);
 
 
 #endif
