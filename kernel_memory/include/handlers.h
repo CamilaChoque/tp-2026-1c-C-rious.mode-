@@ -19,6 +19,9 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos);
 
 //del MS
 memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica);
+void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lectura, uint32_t dir_base);
+void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos);
+void leer_memory_stick_privado (memory_stick_t* ms, uint32_t pid, uint32_t dir_fisica_interna, uint32_t tamanio, void* buffer);
 
 
 #endif
