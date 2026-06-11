@@ -24,6 +24,8 @@ bool por_pid_en_cpu(void* arg1, void* arg2);
 bool por_io_id(void* arg1, void* arg2);
 
 bool esta_ocupada_cpu(void* arg);
-void enviar_desalojo(void* arg);
+void enviar_desalojo_compactacion(void* arg);
+void enviar_desalojo_corrupcion(void* arg);
+void finalizar_proceso_por_bsod(void* arg);
 
 #endif

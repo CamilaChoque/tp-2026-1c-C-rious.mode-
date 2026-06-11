@@ -562,17 +562,16 @@ void *atender_memoria(void *arg)
             //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
             sem_wait(&sem_permitir_planificacion_LP);
             sem_wait(&sem_permitir_planificacion_CP);
-            
-
-            pthread_mutex_lock(&mtx_cpus);
-            t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
-            pthread_mutex_unlock(&mtx_cpus);
-            list_iterate(cpu_ocupadas,enviar_desalojo);
-            list_destroy(cpu_ocupadas);
+            iniciar_detencion_cpu(enviar_desalojo_compactacion);
         }
         case COMPACTACION_TERMINADA:{
             sem_post(&sem_permitir_planificacion_LP);
             sem_post(&sem_permitir_planificacion_CP);
+        }
+
+        case BLUE_SCREEN_OF_DEATH:{
+            finalizar_procesos();
+            EXIT(EXIT_FAILURE); //finalizamos KS
         }
         default:
             log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
@@ -597,6 +596,30 @@ void aceptar_conexion(int socket_cliente)
     }else{
         pthread_detach(hilo_cliente);
     }
+}
+
+void iniciar_detencion_cpu(void (*operacion)(void*)){
+    pthread_mutex_lock(&mtx_cpus);
+    t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
+    list_iterate(cpu_ocupadas,operacion);
+    list_destroy(cpu_ocupadas);
+    pthread_mutex_unlock(&mtx_cpus);
+}
+void finalizar_procesos(){
+    
+    iniciar_detencion_cpu(enviar_desalojo_corrupcion);
+    
+    pthread_mutex_lock(&cpus_conectadas);
+    bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
+    pthread_mutex_unlock(&cpus_conectadas);
+    if(estan_libres){
+        list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
+        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas
+        queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
+        queue_clean_and_destroy_elements(cola_ready,finalizar_proceso_por_bsod);
+    }
+    
+    
 }
 
 /*RECEPCIONES*/

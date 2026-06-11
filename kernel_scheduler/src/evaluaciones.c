@@ -124,12 +124,23 @@ bool por_io_id(void* arg1, void* arg2){
     return proceso->id_io_esperada ==id_io_liberada;
 }*/
 
-void enviar_desalojo(void* arg){
+void enviar_desalojo_compactacion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     enviar_CPU(DESALOJAR_POR_COMPACTACION,cpu->proceso_actual->pid);
+}
+void enviar_desalojo_corrupcion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_CPU(DESALOJAR_POR_CORRUPCION,cpu->proceso_actual->pid);
 }
 
 bool esta_ocupada_cpu(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     return cpu->estado==OCUPADO;
+}
+
+void finalizar_proceso_por_bsod(void* arg){
+    t_pcb *pcb = (t_pcb*) elemento;
+    if (pcb != NULL) {
+        pasar_a_exit(pcb, "BSOD");
+    }
 }
