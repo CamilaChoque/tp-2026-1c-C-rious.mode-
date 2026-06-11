@@ -123,3 +123,13 @@ bool por_io_id(void* arg1, void* arg2){
 
     return proceso->id_io_esperada ==id_io_liberada;
 }*/
+
+void enviar_desalojo(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_CPU(DESALOJO_POR_COMPACTACION,cpu->proceso_actual->pid);
+}
+
+bool esta_ocupada(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    return cpu->estado==OCUPADO;
+}
