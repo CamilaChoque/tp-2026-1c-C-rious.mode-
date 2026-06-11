@@ -15,9 +15,10 @@ int socket_kernel_memory;
 int socket_servidor;
 char* algoritmo;
 uint32_t pid_global=0;
-
+bool fase_compactacion = false;
 t_queue* cola_new;
 t_queue* cola_ready;
+t_queue* cola_desalojados_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
 //char* algoritmos;
@@ -115,6 +116,7 @@ void inicializar(char* path_proceso_inicial)
 {
     cola_new       = queue_create();
     cola_ready     = queue_create();
+    cola_desalojados_ready = queue_create();
     l_block        = list_create();
     l_exec         = list_create();
     cpus_conectadas = list_create();
