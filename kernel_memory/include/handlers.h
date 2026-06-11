@@ -18,5 +18,7 @@ void enviar_contexto(int socket_cpu, t_contexto *contexto);
 void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos);
 
 //del MS
+memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica);
+
 
 #endif

@@ -58,6 +58,10 @@ void monitor_agregar_memory_stick_lista (memory_stick_t* ms){
         consolidar_huecos(); 
         pthread_mutex_unlock(&memoria_sistema->mutex);
     }
+    else{
+        log_error(logger, "fallo la creacion de un hueco");
+        exit(EXIT_FAILURE);
+    }
 }
 
 /**
@@ -108,10 +112,11 @@ void consolidar_huecos() {
         } //como el remove mueve los elementos de la lista (i+1 pasa a ser i), no hace falta hacer i++
         else i++;       
     }
+    log_debug(logger, "Finalizo exitosamente la consolidacion de huecos");
 }
 
 /**
- * @brief funcion que realiza la compactacion, bloquea semaforo mem_sistema
+ * @brief bloquea mutex mem_sistema, funcion que realiza la compactacion
  * 
  */
 void ejecutar_rutina_compactacion(){
@@ -124,7 +129,7 @@ void ejecutar_rutina_compactacion(){
         segmento_t* segmento_aux = list_get(memoria_sistema->lista_global_segmentos, i);
         if(segmento_aux->base > puntero_aux_base){
             void* buffer_temporal = malloc(segmento_aux->tamanio);
-            if(buffer_temporal == NULL) {exit(EXIT_FAILURE);}
+            if(buffer_temporal == NULL) exit(EXIT_FAILURE);
             //crear funcion que lea datos de ms
             //crear funcion que escriba en ms
             free(buffer_temporal);
@@ -155,19 +160,4 @@ bool comparar_bases_segmentos (void* un_segmento, void* otro_segmento){
 
 bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
     return ((segmento_t*) un_hueco)->base < ((segmento_t*) otro_hueco)->base;
-}
-/**
- * @brief devuelve el ms de la lista que tiene esa direccion fisica
- * 
- * @param dir_fisica 
- * @return memory_stick_t* 
- */
-memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica){
-    for(int i = 0; i < list_size(memoria_sistema->lista_memory_sticks); i++) {
-        memory_stick_t* ms = list_get(memoria_sistema->lista_memory_sticks, i);
-        if(dir_fisica >= ms->base && dir_fisica < (ms->base + ms->tamanio)) {
-            return ms;
-        }
-    }
-    return NULL;
 }
