@@ -126,7 +126,7 @@ bool por_io_id(void* arg1, void* arg2){
 
 void *mayor_privilegio(void* a, void* b){ //mayor prioridad o sino menor suspension
     t_pcb *procesoA = (t_pcb*) a;
-    t_pcb *procesoB = (t_pcb*) b;
+    t_pcb *procesoB = (t_pcb*) b;+
     if(procesoA->prioridad < procesoB->prioridad){
         return procesoA;
     }else if(procesoA->prioridad==procesoB->prioridad){
@@ -134,8 +134,10 @@ void *mayor_privilegio(void* a, void* b){ //mayor prioridad o sino menor suspens
     }else{
         return procesoB;
     }
+    
 }
 
 void *min_time_suspension(t_pcb* procesoA, t_pcb* procesoB){
+    actualizar_times_total_procesos();
     return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
 }

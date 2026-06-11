@@ -101,7 +101,7 @@ void pasar_a_susp_ready(t_pcb* pcb){
     pcb->estado = SUSP_READY;
 
     pthread_mutex_lock(&mtx_susp_ready);
-    queue_push(cola_susp_ready,pcb);
+    list_add(l_susp_ready,pcb);
     pthread_mutex_unlock(&mtx_susp_ready);
 
     //sem_post(&sem_hay_proceso_ready);

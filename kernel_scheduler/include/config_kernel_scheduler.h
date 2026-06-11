@@ -22,8 +22,8 @@ extern t_log_level log_level;
 
 extern t_queue* cola_new;
 extern t_queue* cola_ready;
-extern t_queue* cola_susp_ready;
 
+extern t_list* l_susp_ready;
 extern t_list* l_block;
 extern t_list* l_exec;
 
