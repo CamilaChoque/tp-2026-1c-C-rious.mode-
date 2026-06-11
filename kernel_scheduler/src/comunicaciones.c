@@ -530,6 +530,25 @@ void *atender_memoria(void *arg)
             break;
         }
 
+        case MEMORIA_ASIGNADA:
+        {
+            uint32_t pid_recibido = recv_pid(socket);
+            
+            pthread_mutex_lock(&mtx_block);
+            t_pcb *proceso_obtenido = extraer_elemento(l_block,por_pid,pid_recibido);
+            pthread_mutex_lock(&mtx_block);
+            pasar_a_ready(proceso_obtenido);
+            break;
+        }
+        case SOLICITUD_COMPACTACION:
+        {
+            //ITERAR cada cpu CONECTADA-DISPONIBLE y mandar 
+            t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada);
+            list_iterate(cpu_ocupadas,enviar_desalojo);
+            list_destroy(cpu_ocupadas);
+
+        }
+
         default:
             log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
             break;
