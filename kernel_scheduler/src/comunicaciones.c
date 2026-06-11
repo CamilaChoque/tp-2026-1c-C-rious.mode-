@@ -571,6 +571,8 @@ void *atender_memoria(void *arg)
 
         case BLUE_SCREEN_OF_DEATH:{
             finalizar_procesos();
+            config_destroy(config);
+            log_destroy(logger);
             EXIT(EXIT_FAILURE); //finalizamos KS
         }
         default:
