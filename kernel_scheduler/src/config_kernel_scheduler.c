@@ -27,6 +27,7 @@ pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
+pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
@@ -163,6 +164,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_block,NULL);
     pthread_mutex_init(&mtx_exec,NULL);
     pthread_mutex_init(&mtx_new,NULL);
+    pthread_mutex_init(&mtx_desalojados,NULL);
     pthread_mutex_init(&mtx_interrupcion,NULL);
     pthread_mutex_init(&mtx_mutex, NULL);
     pthread_mutex_init(&mtx_ios, NULL);

@@ -35,6 +35,7 @@ extern pthread_mutex_t mtx_new;
 extern pthread_mutex_t mtx_ready;
 extern pthread_mutex_t mtx_block;
 extern pthread_mutex_t mtx_exec;
+extern pthread_mutex_t mtx_desalojados;
 extern pthread_mutex_t mtx_cpus;
 extern pthread_mutex_t mtx_ios;
 extern pthread_mutex_t mtx_interrupcion;

@@ -301,18 +301,20 @@ void *atender_cpu(void *arg)
 
             case PROCESO_DESALOJADO:
             {
+                uint32_t pid_buscado = recv_pid(socket);
+                if(pid_buscado==-1){
+                    log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
+                    break;
+                }
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
+                pthread_mutex_unlock(&mtx_exec);
+
                 if(fase_compactacion){
-
+                    pthread_mutex_lock(&mtx_desalojados);
+                    queue_push(cola_desalojados_ready,proceso);
+                    pthread_mutex_unlock(&mtx_desalojados);   
                 }else{
-                    uint32_t pid_buscado = recv_pid(socket);
-                    if(pid_buscado==-1){
-                        log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
-                        break;
-                    }
-                    pthread_mutex_lock(&mtx_exec);
-                    t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
-                    pthread_mutex_unlock(&mtx_exec);
-
                     if (proceso != NULL)
                     {
                         log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY", proceso->pid);
