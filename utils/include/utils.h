@@ -47,6 +47,7 @@ typedef struct
 	// contador suspension
 	pthread_t h_espera;
 	uint64_t tiempo_ingreso_suspension;
+	uint64_t tiempo_total_suspension;
 } t_pcb;
 
 extern t_log *logger;

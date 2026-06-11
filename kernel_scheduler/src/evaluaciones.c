@@ -123,3 +123,15 @@ bool por_io_id(void* arg1, void* arg2){
 
     return proceso->id_io_esperada ==id_io_liberada;
 }*/
+
+void *min_time_suspension(void* a, void* b){
+    t_pcb *procesoA = (t_pcb*) a;
+    t_pcb *procesoB = (t_pcb*) b;
+    return 
+}
+
+
+void *hay_susp_block(void* arg){
+    t_pcb *proceso_obtenido = (t_pcb*)arg;
+    return proceso_obtenido->estado==SUSP_BLOCK;
+}
