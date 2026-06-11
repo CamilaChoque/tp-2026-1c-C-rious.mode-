@@ -23,6 +23,7 @@ bool por_cpu(void* arg1,void* arg2);
 bool por_pid_en_cpu(void* arg1, void* arg2);
 bool por_io_id(void* arg1, void* arg2);
 
-void *min_time_suspension(void* a, void* b);
+void *mayor_privilegio(void* a, void* b);
+void *min_time_suspension(t_pcb* procesoA, t_pcb* procesoB);
 
 #endif

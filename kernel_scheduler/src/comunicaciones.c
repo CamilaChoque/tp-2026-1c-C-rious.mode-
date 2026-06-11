@@ -537,8 +537,11 @@ void *atender_memoria(void *arg)
             }
 
             case HAY_ESPACIO:{
+                t_pcb* proceso_obtenido = list_get_minimum(l_block,mayor_prioridad);
+
                 actualizar_times_total_procesos();
-                t_pcb* proceso_obtenido = list_get_minimum(l_block,min_time_suspension);
+                t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_block,mayor_privilegio);
+
                 pasar_a_block(proceso_obtenido);
                 break;
             }

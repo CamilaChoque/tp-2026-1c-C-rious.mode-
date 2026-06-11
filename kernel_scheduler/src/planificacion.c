@@ -100,13 +100,13 @@ void pasar_a_susp_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
     pcb->estado = SUSP_READY;
 
-    pthread_mutex_lock(&mtx_ready);
-    queue_push(cola_ready,pcb);
-    pthread_mutex_unlock(&mtx_ready);
+    pthread_mutex_lock(&mtx_susp_ready);
+    queue_push(cola_susp_ready,pcb);
+    pthread_mutex_unlock(&mtx_susp_ready);
 
-    sem_post(&sem_hay_proceso_ready);
+    //sem_post(&sem_hay_proceso_ready);
 
-    log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
+    log_info(logger, "## (%d) Pasa del estado %s al estado SUSP-READY", pcb->pid, estado_a_string(estado_anterior));
 }
 
 
