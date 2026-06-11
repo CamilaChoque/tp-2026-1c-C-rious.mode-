@@ -423,8 +423,15 @@ void *atender_io(void *arg)
                         free(proceso_extraido->contexto_io);
                         proceso_extraido->contexto_io = NULL;
                     }
-                    log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
-                    pasar_a_ready(proceso_extraido);
+                    
+                    if(proceso->estado==BLOCK){
+                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
+                        pasar_a_ready(proceso);
+                    }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
+                        log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",io_actual->proceso_actual->pid);
+                        pasar_a_susp_ready(proceso);
+                    }
+
                 }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
                     pthread_mutex_lock(&mtx_block);
@@ -496,7 +503,7 @@ void *atender_memoria(void *arg)
                     log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
                     if(proceso->estado==BLOCK){
                         pasar_a_ready(proceso);
-                    }else if(proceso->estado==SUSP_BLOCK){
+                    }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
                         pasar_a_susp_ready(proceso);
                     }
                     
@@ -537,9 +544,10 @@ void *atender_memoria(void *arg)
             }
 
             case HAY_ESPACIO:{
-                t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_block,mayor_privilegio);
+                t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_susp_ready,mayor_privilegio);
 
-                pasar_a_susp_ready(proceso_obtenido); //podria pasar_block péro tengo dudas
+                enviar_KM(DES_SUSPENDER_PROCESO,proceso_obtenido->pid);
+                pasar_a_ready(proceso_obtenido); //podria susp-block a block, péro tengo dudas
                 break;
             }
                 
@@ -780,6 +788,7 @@ void enviar_KM(op_code operacion, void *arg)
             break;
         }
         case SUSPENDER_PROCESO:
+        case DES_SUSPENDER_PROCESO:
         {
             uint32_t pid = *(uint32_t *)arg;
             uint32_t tamanio_buffer = sizeof(uint32_t);
