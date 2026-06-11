@@ -2,7 +2,7 @@
 
 
 /**
- * @brief NO BLOQUEA MUTEX devuelve el ms de la lista que tiene esa direccion fisica
+ * @brief NO BLOQUEA MUTEX devuelve el ms de la lista que tiene esa direccion fisica, PARA USARLA RECORDA LOCKEAR EL MUTEX GLOBAL
  * 
  * @param dir_fisica 
  * @return memory_stick_t* 
@@ -94,7 +94,7 @@ void lectura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32_t
 }
 
 /**
- * @brief NO BLOQUEA MUTEX MEM_SIST, realiza la lectura, teniendo en cuenta si esta en dos ms distintos
+ * @brief NO BLOQUEA MUTEX MEM_SIST, realiza la lectura, teniendo en cuenta si esta en dos ms distintos, PARA USARLA RECORDA LOCKEAR EL MUTEX GLOBAL
  * 
  * @param pid 
  * @param direccion_fisica_inicial 
@@ -174,7 +174,7 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
 }
 
 /**
- * @brief NO BLOQUEA MUTEX MEM_SIST, realiza la operacion de escritura en ms, sin importar si tiene que escribir en dos
+ * @brief NO BLOQUEA MUTEX MEM_SIST, realiza la operacion de escritura en ms, sin importar si tiene que escribir en dos, PARA USARLA RECORDA LOCKEAR EL MUTEX GLOBAL
  * 
  * @param pid 
  * @param dir_fisica_inicial 

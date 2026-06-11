@@ -60,6 +60,7 @@ void monitor_agregar_memory_stick_lista (memory_stick_t* ms){
     }
     else{
         log_error(logger, "fallo la creacion de un hueco");
+        pthread_mutex_unlock(&memoria_sistema->mutex);
         exit(EXIT_FAILURE);
     }
 }
@@ -99,8 +100,7 @@ void consolidar_huecos() {
     list_sort(memoria_sistema->lista_huecos, comparar_bases_huecos);
 
     int i = 0;
-    int tamanio_sin_ultimo = list_size(memoria_sistema->lista_huecos) - 1;
-    while (i < tamanio_sin_ultimo) {
+    while (i < list_size(memoria_sistema->lista_huecos) - 1) { // debe estar dentro del while por el remove, que actualiza el size de la lista, -1 para que no compre al ultimo con nada
 
         hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
         hueco_t* hueco_siguiente = list_get(memoria_sistema->lista_huecos, i + 1);
