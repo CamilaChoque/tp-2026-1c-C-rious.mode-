@@ -56,13 +56,13 @@ void monitor_agregar_memory_stick_lista (memory_stick_t* ms){
     if(nuevo_hueco != NULL) {
         list_add(memoria_sistema->lista_huecos, nuevo_hueco);
         consolidar_huecos(); 
-        pthread_mutex_unlock(&memoria_sistema->mutex);
     }
     else{
         log_error(logger, "fallo la creacion de un hueco");
         pthread_mutex_unlock(&memoria_sistema->mutex);
         exit(EXIT_FAILURE);
     }
+    pthread_mutex_unlock(&memoria_sistema->mutex);
 }
 
 /**

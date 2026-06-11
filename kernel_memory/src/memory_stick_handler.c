@@ -169,7 +169,7 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
     if (pid_recibido != pid) {
         log_error(logger, "me mandaron confirmacion de un pid equivocado");
     }
-    
+    liberar_buffer(buffer);
     pthread_mutex_unlock(&ms->mutex_ms);
 }
 
