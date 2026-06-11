@@ -14,7 +14,6 @@ extern int delay_compactacion;
 //listas
 extern t_list *lista_procesos;
 extern t_list *lista_cpus;
-extern t_list *lista_memory_sticks;
 extern memoria_t memoria_principal; //para que?
 
 
@@ -22,7 +21,6 @@ extern memoria_t memoria_principal; //para que?
 //semaforos
 extern pthread_mutex_t mutex_procesos; 
 extern pthread_mutex_t mutex_cpus;
-extern pthread_mutex_t mutex_lista_memory_sticks;
 
 
 #endif

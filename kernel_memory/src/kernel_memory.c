@@ -20,11 +20,9 @@ t_log *logger;
 //semaforos
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
-pthread_mutex_t mutex_lista_memory_sticks;
 //listas
 t_list *lista_procesos;
 t_list *lista_cpus;
-t_list *lista_memory_sticks;
 //otros
 memoria_t memoria_sistema;
 
@@ -52,11 +50,9 @@ int main(int argc, char *argv[])
 
     lista_procesos = list_create();
     lista_cpus = list_create();
-    lista_memory_sticks = list_create();
 
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
-    pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
 
     inicializar_memoria_del_sistema(0);
 
