@@ -181,6 +181,7 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
  * @param tamanio_total 
  * @param payload_escritura 
  */
+//sigue exactamente la misma loguca que lectura, cambia la funcion a escritura
 void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura){
     uint32_t bytes_pendientes = tamanio_total;
     uint32_t direccion_fisica_actual = dir_fisica_inicial;

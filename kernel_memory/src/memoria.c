@@ -131,7 +131,7 @@ void ejecutar_rutina_compactacion(){
         if(segmento_aux->base > puntero_aux_base){
             void* buffer_temporal = malloc(segmento_aux->tamanio);
             if(buffer_temporal == NULL) exit(EXIT_FAILURE);
-            
+
             lectura_memory_stick_general(segmento_aux->pid, segmento_aux->base, segmento_aux->tamanio, buffer_temporal);
             escritura_memory_stick_general(segmento_aux->pid, puntero_aux_base, segmento_aux->tamanio, buffer_temporal);
 
@@ -146,6 +146,7 @@ void ejecutar_rutina_compactacion(){
         hueco_t* nuevo_hueco = crear_hueco(puntero_aux_base, (memoria_sistema->tamanio_total - puntero_aux_base));
         if (nuevo_hueco != NULL) list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     }
+    pthread_mutex_unlock(&memoria_sistema->mutex);
 }
 
 /**
