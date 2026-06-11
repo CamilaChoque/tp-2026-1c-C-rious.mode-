@@ -58,6 +58,8 @@ void *atender_io(void *arg);
 void *atender_memoria(void *arg);
 void aceptar_conexion(int socket_cliente);
 
+void actualizar_times_total_procesos();
+
 t_cxt_std *recv_contexto_std(int socket_cliente);
 t_cxt_memoria *recv_cxt_mem_alloc(int socket_cliente);
 t_cxt_memoria *recv_cxt_mem_free(int socket_cliente);

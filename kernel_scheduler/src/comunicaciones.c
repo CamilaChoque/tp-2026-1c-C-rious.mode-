@@ -531,22 +531,10 @@ void *atender_memoria(void *arg)
             }
 
             case HAY_ESPACIO:{
-                if(list_any_satisfy(l_block,hay_susp_block)){
-
-                }
-                uint64_t time_actual = obtener_time_actual_ms();
-                
-                t_list_iterator* bloqueados = list_iterator_create(l_block);
-                while(list_iterator_has_next(bloqueados)) {
-                    t_pcb* bloqueado = list_iterator_next(bloqueados);
-                    if(bloqueado->estado==SUSP_BLOCK){
-                        bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
-                    }
-                }
-                list_iterator_destroy(iterator)
-
-                //tomamos a cada proceso en SUSP_BLOCK y comparamos
-                //de cada proceso obtener que el tiene MAYOR TIEMPO SUSPENDIDO y agarrar ese y pasarlo a BLOCK o READY
+                actualizar_times_total_procesos();
+                t_pcb* proceso_obtenido = list_get_minimum(l_block,min_time_suspension);
+                pasar_a_block(proceso_obtenido);
+                break;
             }
                 
 
@@ -575,6 +563,18 @@ void aceptar_conexion(int socket_cliente)
     }else{
         pthread_detach(hilo_cliente);
     }
+}
+
+void actualizar_times_total_procesos(){
+    uint64_t time_actual = obtener_time_actual_ms();        
+    t_list_iterator* bloqueados = list_iterator_create(l_block);
+    while(list_iterator_has_next(bloqueados)) {
+        t_pcb* bloqueado = list_iterator_next(bloqueados);
+        if(bloqueado->estado==SUSP_BLOCK){
+            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
+        }
+    }
+    list_iterator_destroy(bloqueados);
 }
 
 /*RECEPCIONES*/
