@@ -128,6 +128,43 @@ void lectura_memory_stick_general(uint32_t pid, uint32_t direccion_fisica_inicia
 }
 
 /**
+ * @brief BLOQUEA MUTEX MEM_SIST, realiza la lectura, teniendo en cuenta si esta en dos ms distintos
+ * 
+ * @param pid 
+ * @param direccion_fisica_inicial 
+ * @param tamanio 
+ * @param buffer 
+ */
+void lectura_memory_stick_general_mutex(uint32_t pid, uint32_t direccion_fisica_inicial, uint32_t tamanio, void* buffer){
+    uint32_t bytes_pendientes = tamanio; //todo lo que debe leer
+    uint32_t direccion_fisica_actual = direccion_fisica_inicial; //base desde la que comienza a leer
+    uint32_t bytes_leidos = 0; //como contador
+
+    while (bytes_pendientes > 0) { //itera por si el segmento esta entre 2 ms distintos
+        
+        pthread_mutex_lock(&memoria_sistema->mutex);
+        memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+
+        if (memory_stick_actual == NULL) exit(EXIT_FAILURE); //si falla termina
+
+        uint32_t posicion_relativa = direccion_fisica_actual - memory_stick_actual->base; //para mandarle la dir_fisica relativa al ms 
+        uint32_t espacio_ms = memory_stick_actual->tamanio - posicion_relativa; //puede escribir todo el segmento en ese ms?
+        uint32_t bytes_a_leer;
+        if (bytes_pendientes < espacio_ms) bytes_a_leer = bytes_pendientes;
+        else bytes_a_leer = espacio_ms; //si no puede escribirlo entero, escribe hasta donde puede
+
+        void* puntero_destino_actual = (char*)buffer + bytes_leidos; //por si itera, mueve el buffer para no sobreescribir el buffer
+        lectura_memory_stick_individual(memory_stick_actual, pid, posicion_relativa, bytes_a_leer, puntero_destino_actual); //hace la operacion con ms
+
+        bytes_pendientes -= bytes_a_leer;
+        direccion_fisica_actual += bytes_a_leer;
+        bytes_leidos += bytes_a_leer; //modifica valores previo a iterar
+    }
+    log_info(logger, "## PID: %d - <Lectura> - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica_inicial, tamanio);
+}
+
+/**
  * @brief realiza el envio del paquete de escritura a la ms del socket adjunto
  * 
  * @param socket_cliente 
@@ -191,6 +228,43 @@ void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, u
         memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);    
         if (memory_stick_actual == NULL) exit(EXIT_FAILURE); 
 
+        uint32_t posicion_relativa = direccion_fisica_actual - memory_stick_actual->base;
+        uint32_t espacio_ms = memory_stick_actual->tamanio - posicion_relativa;
+        uint32_t bytes_a_escribir;
+        if (bytes_pendientes < espacio_ms) bytes_a_escribir = bytes_pendientes;
+        else bytes_a_escribir = espacio_ms;
+
+        void* puntero_payload_actual = (char*)payload_escritura + bytes_procesados;
+
+        escritura_memory_stick_individual(memory_stick_actual, pid, posicion_relativa, bytes_a_escribir, puntero_payload_actual);
+
+        bytes_pendientes -= bytes_a_escribir;
+        direccion_fisica_actual += bytes_a_escribir;
+        bytes_procesados += bytes_a_escribir;
+    }
+    log_info(logger, "## PID: %d - <Escritura> - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_inicial, tamanio_total);
+}
+
+/**
+ * @brief BLOQUEA MUTEX MEM_SIST, realiza la operacion de escritura en ms, sin importar si tiene que escribir en dos
+ * 
+ * @param pid 
+ * @param dir_fisica_inicial 
+ * @param tamanio_total 
+ * @param payload_escritura 
+ */
+//sigue exactamente la misma loguca que lectura, cambia la funcion a escritura
+void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura){
+    uint32_t bytes_pendientes = tamanio_total;
+    uint32_t direccion_fisica_actual = dir_fisica_inicial;
+    uint32_t bytes_procesados = 0;
+
+    while (bytes_pendientes > 0) {
+        pthread_mutex_lock(&memoria_sistema->mutex);
+        memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);  
+        pthread_mutex_unlock(&memoria_sistema->mutex);  
+
+        if (memory_stick_actual == NULL) exit(EXIT_FAILURE); 
         uint32_t posicion_relativa = direccion_fisica_actual - memory_stick_actual->base;
         uint32_t espacio_ms = memory_stick_actual->tamanio - posicion_relativa;
         uint32_t bytes_a_escribir;
