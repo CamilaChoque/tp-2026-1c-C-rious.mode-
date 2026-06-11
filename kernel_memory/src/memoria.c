@@ -7,8 +7,8 @@
  */
 memoria_t* inicializar_memoria_del_sistema (uint32_t tamanio_inicial){
     memoria_t* memoria_sist = malloc(sizeof(memoria_t));
-    if (mem == NULL) {
-        perror("Falla crítica: No hay memoria suficiente para inicializar el módulo");
+    if (memoria_sist == NULL) {
+        perror("No hay memoria suficiente para inicializar la memoria del sistema");
         exit(EXIT_FAILURE);
     }
     memoria_sist->tamanio_total = tamanio_inicial;
@@ -87,24 +87,26 @@ void destruir_hueco(void* hueco){
     free(hueco_auxiliar);
 }
 
+/**
+ * @brief Recorre los huecos para ver si hay algunos contiguos, en ese caso los une. NO USA SEMAFORO
+ * 
+ */
 void consolidar_huecos() {
     list_sort(memoria_sistema->lista_huecos, comparar_bases_huecos);
 
     int i = 0;
-    int tamanio_sin_ultimo = list_size(memoria_sistema->lista_huecos) - 1
+    int tamanio_sin_ultimo = list_size(memoria_sistema->lista_huecos) - 1;
     while (i < tamanio_sin_ultimo) {
 
-        t_hueco* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
-        t_hueco* hueco_siguiente = list_get(memoria_sistema->lista_huecos, i + 1);
+        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
+        hueco_t* hueco_siguiente = list_get(memoria_sistema->lista_huecos, i + 1);
 
-        if ((hueco_actual->base + hueco_actual->size) == hueco_siguiente->base) {
-            hueco_actual->size += hueco_siguiente->size;
-            t_hueco* hueco_a_borrar = list_remove(lista_huecos, i + 1);
+        if ((hueco_actual->base + hueco_actual->tamanio) == hueco_siguiente->base) {
+            hueco_actual->tamanio += hueco_siguiente->tamanio;
+            hueco_t* hueco_a_borrar = list_remove(memoria_sistema->lista_huecos, i + 1);
             free(hueco_a_borrar);
-        } //como el remove mueve los elementos de la lista i+1 pasa a ser i, y no hace falta hacer i++
-        else {
-            i++;
-        }
+        } //como el remove mueve los elementos de la lista (i+1 pasa a ser i), no hace falta hacer i++
+        else i++;       
     }
 }
 
@@ -152,7 +154,7 @@ bool comparar_bases_segmentos (void* un_segmento, void* otro_segmento){
 }
 
 bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
-    return ((segmento_t*) un_segmento)->base < ((segmento_t*) otro_hueco)->base;
+    return ((segmento_t*) un_hueco)->base < ((segmento_t*) otro_hueco)->base;
 }
 /**
  * @brief devuelve el ms de la lista que tiene esa direccion fisica
