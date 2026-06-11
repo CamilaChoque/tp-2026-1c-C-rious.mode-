@@ -54,6 +54,33 @@ void reservar_hueco(hueco_t* hueco, uint32_t tamanio){
 }
 
 /**
+ * @brief genera un hueco nuevo con malloc
+ * 
+ * @param base 
+ * @param tamanio 
+ * @return hueco_t* 
+ */
+hueco_t* crear_hueco(uint32_t base, uint32_t tamanio){
+    hueco_t* nuevo_hueco = malloc(sizeof(hueco_t));
+    
+    if (nuevo_hueco == NULL) return NULL;
+    
+    nuevo_hueco->base = base;
+    nuevo_hueco->tamanio = tamanio;
+    return nuevo_hueco;
+}
+
+/**
+ * @brief destruye un hueco, aplicable a funciones de listas de las commons
+ * 
+ * @param hueco
+ */
+void destruir_hueco(void* hueco){
+    hueco_t* hueco_auxiliar = (hueco_t*) hueco;
+    free(hueco_auxiliar);
+}
+
+/**
  * @brief Crea e inicializa la estructura de un segmento
  * @param id_segmento 
  * @param base 
