@@ -24,7 +24,7 @@ pthread_mutex_t mutex_cpus;
 t_list *lista_procesos;
 t_list *lista_cpus;
 //otros
-memoria_t memoria_sistema;
+memoria_t* memoria_sistema;
 
 int main(int argc, char *argv[])
 {

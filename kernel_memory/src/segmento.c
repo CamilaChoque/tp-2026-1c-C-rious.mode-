@@ -9,10 +9,10 @@
  */
 
 hueco_t* buscar_hueco_libre(uint32_t tamanio){
-    int cantidad_huecos = list_size(memoria_sistema.lista_huecos);
+    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
     for(int i = 0; i < cantidad_huecos; i++)
     {
-        hueco_t* hueco_actual = list_get(memoria_sistema.lista_huecos, i);
+        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
         if(hueco_actual->tamanio >= tamanio)
         {
             return hueco_actual;
@@ -35,12 +35,12 @@ void reservar_hueco(hueco_t* hueco, uint32_t tamanio){
     }
     if(hueco->tamanio == tamanio) 
     {
-        int cantidad_huecos = list_size(memoria_sistema.lista_huecos);
+        int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
         for(int i = 0; i < cantidad_huecos; i++)
         {
-            if(list_get(memoria_sistema.lista_huecos, i) == hueco)
+            if(list_get(memoria_sistema->lista_huecos, i) == hueco)
             {
-                list_remove(memoria_sistema.lista_huecos, i);
+                list_remove(memoria_sistema->lista_huecos, i);
                 break;
             }
         }

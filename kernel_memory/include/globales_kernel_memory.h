@@ -5,7 +5,7 @@
 
 extern int socket_kernel_scheduler;
 extern char* basepath;
-extern memoria_t memoria_sistema;
+extern memoria_t *memoria_sistema;
 extern int tamanio_maximo_segmento;
 extern char *estrategia_alojamiento;
 extern int delay_instruccion;
