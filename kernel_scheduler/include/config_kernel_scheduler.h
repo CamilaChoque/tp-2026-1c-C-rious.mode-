@@ -44,7 +44,8 @@ extern sem_t sem_hay_cpu_libre;
 extern sem_t sem_hay_proceso_ready;
 extern sem_t sem_hay_proceso_new;
 extern sem_t sem_hay_proceso_block;
-extern sem_t sem_permitir_planificacion;
+extern sem_t sem_permitir_planificacion_CP;
+extern sem_t sem_permitir_planificacion_LP;
 
 
 t_config* obtener_config();

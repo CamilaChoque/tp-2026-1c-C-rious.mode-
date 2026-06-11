@@ -36,7 +36,8 @@ sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
-sem_t sem_permitir_planificacion;
+sem_t sem_permitir_planificacion_LP;
+sem_t sem_permitir_planificacion_CP;
 
 t_config *obtener_config()
 {
@@ -175,5 +176,6 @@ void inicializar_semaforos(){
     sem_init(&sem_hay_proceso_ready,  0, 0);
     sem_init(&sem_hay_proceso_new,    0, 0);
     sem_init(&sem_hay_proceso_block,  0, 0);
-    sem_init(&sem_permitir_planificacion,0,1);
+    sem_init(&sem_permitir_planificacion_LP,0,1);
+    sem_init(&sem_permitir_planificacion_CP,0,1);
 }

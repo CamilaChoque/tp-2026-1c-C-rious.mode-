@@ -336,6 +336,14 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_desalojados);
                 queue_push(cola_desalojados_ready,pcb);
                 pthread_mutex_unlock(&mtx_desalojados);
+
+                pthread_mutex_lock(&cpus_conectadas);
+                bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
+                pthread_mutex_unlock(&cpus_conectadas);
+                if(estan_libres){
+                    enviar_KM(VALIDAR_COMPACTACION,NULL);
+                }
+
                 break;
             }
             default:
@@ -552,16 +560,20 @@ void *atender_memoria(void *arg)
         case SOLICITUD_COMPACTACION:
         {
             //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
-            sem_wait(&sem_permitir_planificacion);
+            sem_wait(&sem_permitir_planificacion_LP);
+            sem_wait(&sem_permitir_planificacion_CP);
+            
 
             pthread_mutex_lock(&mtx_cpus);
             t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
             pthread_mutex_unlock(&mtx_cpus);
             list_iterate(cpu_ocupadas,enviar_desalojo);
             list_destroy(cpu_ocupadas);
-            fase_compactacion = true;
         }
-
+        case COMPACTACION_TERMINADA:{
+            sem_post(&sem_permitir_planificacion_LP);
+            sem_post(&sem_permitir_planificacion_CP);
+        }
         default:
             log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
             break;
@@ -805,6 +817,11 @@ void enviar_KM(op_code operacion, void *arg)
             agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
             agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);*/
             break;
+        }
+        case VALIDAR_COMPACTACION:{
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(0);
+            log_info(logger,"Enviado a KM VALIDAR_COMPACTACION");
         }
         default: {
             log_warning(logger,"Operacion inexistente");

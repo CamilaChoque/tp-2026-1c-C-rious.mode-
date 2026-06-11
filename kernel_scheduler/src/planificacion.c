@@ -11,6 +11,9 @@ t_cpu* despachar_proceso(t_pcb* pcb);
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
     while(1){
+        sem_wait(&sem_permitir_planificacion_LP);
+        sem_post(&sem_permitir_planificacion_LP);
+
         sem_wait(&sem_hay_proceso_new);
         pthread_mutex_lock(&mtx_new);
         pcb=(t_pcb*)queue_pop(cola_new);
@@ -29,18 +32,26 @@ void planificador_corto_plazo()
 {
     t_pcb* pcb;
     while(1) {
-        sem_wait(&sem_permitir_planificacion);
-        sem_post(&sem_permitir_planificacion);
+        sem_wait(&sem_permitir_planificacion_CP);
+        sem_post(&sem_permitir_planificacion_CP);
 
-        sem_wait(&sem_hay_proceso_ready);
         sem_wait(&sem_hay_cpu_libre);
 
-        pthread_mutex_lock(&mtx_ready);
-        pcb = (t_pcb*)queue_pop(cola_ready);
-        pthread_mutex_unlock(&mtx_ready);
+        pthread_mutex_lock(&mtx_desalojados);
+        if(list_is_empty(cola_desalojados_ready)){
+        pthread_mutex_unlock(&mtx_desalojados);
+            sem_wait(&sem_hay_proceso_ready);
+            pthread_mutex_lock(&mtx_ready);
+            pcb = (t_pcb*)queue_pop(cola_ready);
+            pthread_mutex_unlock(&mtx_ready);
 
-        ejecutar_algoritmo(pcb);
-        
+            ejecutar_algoritmo(pcb);
+        }else{
+            pthread_mutex_lock(&mtx_desalojados);
+            pcb = (t_pcb*)queue_pop(cola_desalojados_ready);
+            pthread_mutex_unlock(&mtx_desalojados);
+            pasar_a_exec(pcb);//duda : sera ejecutado por replanificacion?
+        }
     }
 }
 
