@@ -572,7 +572,8 @@ void aceptar_conexion(int socket_cliente)
 }
 
 void actualizar_times_total_procesos(){
-    uint64_t time_actual = obtener_time_actual_ms();        
+    uint64_t time_actual = obtener_time_actual_ms();       
+    //necesario xq modifica a la lista de bloqueos, lista global 
     pthread_mutex_lock(&mtx_block);
     t_list_iterator* bloqueados = list_iterator_create(l_block);
     

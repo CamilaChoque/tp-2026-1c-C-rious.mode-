@@ -96,6 +96,20 @@ void pasar_a_ready(t_pcb* pcb){
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
 }
 
+void pasar_a_susp_ready(t_pcb* pcb){
+    estados_t estado_anterior = pcb->estado;
+    pcb->estado = SUSP_READY;
+
+    pthread_mutex_lock(&mtx_ready);
+    queue_push(cola_ready,pcb);
+    pthread_mutex_unlock(&mtx_ready);
+
+    sem_post(&sem_hay_proceso_ready);
+
+    log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
+}
+
+
 void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=BLOCK;

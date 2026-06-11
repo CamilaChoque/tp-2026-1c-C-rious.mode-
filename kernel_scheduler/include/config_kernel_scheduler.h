@@ -22,6 +22,7 @@ extern t_log_level log_level;
 
 extern t_queue* cola_new;
 extern t_queue* cola_ready;
+extern t_queue* cola_susp_ready;
 
 extern t_list* l_block;
 extern t_list* l_exec;
@@ -31,6 +32,7 @@ extern t_list* ios_conectadas;
 
 extern pthread_mutex_t mtx_new;
 extern pthread_mutex_t mtx_ready;
+extern pthread_mutex_t mtx_susp_ready;
 extern pthread_mutex_t mtx_block;
 extern pthread_mutex_t mtx_exec;
 extern pthread_mutex_t mtx_cpus;
