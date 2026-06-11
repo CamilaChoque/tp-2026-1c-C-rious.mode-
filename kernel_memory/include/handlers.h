@@ -9,6 +9,8 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
 void enviar_op_code(int socket_cliente, op_code codigo);
 void enviar_paquete_con_pid (int socket_cliente, op_code codigo, uint32_t pid);
 void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_list *lista_procesos);
+void stdin_handler(int socket_cliente, t_buffer *buffer_stdin);
+void stdout_handler(int socket_cliente, t_buffer *buffer_stdout);
 
 // del CPU handler
 void atender_cpu(int socket_cpu);

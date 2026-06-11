@@ -11,6 +11,7 @@ memoria_t* inicializar_memoria_del_sistema (uint32_t tamanio_inicial){
         perror("No hay memoria suficiente para inicializar la memoria del sistema");
         exit(EXIT_FAILURE);
     }
+    log_debug(logger, "llegue hasta la parte de mem_sistema");
     memoria_sist->tamanio_total = tamanio_inicial;
     memoria_sist->tamanio_libre = tamanio_inicial;
     memoria_sist->lista_huecos = list_create();
