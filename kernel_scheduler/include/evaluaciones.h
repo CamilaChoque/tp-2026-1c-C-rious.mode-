@@ -23,4 +23,7 @@ bool por_cpu(void* arg1,void* arg2);
 bool por_pid_en_cpu(void* arg1, void* arg2);
 bool por_io_id(void* arg1, void* arg2);
 
+bool esta_ocupada_cpu(void* arg);
+void enviar_desalojo(void* arg);
+
 #endif

@@ -543,7 +543,7 @@ void *atender_memoria(void *arg)
         case SOLICITUD_COMPACTACION:
         {
             //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
-            t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada);
+            t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
             list_iterate(cpu_ocupadas,enviar_desalojo);
             list_destroy(cpu_ocupadas);
         }
@@ -720,50 +720,13 @@ void enviar_CPU(op_code operacion, void *arg)
     t_paquete *paquete = NULL;
     switch (operacion)
     {
-        //no recibimos aun de KM porque recien estamos check 3
-        /*case MEM_ALLOC:
-        
-        case MEM_FREE:{
-            t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
-            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
-            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->tamanio);
-            break;
-        }*/
-            
-        case SYSCALL_STDIN:{
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
-            log_info(logger,"Enviado a KM SYSCALL_STDin");
-            /*t_pedido_km *pedido = (t_pedido_km*) arg;
-            uint32_t longitud = strlen(pedido->caracteres_leidos);
-
-            uint32_t tamanio_buffer = sizeof(uint32_t)*3+longitud; //pid,tamanio,direc + longitud
+        case DESALOJAR_POR_COMPACTACION:{
+            uint32_t pid = *(uint32_t*)arg;
+            uint32_t tamanio_buffer = sizeof(uint32_t);
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
-            
-            agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
-            agregar_string_a_buffer(paquete->buffer, longitud, pedido->caracteres_leidos);
-            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);*/
+            agregar_uint32_a_buffer(paquete->buffer,pid);
         break;
-        }
-
-        case SYSCALL_STDOUT:
-        {
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
-            log_info(logger,"Enviado a KM SYSCALL_STDOUT");
-            //comentaod xq KM todavia no lo recibe
-            /*t_cxt_std *pedido = (t_cxt_std *)arg;
-            uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_fisica+tamanio
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(tamanio_buffer);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);*/
-            break;
         }
         default: {
             log_warning(logger,"Operacion inexistente");

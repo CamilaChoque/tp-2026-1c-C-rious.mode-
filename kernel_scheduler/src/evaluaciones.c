@@ -126,10 +126,10 @@ bool por_io_id(void* arg1, void* arg2){
 
 void enviar_desalojo(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
-    enviar_CPU(DESALOJO_POR_COMPACTACION,cpu->proceso_actual->pid);
+    enviar_CPU(DESALOJAR_POR_COMPACTACION,cpu->proceso_actual->pid);
 }
 
-bool esta_ocupada(void* arg){
+bool esta_ocupada_cpu(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     return cpu->estado==OCUPADO;
 }
