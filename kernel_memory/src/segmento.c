@@ -114,3 +114,40 @@ void actualizar_memoria_libre(uint32_t tamanio)
     memoria_sistema->tamanio_libre -= tamanio;
 }
 
+//Crear segmento 
+
+void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento,uint32_t tamanio)
+{
+    //verifico si el tamaño que piden es mayor al que tengo en memoria
+    if(tamanio > memoria_sistema->tamanio_total)
+    {
+        log_error(logger, "Segmento mayor al tamaño total de memoria");
+        enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+        return;
+    }
+    //seccion critica, 
+    pthread_mutex_lock(&memoria_sistema->mutex);
+
+    //busco hueco disponible
+    hueco_t* hueco_libre = buscar_hueco_libre(tamanio);
+    if(hueco_libre != NULL)
+    {
+        uint32_t base_segmento = hueco_libre->base;
+        reservar_hueco( hueco_libre, tamanio);
+        t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
+        if(proceso == NULL)
+        {
+            pthread_mutex_unlock(&memoria_sistema->mutex);
+            log_error(logger, "PID %u inexistente", pid);
+            return;
+        }
+        segmento_t* nuevo_segmento = crear_estructura_segmento(id_segmento, pid, base_segmento, tamanio);
+        agregar_segmento_a_tabla(proceso,nuevo_segmento);
+        agregar_segmento_lista_global(nuevo_segmento);
+        actualizar_memoria_libre(tamanio);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        log_info(logger, "## PID: %u - Segmento Creado %u - Tamaño: %u", pid, id_segmento, tamanio);
+        enviar_op_code(socket_kernel_scheduler, SEGMENTO_CREADO);
+        return;
+    }
+    // si no hay hueco disponible 
