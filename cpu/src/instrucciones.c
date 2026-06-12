@@ -149,6 +149,9 @@ void ejecutar_mov_in(char *registro_datos)
  */
 void ejecutar_mov_out(char *registro_datos)
 {
+    uint32_t direccion_logica = g_registros_cpu->DI;
+    int dato = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_datos));
+    uint32_t direccion_fisica = mmu_traducir(direccion_logica);
     // TODO: guardar en memoria
     (g_registros_cpu->pc)++;
 }
