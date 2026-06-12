@@ -200,7 +200,7 @@ void *atender_cpu(void *arg)
                     enviar_interrupcion(cpu_actual, INTERRUPCION);
                     enviar_IO(IO_SLEEP, proceso);
                 }
-
+            
             pasar_a_block(proceso, cpu_actual);
             break;
         }
@@ -440,8 +440,15 @@ void *atender_io(void *arg)
                         free(proceso_extraido->contexto_io);
                         proceso_extraido->contexto_io = NULL;
                     }
-                    log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
-                    pasar_a_ready(proceso_extraido);
+                    
+                    if(proceso->estado==BLOCK){
+                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
+                        pasar_a_ready(proceso);
+                    }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
+                        log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",io_actual->proceso_actual->pid);
+                        pasar_a_susp_ready(proceso);
+                    }
+
                 }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
                     pthread_mutex_lock(&mtx_block);
@@ -504,50 +511,65 @@ void *atender_memoria(void *arg)
         switch (cod_op)
         {
 
-        case RESPUESTA_LECTURA_MEMORIA: // STDIN
-        {
-            uint32_t pid = recv_pid(socket);
-            t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
-            if (proceso != NULL)
+            case RESPUESTA_LECTURA_MEMORIA: // STDIN
             {
-                log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
-                pasar_a_ready(proceso);
+                uint32_t pid = recv_pid(socket);
+                t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
+                if (proceso != NULL)
+                {
+                    log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
+                    if(proceso->estado==BLOCK){
+                        pasar_a_ready(proceso);
+                    }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
+                        pasar_a_susp_ready(proceso);
+                    }
+                    
+                    
+                }
+                else
+                {
+                    log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", proceso->pid);
+                }
+                break;
             }
-            else
+
+            case RESPUESTA_ESCRITURA_MEMORIA: // del STDOUT
             {
-                log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", proceso->pid);
-            }
-            break;
-        }
+                t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
+                pedido->pid=recv_pid(socket);
+                pedido->bytes=recv_string(socket);
+                
+                pthread_mutex_lock(&mtx_block);
+                t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pedido->pid);
+                pthread_mutex_unlock(&mtx_block);
+                if(proceso != NULL)
+                {
+                    proceso->contexto_io = (t_pedido_io_stdout*)pedido;
+                    enviar_IO(IO_STDOUT,proceso);
+                } else {
+                    free(pedido);
+                }
+                
 
-        case RESPUESTA_ESCRITURA_MEMORIA: // del STDOUT
-        {
-            t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
-            pedido->pid=recv_pid(socket);
-            pedido->bytes=recv_string(socket);
-            
-            pthread_mutex_lock(&mtx_block);
-            t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pedido->pid);
-            pthread_mutex_unlock(&mtx_block);
-            if(proceso != NULL)
+                break;
+            }
+
+            case PROCESO_CREADO:
             {
-                proceso->contexto_io = (t_pedido_io_stdout*)pedido;
-                enviar_IO(IO_STDOUT,proceso);
-            } else {
-                free(pedido);
+                sem_post(&sem_proceso_creado);
+                break;
             }
-            
 
-            break;
-        }
+            case HAY_ESPACIO:{
+                t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_susp_ready,mayor_privilegio);
 
-        case PROCESO_CREADO:
-        {
-            sem_post(&sem_proceso_creado);
-            break;
-        }
+                enviar_KM(DES_SUSPENDER_PROCESO,proceso_obtenido->pid);
+                pasar_a_ready(proceso_obtenido); //podria susp-block a block, péro tengo dudas
+                break;
+            }
+                
 
-        case MEMORIA_ASIGNADA:
+            case MEMORIA_ASIGNADA:
         {
             uint32_t pid_recibido = recv_pid(socket);
             
@@ -575,9 +597,11 @@ void *atender_memoria(void *arg)
             log_destroy(logger);
             EXIT(EXIT_FAILURE); //finalizamos KS
         }
-        default:
-            log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
-            break;
+        default:{
+                log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
+                break;
+            }
+                
         }
     }
     return NULL;
@@ -598,6 +622,22 @@ void aceptar_conexion(int socket_cliente)
     }else{
         pthread_detach(hilo_cliente);
     }
+}
+
+void actualizar_times_total_procesos(){
+    uint64_t time_actual = obtener_time_actual_ms();       
+    //necesario xq modifica a la lista de bloqueos, lista global 
+    pthread_mutex_lock(&mtx_block);
+    t_list_iterator* bloqueados = list_iterator_create(l_block);
+    
+    while(list_iterator_has_next(bloqueados)) {
+        t_pcb* bloqueado = list_iterator_next(bloqueados);
+        if(bloqueado->estado==SUSP_BLOCK){
+            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
+        }
+    }
+    list_iterator_destroy(bloqueados);
+    pthread_mutex_unlock(&mtx_block);
 }
 
 void iniciar_detencion_cpu(void (*operacion)(void*)){
@@ -842,6 +882,15 @@ void enviar_KM(op_code operacion, void *arg)
             agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
             agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);*/
             break;
+        }
+        case SUSPENDER_PROCESO:
+        case DES_SUSPENDER_PROCESO:
+        {
+            uint32_t pid = *(uint32_t *)arg;
+            uint32_t tamanio_buffer = sizeof(uint32_t);
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(tamanio_buffer);
+            agregar_uint32_a_buffer(paquete->buffer, pid);
         }
         case VALIDAR_COMPACTACION:{
             paquete = crear_paquete(operacion);

@@ -55,6 +55,9 @@ void planificador_corto_plazo()
     }
 }
 
+/*void planificador_mediano_plazo(){
+    
+}*/
 void ejecutar_algoritmo (t_pcb* pcb){
     if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
         ejecutar_FIFO(pcb);
@@ -75,7 +78,7 @@ void ejecutar_RR(t_pcb* pcb)
     cpu->proceso_actual=pcb;
 
     // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
-    pthread_create(&(cpu->h_quantum), NULL, contador_tiempo, (void*)cpu);
+    pthread_create(&(cpu->h_quantum), NULL, contador_quantum, (void*)cpu);
     pthread_detach(cpu->h_quantum);
 }
 
@@ -108,13 +111,30 @@ void pasar_a_ready(t_pcb* pcb){
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
 }
 
+void pasar_a_susp_ready(t_pcb* pcb){
+    estados_t estado_anterior = pcb->estado;
+    pcb->estado = SUSP_READY;
+
+    pthread_mutex_lock(&mtx_susp_ready);
+    list_add(l_susp_ready,pcb);
+    pthread_mutex_unlock(&mtx_susp_ready);
+
+    //sem_post(&sem_hay_proceso_ready);
+
+    log_info(logger, "## (%d) Pasa del estado %s al estado SUSP-READY", pcb->pid, estado_a_string(estado_anterior));
+}
+
+
 void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=BLOCK;
-        
+    
     pthread_mutex_lock(&mtx_block);
     list_add(l_block,proceso);
     pthread_mutex_unlock(&mtx_block);
+
+    pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
+    pthread_detach(proceso->h_espera);
 
     pthread_mutex_lock(&mtx_cpus);
     cpu->estado = LIBRE;
@@ -123,7 +143,15 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     sem_post(&sem_hay_cpu_libre);
     sem_post(&sem_hay_proceso_block);
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
-    
+}
+
+void pasar_a_susp_block(t_pcb* proceso){
+    estados_t estado_anterior = proceso->estado;
+    proceso->estado=SUSP_BLOCK;
+
+    enviar_KM(SUSPENDER_PROCESO,proceso->pid);
+    proceso->tiempo_ingreso_suspension = obtener_time_actual_ms();
+    log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
 }
 
 void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
@@ -156,7 +184,7 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 }
 
 
-void* contador_tiempo(void* arg){
+void* contador_quantum(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
     usleep(tiempo_quantum*1000); //usleep: entiende microsegundos
@@ -165,6 +193,15 @@ void* contador_tiempo(void* arg){
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
+}
+
+void* contador_espera(void *arg){
+    t_pcb* proceso = (t_pcb*)arg;
+    int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
+    usleep(tiempo_suspension*1000); //usleep: entiende microsegundos
+    
+    pasar_a_susp_block(proceso);
+    return NULL; 
 }
 
 
@@ -184,4 +221,10 @@ void cancelar_quantum(int socket)
         }
     }
     
+}
+
+uint64_t obtener_time_actual_ms(){
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC,&time);
+    return (uint64_t)(ts.tv_sec * 1000) + (uint64_t)(ts.tv_nsec / 1000000);
 }

@@ -17,6 +17,7 @@ char* algoritmo;
 uint32_t pid_global=0;
 t_queue* cola_new;
 t_queue* cola_ready;
+t_list* l_susp_ready;
 t_queue* cola_desalojados_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
@@ -24,6 +25,7 @@ t_list* l_exec;
 
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
+pthread_mutex_t mtx_susp_ready;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
@@ -36,6 +38,7 @@ sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
+sem_t sem_hay_proceso_bloqueado;
 sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
 
@@ -119,6 +122,7 @@ void inicializar(char* path_proceso_inicial)
     cola_new       = queue_create();
     cola_ready     = queue_create();
     cola_desalojados_ready = queue_create();
+    l_susp_ready   = list_create();
     l_block        = list_create();
     l_exec         = list_create();
     cpus_conectadas = list_create();
@@ -161,6 +165,7 @@ void inicializar(char* path_proceso_inicial)
 
 void inicializar_mutex(){
     pthread_mutex_init(&mtx_ready, NULL);
+    pthread_mutex_init(&mtx_susp_ready, NULL);
     pthread_mutex_init(&mtx_cpus, NULL);
     pthread_mutex_init(&mtx_block,NULL);
     pthread_mutex_init(&mtx_exec,NULL);

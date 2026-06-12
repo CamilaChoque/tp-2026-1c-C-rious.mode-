@@ -124,6 +124,24 @@ bool por_io_id(void* arg1, void* arg2){
     return proceso->id_io_esperada ==id_io_liberada;
 }*/
 
+void *mayor_privilegio(void* a, void* b){ //mayor prioridad o sino menor suspension
+    t_pcb *procesoA = (t_pcb*) a;
+    t_pcb *procesoB = (t_pcb*) b;+
+    if(procesoA->prioridad < procesoB->prioridad){
+        return procesoA;
+    }else if(procesoA->prioridad==procesoB->prioridad){
+        return min_time_suspension(procesoA,procesoB);
+    }else{
+        return procesoB;
+    }
+    
+}
+
+void *min_time_suspension(t_pcb* procesoA, t_pcb* procesoB){
+    actualizar_times_total_procesos();
+    return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
+}
+
 void enviar_desalojo_compactacion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     enviar_CPU(DESALOJAR_POR_COMPACTACION,cpu->proceso_actual->pid);
