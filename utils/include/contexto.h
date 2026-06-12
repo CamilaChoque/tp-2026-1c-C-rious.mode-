@@ -22,7 +22,7 @@ typedef struct
 
 typedef struct
 {
-    t_list *segementos;
+    t_list *segmentos;
 } t_tabla_segmentos;
 
 typedef struct
