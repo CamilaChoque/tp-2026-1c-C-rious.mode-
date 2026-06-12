@@ -22,6 +22,7 @@ void atender_cpu(int socket_cpu)
 
         case OBTENER_INSTRUCCION:
             t_buffer *buffer_obtener_instruccion = obtener_buffer(socket_cpu);
+            usleep(delay_instruccion * 1000); //nos pasan en milisegundos y la funcion recibe en microsegundos
             enviar_instruccion_handler(socket_cpu, buffer_obtener_instruccion, lista_procesos);
             liberar_buffer(buffer_obtener_instruccion);
             break;
@@ -82,19 +83,24 @@ void enviar_instruccion_handler(int socket_cpu, t_buffer *buffer, t_list *lista_
         return;
     }
     uint32_t pc = leer_uint32_de_buffer(buffer); // pcb->registros.pc;
-    if (pc >= list_size(pcb->instrucciones))
+
+    if (pc > list_size(pcb->instrucciones))
     {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PC fuera de rango - PID: %d", pid);
+        enviar_op_code(socket_cpu, INSTRUCCION_FUERA_DE_RANGO);
         return;
     }
+
     char *instruccion = list_get(pcb->instrucciones, pc);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
     uint32_t len = strlen(instruccion);
     t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t) + len);
     agregar_string_a_buffer(buffer_envio, len, instruccion);
-    t_paquete *paquete = crear_paquete(ENVIAR_INSTRUCCION);
+    op_code envio = ENVIAR_INSTRUCCION;
+    if (pc == list_size(pcb->instrucciones)){envio = ULTIMA_INSTRUCCION;}
+    t_paquete *paquete = crear_paquete(envio);
     paquete->buffer = buffer_envio;
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);

@@ -6,22 +6,25 @@ int socket_cpu;
 int socket_memory_stick;
 int socket_kernel_scheduler;
 int socket_swap;
-//config y logs
-char *puerto;
+//config 
 t_config *config;
-t_log *logger;
+char *puerto;
 t_log_level log_level;
+char *basepath = NULL; 
+int tamanio_maximo_segmento;
+char *estrategia_alojamiento;
+int delay_instruccion;
+int delay_compactacion;
+//log
+t_log *logger;
 //semaforos
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
-pthread_mutex_t mutex_lista_memory_sticks;
 //listas
 t_list *lista_procesos;
 t_list *lista_cpus;
-t_list *lista_memory_sticks;
 //otros
-char *basepath = NULL; 
-memoria_t memoria_sistema;
+memoria_t* memoria_sistema;
 
 int main(int argc, char *argv[])
 {
@@ -47,13 +50,11 @@ int main(int argc, char *argv[])
 
     lista_procesos = list_create();
     lista_cpus = list_create();
-    lista_memory_sticks = list_create();
 
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
-    pthread_mutex_init(&mutex_lista_memory_sticks, NULL);
 
-    inicializar_memoria_del_sistema(0);
+    memoria_sistema = inicializar_memoria_del_sistema(0);
 
     socket_servidor = iniciar_servidor(puerto);
     log_info(logger, "Servidor listo para recibir cliente");
@@ -62,6 +63,7 @@ int main(int argc, char *argv[])
 
     // config_destroy(config);
     // log_destroy(logger);
+    free(memoria_sistema);
     return 0;
 }
 
@@ -128,16 +130,14 @@ void *atender_cliente(void *arg)
         uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
         liberar_buffer(buffer_memory_stick);
 
-        monitor_agregar_memoria_total(tamanio_ms);
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
         monitor_agregar_memory_stick_lista (ms);
 
         log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
-        atender_memory_stick(ms);
-
+       /* atender_memory_stick(ms);
         //si sale de atender cierra todo, y deberia mandar un BSOD a ks
         pthread_mutex_destroy(&ms->mutex_ms);
-        free(ms);
+        free(ms); */
         break;
 
     case SWAP:
@@ -179,6 +179,10 @@ t_config *obtener_config(char *config_path)
     puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     basepath = config_get_string_value(config, "SCRIPTS_BASEPATH");
+    delay_compactacion = config_get_int_value(config, "COMPACTION_DELAY");
+    delay_instruccion = config_get_int_value(config, "INSTRUCTION_DELAY");
+    tamanio_maximo_segmento = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+    estrategia_alojamiento = config_get_string_value (config, "ALLOCATION_STRATEGY");
 
     printf("Config cargado correctamente.\n");
 

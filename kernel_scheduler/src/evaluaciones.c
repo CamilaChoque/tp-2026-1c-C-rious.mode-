@@ -33,7 +33,8 @@ char* cod_op_a_string(op_code cod_op)
         case SYSCALL_EXIT:      return "SYSCALL_EXIT";
         case SYSCALL_INIT_PROC: return "SYSCALL_INIT_PROC";
         case FIN_IO:            return "FIN_IO";
-        case PROCESO_DESALOJADO: return "PROCESO_DESALOJADO";
+        case PROCESO_DESALOJADO_COMPACTACION: return "PROCESO_DESALOJADO_COMPACTACION";
+        case PROCESO_DESALOJADO_FIN_QUANTUM: return "PROCESO_DESALOJADO_FIN_QUANTUM";
         default:                return "DESCONOCIDO";
     }
 }
@@ -123,3 +124,42 @@ bool por_io_id(void* arg1, void* arg2){
 
     return proceso->id_io_esperada ==id_io_liberada;
 }*/
+
+void *mayor_privilegio(void* a, void* b){ //mayor prioridad o sino menor suspension
+    t_pcb *procesoA = (t_pcb*) a;
+    t_pcb *procesoB = (t_pcb*) b;
+    if(procesoA->prioridad < procesoB->prioridad){
+        return procesoA;
+    }else if(procesoA->prioridad==procesoB->prioridad){
+        return min_time_suspension(procesoA,procesoB);
+    }else{
+        return procesoB;
+    }
+    
+}
+
+void *min_time_suspension(t_pcb* procesoA, t_pcb* procesoB){
+    actualizar_times_total_procesos();
+    return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
+}
+
+void enviar_desalojo_compactacion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_CPU(DESALOJAR_POR_COMPACTACION,cpu->proceso_actual->pid);
+}
+void enviar_desalojo_corrupcion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_CPU(DESALOJAR_POR_CORRUPCION,cpu->proceso_actual->pid);
+}
+
+bool esta_ocupada_cpu(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    return cpu->estado==OCUPADO;
+}
+
+void finalizar_proceso_por_bsod(void* arg){
+    t_pcb *pcb = (t_pcb*) arg;
+    if (pcb != NULL) {
+        pasar_a_exit(pcb, "BSOD");
+    }
+}

@@ -20,36 +20,37 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 liberar_buffer(buffer_finalizar_proceso);
                 break;
 
-        case ENVIAR_MOCK:
-            uint32_t valor_fijo = 5;
-            t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t));
-            agregar_uint32_a_buffer(buffer_envio, valor_fijo);
-            t_paquete *paquete_envio = crear_paquete(ENVIAR_MOCK);
-            paquete_envio->buffer = buffer_envio;
-            enviar_paquete(paquete_envio, socket_kernel_scheduler);
-            eliminar_paquete(paquete_envio);
-            break;
+            case ENVIAR_MOCK:
+                uint32_t valor_fijo = 5;
+                t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t));
+                agregar_uint32_a_buffer(buffer_envio, valor_fijo);
+                t_paquete *paquete_envio = crear_paquete(ENVIAR_MOCK);
+                paquete_envio->buffer = buffer_envio;
+                enviar_paquete(paquete_envio, socket_kernel_scheduler);
+                eliminar_paquete(paquete_envio);
+                break;
 
-        case SYSCALL_STDIN:
-            usleep(2000);
-            enviar_op_code(socket_kernel_scheduler, RESPUESTA_LECTURA_MEMORIA);
-            break;
+            case SYSCALL_STDIN:
+                t_buffer *buffer_stdin = crear_buffer(sizeof(uint32_t)*3);
+                stdin_handler(socket_kernel_scheduler, buffer_stdin);
+                liberar_buffer(buffer_stdin);
+                break;
 
-        case SYSCALL_STDOUT:
-            usleep(2000);
-            enviar_op_code(socket_kernel_scheduler, RESPUESTA_ESCRITURA_MEMORIA);
-            break;
+            case SYSCALL_STDOUT:
+                t_buffer *buffer_stdout = crear_buffer(sizeof(uint32_t)*3);
+                stdout_handler(socket_kernel_scheduler, buffer_stdout);
+                liberar_buffer(buffer_stdout);
+                break;
 
-        case HANDSHAKE_ERROR:
-            log_error(logger, "Se desconectó el kernel scheduler");
-            // eliminar_paquete(paquete);
-            close(socket_kernel_scheduler);
-            return;
+            case HANDSHAKE_ERROR:
+                log_error(logger, "Se desconectó el kernel scheduler");
+                close(socket_kernel_scheduler);
+                return;
 
-        default:
-            log_error(logger, "Operacion desconocida kernel scheduler");
-            break;
-        }
+            default:
+                log_error(logger, "Operacion desconocida kernel scheduler");
+                break;
+            }
     }
 }
 
@@ -76,12 +77,14 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
         list_add(lista_procesos, procesoNuevo);
         pthread_mutex_unlock(&mutex_procesos);
         log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
-        enviar_op_code(socket_cliente,  pid, PROCESO_CREADO);
+        //enviar_op_code(socket_cliente,  pid, PROCESO_CREADO);
+        enviar_paquete_con_pid (socket_cliente, PROCESO_CREADO, pid);
     }
     else
     {
         log_info(logger, "algo fallo en la creacion del proceso");
-        enviar_op_code(socket_cliente, pid, HANDSHAKE_ERROR);
+        enviar_paquete_con_pid (socket_cliente, HANDSHAKE_ERROR, pid);
+        //enviar_op_code(socket_cliente, pid, HANDSHAKE_ERROR);
     }
     free(path);
 }
@@ -92,22 +95,37 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
  * @param socket_cliente a quien se lo envia
  * @param codigo el op_code
  */
-void enviar_op_code(int socket_cliente, uint32_t pid, op_code codigo)
+void enviar_op_code(int socket_cliente, op_code codigo)
 {
     int bytes_enviados;
 
-    bytes_enviados = send(socket_cliente, &pid, sizeof(uint32_t), 0);
+    /*bytes_enviados = send(socket_cliente, &pid, sizeof(uint32_t), 0);
     if (bytes_enviados == -1)
     {
         perror("ERROR: No se pudo enviar el PID");
         return;
-    }
+    }*/
     bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
     if (bytes_enviados == -1)
     {
         perror("ERROR: No se pudo enviar el codigo de operación");
         return;
     }
+}
+/**
+ * @brief envia un paquete que tiene el pid que pasas
+ * 
+ * @param socket_cliente 
+ * @param codigo 
+ * @param pid 
+ */
+void enviar_paquete_con_pid (int socket_cliente, op_code codigo, uint32_t pid){
+    t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(buffer_envio, pid);
+    t_paquete* paquete_envio = crear_paquete (codigo);
+    paquete_envio->buffer = buffer_envio;
+    enviar_paquete(paquete_envio, socket_cliente);
+    eliminar_paquete(paquete_envio);
 }
 
 /**
@@ -147,4 +165,34 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_
     destruir_proceso(pcb);
     log_info(logger, "## PID: %d - Proceso Finalizado", pid);
     enviar_op_code(socket_kernel_scheduler, PROCESO_FINALIZADO);
+}
+
+void stdin_handler(int socket_cliente, t_buffer *buffer_stdin){
+    uint32_t pid = leer_uint32_de_buffer(buffer_stdin);
+    uint32_t longitud;
+    char* caracteres_leidos = leer_string_de_buffer(buffer_stdin, &longitud);
+    uint32_t direccion_fisica = leer_uint32_de_buffer(buffer_stdin);
+    escritura_memory_stick_general_mutex(pid, direccion_fisica, longitud, caracteres_leidos);
+    enviar_paquete_con_pid(socket_cliente, RESPUESTA_ESCRITURA_MEMORIA, pid);
+
+}
+
+void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){
+    uint32_t pid = leer_uint32_de_buffer(buffer_stdout);
+    uint32_t tamanio = leer_uint32_de_buffer(buffer_stdout);
+    uint32_t direccion_fisica = leer_uint32_de_buffer(buffer_stdout);
+
+    void* datos_leidos = malloc(tamanio);
+    if (datos_leidos == NULL){
+        log_error(logger, "Fallo Malloc en STDOUT");
+        exit(EXIT_FAILURE); 
+    }
+    lectura_memory_stick_general_mutex(pid, direccion_fisica, tamanio, datos_leidos);
+    t_paquete *paquete = crear_paquete(RESPUESTA_LECTURA_MEMORIA);
+    t_buffer *buffer = crear_buffer((sizeof(uint32_t) * 2) + tamanio);
+    agregar_uint32_a_buffer(buffer, pid);
+    agregar_string_a_buffer(buffer, tamanio, (char*) datos_leidos);
+    paquete->buffer = buffer;
+    enviar_paquete(paquete, socket_cliente);
+    eliminar_paquete(paquete);
 }
