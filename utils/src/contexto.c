@@ -9,7 +9,7 @@
 t_buffer *serializar_contexto(t_contexto *contexto)
 {
     uint32_t size_buffer = sizeof(uint32_t) + sizeof(t_registros) + sizeof(uint32_t);
-    uint32_t cantidad_segmentos = list_size(contexto->tabla_segmentos->segementos);
+    uint32_t cantidad_segmentos = list_size(contexto->tabla_segmentos->segmentos);
 
     size_buffer += cantidad_segmentos * (sizeof(uint32_t) * 3);
     t_buffer *buffer = crear_buffer(size_buffer);
@@ -29,7 +29,7 @@ t_buffer *serializar_contexto(t_contexto *contexto)
 
     for (int i = 0; i < cantidad_segmentos; i++)
     {
-        t_segmento *segmento = list_get(contexto->tabla_segmentos->segementos, i);
+        t_segmento *segmento = list_get(contexto->tabla_segmentos->segmentos, i);
         agregar_uint32_a_buffer(buffer, segmento->id);
         agregar_uint32_a_buffer(buffer, segmento->base);
         agregar_uint32_a_buffer(buffer, segmento->limite);
@@ -47,7 +47,7 @@ t_contexto *deserializar_contexto(t_buffer *buffer)
     t_contexto *contexto = malloc(sizeof(t_contexto));
     contexto->registros = malloc(sizeof(t_registros));
     contexto->tabla_segmentos = malloc(sizeof(t_tabla_segmentos));
-    contexto->tabla_segmentos->segementos = list_create();
+    contexto->tabla_segmentos->segmentos = list_create();
     contexto->pid = leer_uint32_de_buffer(buffer);
     contexto->registros->pc = leer_uint32_de_buffer(buffer);
     contexto->registros->AX = leer_uint8_de_buffer(buffer);
@@ -69,7 +69,7 @@ t_contexto *deserializar_contexto(t_buffer *buffer)
         segmento->id = leer_uint32_de_buffer(buffer);
         segmento->base = leer_uint32_de_buffer(buffer);
         segmento->limite = leer_uint32_de_buffer(buffer);
-        list_add(contexto->tabla_segmentos->segementos, segmento);
+        list_add(contexto->tabla_segmentos->segmentos, segmento);
     }
 
     return contexto;
