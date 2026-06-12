@@ -23,4 +23,12 @@ bool por_cpu(void* arg1,void* arg2);
 bool por_pid_en_cpu(void* arg1, void* arg2);
 bool por_io_id(void* arg1, void* arg2);
 
+void *mayor_privilegio(void* a, void* b);
+void *min_time_suspension(t_pcb* procesoA, t_pcb* procesoB);
+
+bool esta_ocupada_cpu(void* arg);
+void enviar_desalojo_compactacion(void* arg);
+void enviar_desalojo_corrupcion(void* arg);
+void finalizar_proceso_por_bsod(void* arg);
+
 #endif
