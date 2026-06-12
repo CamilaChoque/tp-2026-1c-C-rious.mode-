@@ -24,9 +24,6 @@ void* contador_quantum(void* arg);
 void* contador_espera(void* arg);
 void cancelar_quantum(int socket);
 
-
-void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
-
 uint64_t obtener_time_actual_ms();
 
 #endif

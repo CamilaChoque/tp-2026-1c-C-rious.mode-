@@ -333,13 +333,22 @@ void *atender_cpu(void *arg)
             
             case PROCESO_DESALOJADO_COMPACTACION:
             {
+                uint32_t pid_buscado = recv_pid(socket);
+                if(pid_buscado==-1){
+                    log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
+                    break;
+                }
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
+                pthread_mutex_unlock(&mtx_exec);
+
                 pthread_mutex_lock(&mtx_desalojados);
-                queue_push(cola_desalojados_ready,pcb);
+                queue_push(cola_desalojados_ready,proceso);
                 pthread_mutex_unlock(&mtx_desalojados);
 
-                pthread_mutex_lock(&cpus_conectadas);
+                pthread_mutex_lock(&mtx_cpus);
                 bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
-                pthread_mutex_unlock(&cpus_conectadas);
+                pthread_mutex_unlock(&mtx_cpus);
                 if(estan_libres){
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }
@@ -441,12 +450,12 @@ void *atender_io(void *arg)
                         proceso_extraido->contexto_io = NULL;
                     }
                     
-                    if(proceso->estado==BLOCK){
+                    if(proceso_extraido->estado==BLOCK){
                         log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
-                        pasar_a_ready(proceso);
-                    }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
+                        pasar_a_ready(proceso_extraido);
+                    }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
                         log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",io_actual->proceso_actual->pid);
-                        pasar_a_susp_ready(proceso);
+                        pasar_a_susp_ready(proceso_extraido);
                     }
 
                 }else{
@@ -563,7 +572,7 @@ void *atender_memoria(void *arg)
             case HAY_ESPACIO:{
                 t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_susp_ready,mayor_privilegio);
 
-                enviar_KM(DES_SUSPENDER_PROCESO,proceso_obtenido->pid);
+                enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid));
                 pasar_a_ready(proceso_obtenido); //podria susp-block a block, péro tengo dudas
                 break;
             }
@@ -574,7 +583,7 @@ void *atender_memoria(void *arg)
             uint32_t pid_recibido = recv_pid(socket);
             
             pthread_mutex_lock(&mtx_block);
-            t_pcb *proceso_obtenido = extraer_elemento(l_block,por_pid,pid_recibido);
+            t_pcb *proceso_obtenido = extraer_elemento(l_block,por_pid,&pid_recibido);
             pthread_mutex_lock(&mtx_block);
             pasar_a_ready(proceso_obtenido);
             break;
@@ -595,7 +604,7 @@ void *atender_memoria(void *arg)
             finalizar_procesos();
             config_destroy(config);
             log_destroy(logger);
-            EXIT(EXIT_FAILURE); //finalizamos KS
+            exit(EXIT_FAILURE); //finalizamos KS
         }
         default:{
                 log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
@@ -651,9 +660,9 @@ void finalizar_procesos(){
     
     iniciar_detencion_cpu(enviar_desalojo_corrupcion);
     
-    pthread_mutex_lock(&cpus_conectadas);
+    pthread_mutex_lock(&mtx_cpus);
     bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
-    pthread_mutex_unlock(&cpus_conectadas);
+    pthread_mutex_unlock(&mtx_cpus);
     if(estan_libres){
         list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
         list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas

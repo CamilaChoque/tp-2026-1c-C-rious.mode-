@@ -38,7 +38,7 @@ void planificador_corto_plazo()
         sem_wait(&sem_hay_cpu_libre);
 
         pthread_mutex_lock(&mtx_desalojados);
-        if(list_is_empty(cola_desalojados_ready)){
+        if(queue_is_empty(cola_desalojados_ready)){
         pthread_mutex_unlock(&mtx_desalojados);
             sem_wait(&sem_hay_proceso_ready);
             pthread_mutex_lock(&mtx_ready);
@@ -149,7 +149,7 @@ void pasar_a_susp_block(t_pcb* proceso){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=SUSP_BLOCK;
 
-    enviar_KM(SUSPENDER_PROCESO,proceso->pid);
+    enviar_KM(SUSPENDER_PROCESO,&(proceso->pid));
     proceso->tiempo_ingreso_suspension = obtener_time_actual_ms();
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
 }
@@ -226,5 +226,5 @@ void cancelar_quantum(int socket)
 uint64_t obtener_time_actual_ms(){
     struct timespec time;
     clock_gettime(CLOCK_MONOTONIC,&time);
-    return (uint64_t)(ts.tv_sec * 1000) + (uint64_t)(ts.tv_nsec / 1000000);
+    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
 }

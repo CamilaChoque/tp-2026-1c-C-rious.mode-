@@ -33,7 +33,8 @@ char* cod_op_a_string(op_code cod_op)
         case SYSCALL_EXIT:      return "SYSCALL_EXIT";
         case SYSCALL_INIT_PROC: return "SYSCALL_INIT_PROC";
         case FIN_IO:            return "FIN_IO";
-        case PROCESO_DESALOJADO: return "PROCESO_DESALOJADO";
+        case PROCESO_DESALOJADO_COMPACTACION: return "PROCESO_DESALOJADO_COMPACTACION";
+        case PROCESO_DESALOJADO_FIN_QUANTUM: return "PROCESO_DESALOJADO_FIN_QUANTUM";
         default:                return "DESCONOCIDO";
     }
 }
@@ -126,7 +127,7 @@ bool por_io_id(void* arg1, void* arg2){
 
 void *mayor_privilegio(void* a, void* b){ //mayor prioridad o sino menor suspension
     t_pcb *procesoA = (t_pcb*) a;
-    t_pcb *procesoB = (t_pcb*) b;+
+    t_pcb *procesoB = (t_pcb*) b;
     if(procesoA->prioridad < procesoB->prioridad){
         return procesoA;
     }else if(procesoA->prioridad==procesoB->prioridad){
@@ -157,7 +158,7 @@ bool esta_ocupada_cpu(void* arg){
 }
 
 void finalizar_proceso_por_bsod(void* arg){
-    t_pcb *pcb = (t_pcb*) elemento;
+    t_pcb *pcb = (t_pcb*) arg;
     if (pcb != NULL) {
         pasar_a_exit(pcb, "BSOD");
     }
