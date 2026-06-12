@@ -38,7 +38,7 @@ sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
-sem_t sem_hay_proceso_bloqueado;
+//sem_t sem_hay_proceso_bloqueado;
 sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
 
