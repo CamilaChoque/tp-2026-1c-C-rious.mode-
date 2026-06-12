@@ -87,3 +87,21 @@ void agregar_segmento_a_tabla(t_pcb_memoria* proceso, segmento_t* segmento)
     list_add(proceso->tabla_de_segmentos, segmento);
 }
 
+
+/**
+ * @brief Agrega un segmento a la lista global del sistema. Se va a utilizar luego en el algoritmo de compactacion
+ * @param segmento 
+ */
+
+void agregar_segmento_lista_global(segmento_t* segmento)
+{
+    if(segmento == NULL)
+    {
+        return;
+    }
+    list_add(memoria_sistema->lista_global_segmentos, segmento);
+}
+
+
+
+
