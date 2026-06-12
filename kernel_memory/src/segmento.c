@@ -104,4 +104,13 @@ void agregar_segmento_lista_global(segmento_t* segmento)
 
 
 
+/**
+ * @brief Descuenta memoria libre del sistema //esto debe estar dentro de la seccion critica
+
+ * @param tamanio 
+ */
+void actualizar_memoria_libre(uint32_t tamanio)
+{
+    memoria_sistema->tamanio_libre -= tamanio;
+}
 
