@@ -14,14 +14,14 @@ extern sem_t sem_proceso_creado;
 typedef struct
 {
     uint32_t pid;
-    int id_segmento;
-    int tamanio;
+    uint32_t id_segmento;
+    uint32_t tamanio;
 } t_cxt_memoria;
 typedef struct
 {
     uint32_t pid;
     uint32_t direc_fisica;
-    int tamanio;
+    uint32_t tamanio;
 }t_cxt_std;
 
 typedef struct{
@@ -32,7 +32,7 @@ typedef struct
 {
     uint32_t pid;
     char *path_intrucciones;
-    int prioridad;
+    uint32_t prioridad;
 }t_cxt_init;
 
 typedef struct
@@ -57,19 +57,24 @@ void *atender_cpu(void *arg);
 void *atender_io(void *arg);
 void *atender_memoria(void *arg);
 void aceptar_conexion(int socket_cliente);
+void iniciar_detencion_cpu(void (*operacion)(void*));
+void finalizar_procesos();
+void actualizar_times_total_procesos();
 
 t_cxt_std *recv_contexto_std(int socket_cliente);
-t_cxt_memoria *recv_contexto_memoria(int socket_cliente);
+t_cxt_memoria *recv_cxt_mem_alloc(int socket_cliente);
+t_cxt_memoria *recv_cxt_mem_free(int socket_cliente);
 t_cxt_sleep *recv_contexto_sleep(int socket_cliente);
 t_cxt_init *recv_contexto_init(int socket_cliente);
 t_mutex *recv_contexto_mutex(int socket_cliente);
 uint32_t recv_pid(int socket_cliente);
 char *recv_string(int socket_cliente);
 
+void enviar_CPU(op_code operacion, void *arg);
+void enviar_KM(op_code operacion, void *arg);
 void enviar_IO(op_code operacion, t_pcb* proceso);
 void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete *paquete, void *arg);
-void enviar_KM(op_code operacion, void *arg);
 void enviar_interrupcion(t_cpu *cpu_trabajando, op_code operacion);
 void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso);
 
