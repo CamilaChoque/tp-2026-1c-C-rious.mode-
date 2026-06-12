@@ -55,19 +55,24 @@ void reservar_hueco(hueco_t* hueco, uint32_t tamanio){
 
 /**
  * @brief Crea e inicializa la estructura de un segmento
+ * @param pid
  * @param id_segmento 
  * @param base 
  * @param tamanio 
  * @return segmento_t* Puntero al segmento creado.
  */
 
-segmento_t* crear_estructura_segmento(uint32_t id_segmento, uint32_t base, uint32_t tamanio)
+segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32_t base, uint32_t tamanio)
 {
     segmento_t* nuevo_segmento = malloc(sizeof(segmento_t));
+    if(nuevo_segmento == NULL)
+    {
+        return NULL;
+    }
+    nuevo_segmento->pid = pid;
     nuevo_segmento->id_segmento = id_segmento;
     nuevo_segmento->base = base;
     nuevo_segmento->tamanio = tamanio;
-    //nuevo_segmento->limite = base + tamanio - 1;
     return nuevo_segmento;
 }
 
@@ -151,3 +156,5 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
         return;
     }
     // si no hay hueco disponible 
+
+
