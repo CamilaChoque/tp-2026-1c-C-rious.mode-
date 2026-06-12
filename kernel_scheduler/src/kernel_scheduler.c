@@ -26,6 +26,11 @@ int main(int argc, char *argv[])
     pthread_detach(h_planificador_corto_plazo);
     // creado asi xq si ponho un while(1) nunca ira al next while(1)
 
+    // creamos un hilo que mande a ejeucta el primer proceso creado y despues si llegan mas proceso en ready tambien los ejecute
+    /*pthread_t h_planificador_mediano_plazo;
+    pthread_create(&h_planificador_mediano_plazo, NULL, (void *)planificador_mediano_plazo, NULL);
+    pthread_detach(h_planificador_mediano_plazo);*/
+
     while (1)
     {
         int socket_cliente = esperar_conexion(socket_servidor);
