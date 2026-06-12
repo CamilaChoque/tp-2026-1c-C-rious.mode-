@@ -17,6 +17,7 @@ char *g_instruccion_a_ejecutar;
 
 // Contexto de ejecución
 bool g_cpu_ocupada;
+t_contexto *g_contexto;
 t_registros *g_registros_cpu;
 uint32_t g_pid_en_ejecucion;
 bool g_interrupciones_pendientes;
@@ -30,6 +31,9 @@ t_dictionary *g_diccionario_registros;
 
 sem_t sem_contexto;
 sem_t sem_instruccion_obtenida;
+
+// TODO: solicitar al kernel memory
+uint32_t g_tam_max_segmento;
 
 int main(int argc, char *argv[])
 {
@@ -82,6 +86,7 @@ int main(int argc, char *argv[])
 
     g_cpu_ocupada = false;
     g_interrupciones_pendientes = false;
+    g_tam_max_segmento = 256;
 
     // Me conecto al Kernel Scheduler y al Kernel Memory
     socket_kernel_scheduler = conectar_kernel_scheduler(cpu_id);
