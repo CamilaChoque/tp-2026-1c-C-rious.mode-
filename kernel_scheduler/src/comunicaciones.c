@@ -667,7 +667,7 @@ void finalizar_procesos(){
         list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
         list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(cola_ready,finalizar_proceso_por_bsod);
+        queue_clean_and_destroy_elements(colas_ready,finalizar_proceso_por_bsod);
     }
     
     

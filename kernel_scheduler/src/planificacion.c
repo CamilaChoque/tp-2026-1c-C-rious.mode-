@@ -59,11 +59,11 @@ void planificador_corto_plazo()
     
 }*/
 void ejecutar_algoritmo (t_pcb* pcb){
-    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
+    if (strcmp(planification_algorithm,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
         ejecutar_FIFO(pcb);
-    else if (strcmp(algoritmo,"RR") == 0)
+    else if (strcmp(planification_algorithm,"RR") == 0)
         ejecutar_RR(pcb);    
-}
+} //Esta funcion hay que modificarla acorde a las colas_multinivel
 
 void ejecutar_FIFO(t_pcb* pcb)
 {
@@ -213,7 +213,7 @@ void cancelar_quantum(int socket)
     t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL)
     {
-        if (strcmp(algoritmo, "RR") == 0)
+        if (strcmp(planification_algorithm, "RR") == 0)
         {
             pthread_cancel(cpu->h_quantum);
             log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);

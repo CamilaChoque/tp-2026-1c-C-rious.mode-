@@ -13,10 +13,15 @@ char *ip_kernel_memory;
 char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
-char* algoritmo;
+char* planification_algorithm;
+char** queue_algorithms;
+char* queue_preemption;
+
+
+int cantidad_de_colas = 1;
 uint32_t pid_global=0;
 t_queue* cola_new;
-t_queue* cola_ready;
+t_queue** colas_ready;
 t_list* l_susp_ready;
 t_queue* cola_desalojados_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
@@ -26,6 +31,7 @@ t_list* l_exec;
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_susp_ready;
+pthread_mutex_t* mtx_colas_ready; //Tengo que revisar si esto es correcto, pero como no sabes la cantidad de colas que vas a crear, tambien el mtx tiene que ser dinamico para cada una generada (creo).
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
@@ -57,7 +63,9 @@ t_config *obtener_config()
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-    algoritmo = config_get_string_value(config,"ALGORITHM");
+    planification_algorithm = config_get_string_value(config,"PLANIFICATION_ALGORITHM");
+    queue_algorithms = config_get_array_value(config,"QUEUE_ALGORITHMS");
+    queue_preemption = config_get_string_value(config,"QUEUE_PREEMPTION");
     printf("Config cargado correctamente.\n");
     return config;
 }
@@ -119,6 +127,14 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
 
 void inicializar(char* path_proceso_inicial)
 {
+    obtener_config();
+    logger = iniciar_logger();
+    if (logger == NULL)
+    {
+        perror("No se puede crear el logger");
+        exit(EXIT_FAILURE);
+    }
+
     cola_new       = queue_create();
     cola_ready     = queue_create();
     cola_desalojados_ready = queue_create();
@@ -132,13 +148,6 @@ void inicializar(char* path_proceso_inicial)
     inicializar_mutex();
     inicializar_semaforos();
 
-    obtener_config();
-    logger = iniciar_logger();
-    if (logger == NULL)
-    {
-        perror("No se puede crear el logger");
-        exit(EXIT_FAILURE);
-    }
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
     if (socket_kernel_memory != -1)
     {
@@ -164,7 +173,7 @@ void inicializar(char* path_proceso_inicial)
 }
 
 void inicializar_mutex(){
-    pthread_mutex_init(&mtx_ready, NULL);
+    // pthread_mutex_init(&mtx_ready, NULL);
     pthread_mutex_init(&mtx_susp_ready, NULL);
     pthread_mutex_init(&mtx_cpus, NULL);
     pthread_mutex_init(&mtx_block,NULL);

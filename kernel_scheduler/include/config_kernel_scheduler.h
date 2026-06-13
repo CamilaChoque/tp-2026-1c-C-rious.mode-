@@ -13,7 +13,10 @@ extern char* puerto_kernel_scheduler;
 extern char* ip_kernel_memory;
 extern char* puerto_kernel_memory;
 extern int socket_servidor;
-extern char* algoritmo;
+extern char* planification_algorithm;
+extern char** queue_algorithms;
+extern char* queue_preemption;
+extern int cantidad_de_colas;
 extern uint32_t pid_global;
 
 //Esto no esta en el utils.h? Ysaac: no los encontre, esto igual esta desde el check1, creo que el unico que hay es el logger y en utils.c
