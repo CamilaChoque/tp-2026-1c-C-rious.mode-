@@ -125,6 +125,7 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     }
 }
 
+
 void inicializar(char* path_proceso_inicial)
 {
     obtener_config();
@@ -136,7 +137,6 @@ void inicializar(char* path_proceso_inicial)
     }
 
     cola_new       = queue_create();
-    cola_ready     = queue_create();
     cola_desalojados_ready = queue_create();
     l_susp_ready   = list_create();
     l_block        = list_create();
@@ -144,6 +144,30 @@ void inicializar(char* path_proceso_inicial)
     cpus_conectadas = list_create();
     ios_conectadas = list_create();
     lista_global_mutex = list_create();
+
+    if(strcmp(planification_algorithm, "CMN") == 0) //Esto es para que verifique el .config y si es CMN, entonces empiece a crear la cantidad de colas requeridas.
+    {
+        cantidad_de_colas = 0;
+        while(queue_algorithms[cantidad_de_colas]!= NULL)
+        {
+            cantidad_de_colas ++;
+        }
+        log_info(logger, "Modo CMN detectado, instanciando %d niveles de prioridad",cantidad_de_colas);
+
+    }
+
+    //Aca generas las colas_ready segun lo extraido en la variable cantidad_de_colas de .config
+    colas_ready = malloc(sizeof(t_queue*) * cantidad_de_colas);
+    mtx_colas_ready = malloc(sizeof(pthread_mutex_t) * cantidad_de_colas);
+
+    int i = 0;
+    while (i < cantidad_de_colas)
+    {
+        colas_ready[i] = queue_create();
+        pthread_mutex_init(&mtx_colas_ready[i], NULL);
+        
+        i++;
+    }   
 
     inicializar_mutex();
     inicializar_semaforos();
@@ -167,7 +191,7 @@ void inicializar(char* path_proceso_inicial)
     
 
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
-    operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
+    operaciones que se haga antes que conectar con IO y CPU. Es el primer ready que nunca 
     mas volvera a aparecer x eso aparte creamos un hilo que este pendiente en pasar a ready nuevos 
     procesos*/ 
 }

@@ -57,6 +57,7 @@ t_config* obtener_config();
 t_log* iniciar_logger();
 int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_kernel_memory);
 void inicializar(char* path_proceso_inicial);
+void crear_colas_multinivel();
 void inicializar_semaforos();
 void inicializar_mutex();
 #endif
