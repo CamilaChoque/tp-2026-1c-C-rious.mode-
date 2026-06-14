@@ -91,6 +91,12 @@ bool por_pid(void* arg1,void* arg2){
     uint32_t pid_buscado = *(uint32_t*)arg2;
     return proceso->pid==pid_buscado;
 }
+
+bool por_prioridad(void* arg1,void* arg2){
+    t_pcb* proceso = (t_pcb*)arg1;
+    int prioridad_buscado = *(int*)arg2;
+    return proceso->prioridad==prioridad_buscado;
+}
 bool por_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     int socket_buscado = *(int*)arg2;
@@ -116,14 +122,6 @@ bool por_io_id(void* arg1, void* arg2){
     return io->io_id == id_buscado;
 }
 
-/*bool por_io_esperada(void* arg1, void* arg2)
-{
-    t_pcb* proceso = (t_pcb*)arg1;
-
-    int id_io_liberada = *(int*)arg2;
-
-    return proceso->id_io_esperada ==id_io_liberada;
-}*/
 void* mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;

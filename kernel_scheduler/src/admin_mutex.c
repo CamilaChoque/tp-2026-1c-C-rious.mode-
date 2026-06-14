@@ -92,8 +92,9 @@ void mutex_unlock(t_mutex* pedido){
         log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
         return;
     }
-    
+    pthread_mutex_lock(&mtx_mutex);
     bool no_hay_bloqueados = list_is_empty(mutex_requerido->bloqueados);
+    pthread_mutex_unlock(&mtx_mutex);
 
     if(no_hay_bloqueados){
         pthread_mutex_lock(&mtx_mutex);
@@ -105,15 +106,19 @@ void mutex_unlock(t_mutex* pedido){
         
     }else{ //si hay algun bloqueado
         
-        //t_pcb *proceso_actual_del_mutex = extraer_elemento(mutex_requerido->bloqueados,por_pid,mutex_requerido->pid_duenio);
+        
         t_pcb *proceso_actual_del_mutex = mutex_requerido->proceso_actual;
+        pthread_mutex_lock(&mtx_mutex);
         t_pcb* proceso_obtenido = extraer_elemento(mutex_requerido->bloqueados,por_prioridad,proceso_actual_del_mutex->prioridad);
-        if(proceso_obtenido!=NULL){
-            proceso_actual_del_mutex->prioridad = proceso_actual_del_mutex->prioridad_original_reservada;
-            proceso_actual_del_mutex->prioridad_original_reservada=-1;
-        }else{
-            proceso_obtenido = list_get_minimum(mutex_requerido->bloqueados,por_mayor_prioridad); //mayor prioridad el quien tiene el menor nro
+        pthread_mutex_unlock(&mtx_mutex);
+        if(proceso_obtenido==NULL){
+            pthread_mutex_lock(&mtx_mutex);
+            proceso_obtenido = list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad); //mayor prioridad el quien tiene el menor nro
+            pthread_mutex_unlock(&mtx_mutex);
         }
+        proceso_actual_del_mutex->prioridad = proceso_actual_del_mutex->prioridad_original_reservada;
+        proceso_actual_del_mutex->prioridad_original_reservada=-1;
+
         pthread_mutex_lock(&mtx_mutex);
         mutex_requerido->habilitado=false;
         mutex_requerido->proceso_actual=proceso_obtenido-;
