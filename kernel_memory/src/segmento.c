@@ -74,7 +74,8 @@ segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32
     nuevo_segmento->base = base;
     nuevo_segmento->tamanio = tamanio;
     nuevo_segmento->esta_en_swap = false;
-    nuevo_segmento->bloque_en_swap = 0;
+    nuevo_segmento->cantidad_bloques_swap = 0;
+    nuevo_segmento->bloques_swap = NULL;
     return nuevo_segmento;
 }
 
@@ -160,3 +161,8 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     // si no hay hueco disponible 
 
 
+/* cuando hagas destruir segmento, mete esto, por si el array de bloques en swap hizo un malloc
+if (seg->bloques_en_swap != NULL) {
+        free(seg->bloques_swap);
+    }
+*/

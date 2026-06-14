@@ -20,7 +20,8 @@ typedef struct
     uint32_t base;
     uint32_t tamanio;
     bool esta_en_swap;
-    uint32_t bloque_en_swap;
+    uint32_t cantidad_bloques_swap;
+    uint32_t* bloques_swap; //para arreglo dinamico si es que ocupa mas de un bloque de swap
 } segmento_t;
 
 

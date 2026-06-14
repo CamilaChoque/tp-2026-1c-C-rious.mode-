@@ -1,5 +1,4 @@
 #include "../include/handlers.h"
-#include <math.h>
 
 void inicializar_swap(uint32_t tamanio_bloque, uint32_t tamanio_swap){
     swap = malloc(sizeof(swap_t));
@@ -17,9 +16,9 @@ void inicializar_swap(uint32_t tamanio_bloque, uint32_t tamanio_swap){
         log_warning(logger, "Se desperdiciarán %d bytes de espacio", bytes_desperdiciados);
     }*/
     pthread_mutex_init(&swap->mutex_bitmap, NULL);
-    //ceil para asegurarse la ultima parte, size_t porque lo pide bitarray, divido en 8 para que sean bytes
-    size_t tamanio = (size_t) ceil( swap->cantidad_bloques / 8.0);
-    //hago calloc para que inicialice todos en 1(indicando que estan libres)
+    //el +7 es para asegurarse que la division entera siempre de un resultado techo comparado con la division real, size_t porque lo pide bitarray, divido en 8 para que sean bytes
+    size_t tamanio = (size_t) (cantidad_bloques + 7) / 8;
+    //hago calloc para que inicialice todos en 0 (indicando que estan libres)
     char* memoria_bitmap = calloc(1, tamanio);
     if (memoria_bitmap == NULL) {
         log_error(logger, "Fallo al reservar memoria para el Bitmap.");
@@ -27,3 +26,10 @@ void inicializar_swap(uint32_t tamanio_bloque, uint32_t tamanio_swap){
     }
     swap->bitmap_bloques = bitarray_create_with_mode (memoria_bitmap, tamanio, LSB_FIRST);
 }
+
+void eliminar_swap(){
+    pthread_mutex_destroy(&swap->mutex_bitmap);
+    bitarray_destroy(swap->bitmap_bloques);
+    free(swap);
+}
+
