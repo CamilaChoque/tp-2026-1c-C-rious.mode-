@@ -15,8 +15,20 @@ int tamanio_bloque;
 
 int main(int argc, char* argv[]) {
 
+    if (argc < 2)
+    {
+        perror("Uso: <NombreArchivo> <Archivo Config>\n");
+        return EXIT_FAILURE;
+    }
+    char *config_path = argv[1];
+    if (config_path == NULL)
+    {
+        perror("No se proporcionó la ruta del archivo de configuración\n");
+        return EXIT_FAILURE;
+    }
+
     saludar("swap");
-    obtener_config();
+    obtener_config(config_path);
     logger = iniciar_log();
 
     int socket_kernel_memory = conectar_con_km_handshake(ip_kernel_memory, puerto_kernel_memory);
@@ -26,16 +38,25 @@ int main(int argc, char* argv[]) {
         terminar_programa(socket_kernel_memory, logger, config);
         return EXIT_FAILURE;
     }
-    
 
+    atender_operaciones();
 
- //no te olvides de destruir y cerrar log, config y socket
+    terminar_programa(socket_kernel_memory, logger, config);
     return EXIT_SUCCESS;
 }
 
 
-void obtener_config(){
-    config = config_create("swap.config");
+void obtener_config(char *config_path){
+
+    config = config_create(config_path);
+
+    if (config == NULL)
+    {
+        printf("CONFIG NULL\n");
+        perror("No se pudo cargar el config.");
+        exit(EXIT_FAILURE);
+    }
+
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
@@ -77,9 +98,11 @@ int chequeo_respuesta_recv(ssize_t bytes_recibidos){
 int handshake_con_kernel_memory(int socket_kernel_memory){ 
     t_paquete *paquete = crear_paquete(SWAP);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
-
+    agregar_uint32_a_buffer(paquete->buffer, (uint32_t) tamanio_bloque);
+    agregar_uint32_a_buffer(paquete->buffer, (uint32_t) tamanio_archivo);    
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
+
     op_code respuesta;
     ssize_t bytes_recibidos = recv(socket_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
     if (chequeo_respuesta_recv(bytes_recibidos, logger)==-1){
@@ -118,3 +141,34 @@ int conectar_con_km_handshake(char* ip_kernel_memory, char* puerto_kernel_memory
     }
     return socket_kernel_memory;
 }
+
+void atender_operaciones(){
+      while (1)
+    {
+        op_code codigo_operacion = recibir_operacion(socket_kernel_memory);
+        switch (codigo_operacion)
+        {
+        case ESCRITURA_SWAP:
+            t_buffer *buffer_escritura_swap = obtener_buffer(socket_kernel_memory);
+            escritura_swap_handler(buffer_escritura_swap);
+            liberar_buffer(buffer_escritura_swap);
+            break;
+
+        case LECTURA_SWAP:
+            t_buffer *buffer_lectura_swap = obtener_buffer(socket_kernel_memory);
+            lectura_swap_handler(buffer_lectura_swap);
+            liberar_buffer(buffer_lectura_swap);
+            break;
+
+        case HANDSHAKE_ERROR:
+            log_error(logger, "Se desconectó el Kernel Memory");
+            return;
+
+        default:
+            log_error(logger, "Operacion desconocida del Kernel Memory");
+            break;
+        }
+    }
+
+}
+
