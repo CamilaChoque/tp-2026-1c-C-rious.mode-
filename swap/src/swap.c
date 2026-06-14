@@ -172,3 +172,27 @@ void atender_operaciones(){
 
 }
 
+void escritura_swap_handler(t_buffer *buffer_escritura_swap){
+    uint32_t numero_bloque_a_escribir = leer_uint32_de_buffer(buffer_escritura_swap);
+    uint32_t tamanio_datos;
+    char* datos = leer_string_de_buffer(buffer_escritura_swap, &tamanio_datos);
+
+
+    log_info(logger, "## Escritura del bloque: %d", numero_bloque_a_escribir);
+
+    op_code confirmacion = CONFIRMACION_ESCRITURA_SWAP;
+    send(socket_kernel_memory, &confirmacion, sizeof(op_code), MSG_WAITALL);
+}
+
+void lectura_swap_handler(t_buffer *buffer_lectura_swap){
+    uint32_t numero_bloque_a_leer;
+
+
+    log_info(logger, "## Lectura del bloque: %d", numero_bloque_a_leer);
+
+    t_paquete *paquete = crear_paquete(FINALIZACION_LECTURA_SWAP);
+    paquete->buffer = crear_buffer(tamanio_lectura + sizeof(uint32_t));
+    agregar_string_a_buffer(paquete->buffer, tamanio_lectura, bytes_leidos);
+    enviar_paquete(socket_kernel_memory, paquete);
+    eliminar_paquete(paquete);
+}
