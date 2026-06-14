@@ -39,7 +39,6 @@ void mutex_lock(t_mutex* pedido){
     pthread_mutex_lock(&mtx_mutex);
     if(!mutex_requerido->habilitado){
     pthread_mutex_unlock(&mtx_mutex);
-    
         //bloqueamos el proceso -> ya no esta en ejecucion
         pthread_mutex_lock(&mtx_cpus);
         t_cpu *cpu_trabajando = obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pedido->pid_duenio);
@@ -48,14 +47,23 @@ void mutex_lock(t_mutex* pedido){
         
         
         pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_obtenido = extraer_elemento(l_exec,por_pid,&pedido->pid_duenio);
+        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&pedido->pid_duenio);
         pthread_mutex_unlock(&mtx_exec);
-        proceso_obtenido->estado = BLOCK;
-
+        proceso_solicitante->estado = BLOCK;
         pthread_mutex_lock(&mtx_mutex);
-        list_add(mutex_requerido->bloqueados,proceso_obtenido);
+        list_add(mutex_requerido->bloqueados,proceso_solicitante);
         pthread_mutex_unlock(&mtx_mutex);
-        enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar
+        
+        /*proceso_del_mutex para hacer la prox condicion*/
+        pthread_mutex_lock(&mtx_mutex);
+        t_pcb *proceso_del_mutex = obtener_elemento(mutex_requerido->bloqueados,por_pid,mutex_requerido->pid_duenio);
+        pthread_mutex_unlock(&mtx_mutex);
+        
+        if(proceso_solicitante->prioridad > proceso_del_mutex->prioridad){
+            proceso_del_mutex->prioridad_aux = proceso_del_mutex->prioridad;
+            proceso_del_mutex->prioridad = proceso_solicitante->prioridad;
+        }
+        enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar - esta INTERRUPCION es para que suelte al proces
     }else{
         pthread_mutex_lock(&mtx_mutex);
         mutex_requerido->habilitado=false; //no mando interrupcion xq quiero que la cpu siga ejecutando el proceso y para eso no le mando ninguna interrupcion
