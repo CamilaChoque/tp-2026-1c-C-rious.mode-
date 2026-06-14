@@ -8,6 +8,9 @@ char* puerto_swap;
 int socket_kernel_memory;
 char* ip_kernel_memory;
 char* puerto_kernel_memory;
+char* path_archivo;
+int tamanio_archivo;
+int tamanio_bloque;
 
 
 int main(int argc, char* argv[]) {
@@ -15,11 +18,12 @@ int main(int argc, char* argv[]) {
     saludar("swap");
     obtener_config();
     logger = iniciar_log();
-    int socket_kernel_memory = conectar_con_km_handshake(ip_kernel_memory, puerto_kernel_memory, logger, config);
+
+    int socket_kernel_memory = conectar_con_km_handshake(ip_kernel_memory, puerto_kernel_memory);
+
     if (socket_kernel_memory < 0) {
         log_error(logger, "Abortando ejecución del módulo SWAP por fallo de conexión.");
-        log_destroy(logger);
-        config_destroy(config);
+        terminar_programa(socket_kernel_memory, logger, config);
         return EXIT_FAILURE;
     }
     
@@ -35,9 +39,12 @@ void obtener_config(){
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
+    path_archivo = config_get_string_value(config, "SWAP_FILE_PATH");
+    tamanio_archivo = config_get_int_value(config, "SWAP_FILE_SIZE");
+    tamanio_bloque = config_get_int_value(config, "BLOCK_SIZE");
 }
 
-t_log* iniciar_log(void){
+t_log* iniciar_log(){
     t_log* nuevo_log;
     nuevo_log=log_create("swap.log","SWAP",true,log_level);
     return nuevo_log;
@@ -51,7 +58,7 @@ t_log* iniciar_log(void){
  * @param logger 
  * @return int 
  */
-int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
+int chequeo_respuesta_recv(ssize_t bytes_recibidos){
     if (bytes_recibidos <= 0){
         log_error(logger, "El Kernel memory no respondio o se desconecto");
         return -1;
@@ -67,10 +74,13 @@ int chequeo_respuesta_recv(ssize_t bytes_recibidos, t_log* logger){
  * @param logger 
  * @return int 
  */
-int handshake_con_kernel_memory(int socket_kernel_memory, t_log *logger){ 
-    op_code presentacion = SWAP;
+int handshake_con_kernel_memory(int socket_kernel_memory){ 
+    t_paquete *paquete = crear_paquete(SWAP);
+    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
+
+    enviar_paquete(paquete, socket_kernel_memory);
+    eliminar_paquete(paquete);
     op_code respuesta;
-    send(socket_kernel_memory, &presentacion, sizeof(op_code), 0);
     ssize_t bytes_recibidos = recv(socket_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
     if (chequeo_respuesta_recv(bytes_recibidos, logger)==-1){
         return EXIT_FAILURE;
@@ -92,7 +102,7 @@ int handshake_con_kernel_memory(int socket_kernel_memory, t_log *logger){
     }
 }
 
-int conectar_con_km_handshake(char* ip_kernel_memory, char* puerto_kernel_memory, t_log* logger, t_config* config){
+int conectar_con_km_handshake(char* ip_kernel_memory, char* puerto_kernel_memory){
 
     int socket_kernel_memory = crear_conexion(ip_kernel_memory, puerto_kernel_memory);
     
