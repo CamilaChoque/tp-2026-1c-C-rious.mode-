@@ -73,6 +73,8 @@ segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32
     nuevo_segmento->pid = pid;
     nuevo_segmento->base = base;
     nuevo_segmento->tamanio = tamanio;
+    nuevo_segmento->esta_en_swap = false;
+    nuevo_segmento->bloque_en_swap = 0;
     return nuevo_segmento;
 }
 

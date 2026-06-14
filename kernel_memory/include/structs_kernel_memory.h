@@ -2,7 +2,7 @@
 #define STRUCTS_KERNEL_MEMORY_H
 
 #include "../../utils/include/utils.h"
-
+#include <commons/bitarray.h>
 
 typedef struct
 {
@@ -19,7 +19,8 @@ typedef struct
     uint32_t pid;
     uint32_t base;
     uint32_t tamanio;
-    //uint32_t limite; teniendo tamaño no hace falta
+    bool esta_en_swap;
+    uint32_t bloque_en_swap;
 } segmento_t;
 
 
@@ -29,10 +30,10 @@ typedef struct
     uint32_t base;
     uint32_t tamanio;
     pthread_mutex_t mutex_ms;
-    //uint32_t limite;
 } memory_stick_t;
 
-typedef struct {
+typedef struct 
+{
 	uint32_t tamanio_total;
 	uint32_t tamanio_libre;
     t_list* lista_huecos;
@@ -48,6 +49,14 @@ typedef struct
 
 } hueco_t;
 
+typedef struct
+{
+    uint32_t tamanio_bloque;
+    uint32_t tamanio_swap;
+    uint32_t cantidad_bloques;
+    t_bitarray *bitmap_bloques;
+    pthread_mutex_t mutex_bitmap; 
+} swap_t;
 
 
 #endif
