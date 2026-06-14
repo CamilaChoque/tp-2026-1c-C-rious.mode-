@@ -124,21 +124,32 @@ bool por_io_id(void* arg1, void* arg2){
 
     return proceso->id_io_esperada ==id_io_liberada;
 }*/
-
-void *mayor_privilegio(void* a, void* b){ //mayor prioridad o sino menor suspension
+void* mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;
-    if(procesoA->prioridad < procesoB->prioridad){
-        return procesoA;
-    }else if(procesoA->prioridad==procesoB->prioridad){
-        return min_time_suspension(procesoA,procesoB);
-    }else{
-        return procesoB;
-    }
     
+    return (procesoA->prioridad <= procesoB->prioridad) ? procesoA : procesoB;
 }
 
-void *min_time_suspension(t_pcb* procesoA, t_pcb* procesoB){
+t_list* filtrar_misma_prioridad(t_list* l_susp_ready, int prioridad) {
+    t_list* resultado = list_create();
+    t_list_iterator* lista = list_iterator_create(l_susp_ready);
+
+    while (list_iterator_has_next(lista)) {
+        t_pcb* proceso = (t_pcb*) list_iterator_next(lista);
+        
+        // Acá comparás directo con tu variable local "prioridad_particular"
+        if (proceso->prioridad == prioridad) {
+            list_add(resultado, proceso);
+        }
+    }
+    list_iterator_destroy(lista);
+    return resultado;
+}
+
+void* min_time_suspension(void* a, void* b) {
+    t_pcb* procesoA = (t_pcb*) a;
+    t_pcb* procesoB = (t_pcb*) b;
     actualizar_times_total_procesos();
     return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
 }
