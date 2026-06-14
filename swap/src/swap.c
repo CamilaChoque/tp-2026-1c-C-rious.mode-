@@ -142,12 +142,10 @@ int conectar_con_km_handshake(char* ip_kernel_memory, char* puerto_kernel_memory
     
     if (socket_kernel_memory ==-1){
         log_error(logger, "No se pudo establecer la conexion con el Kernel Memory. Abortando...");
-        terminar_programa(socket_kernel_memory, logger, config);
         return -1;
     }
     log_info(logger, "## Conectado a Kernel Memory");
     if(handshake_con_kernel_memory(socket_kernel_memory)==EXIT_FAILURE){
-        terminar_programa(socket_kernel_memory, logger, config);
         return -1;
     }
     return socket_kernel_memory;
@@ -199,6 +197,11 @@ void atender_operaciones(){
 
 }
 
+/**
+ * @brief realiza la escritura y el envio de confirmacion
+ * 
+ * @param buffer_escritura_swap 
+ */
 void escritura_swap_handler(t_buffer *buffer_escritura_swap){
     uint32_t numero_bloque_a_escribir = leer_uint32_de_buffer(buffer_escritura_swap);
     uint32_t tamanio_datos;
@@ -215,8 +218,14 @@ void escritura_swap_handler(t_buffer *buffer_escritura_swap){
 
     op_code confirmacion = CONFIRMACION_ESCRITURA_SWAP;
     send(socket_kernel_memory, &confirmacion, sizeof(op_code), MSG_WAITALL);
+    free(datos);
 }
 
+/**
+ * @brief realiza la lectura y el envio de lo leido
+ * 
+ * @param buffer_lectura_swap 
+ */
 void lectura_swap_handler(t_buffer *buffer_lectura_swap){
     uint32_t numero_bloque_a_leer = leer_uint32_de_buffer(buffer_lectura_swap);
 
@@ -233,4 +242,5 @@ void lectura_swap_handler(t_buffer *buffer_lectura_swap){
     agregar_string_a_buffer(paquete->buffer, tamanio_lectura, bytes_leidos);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
+    free(bytes_leidos);
 }
