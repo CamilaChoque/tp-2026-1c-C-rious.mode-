@@ -175,12 +175,11 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
         cpu->estado = LIBRE;
         cpu->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
-
+        
         sem_post(&sem_hay_cpu_libre);
     }
     
     free(proceso);
-
 }
 
 
