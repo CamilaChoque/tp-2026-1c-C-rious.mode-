@@ -43,7 +43,8 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
 
             case COMPACTACION_HABILITADA:
-                ejecutar_compactacion_handler(socket_kernel_scheduler);
+                ejecutar_rutina_compactacion();
+                enviar_op_code(socket_kernel_scheduler, COMPACTACION_FINALIZADA);
                 break;
 
             case HANDSHAKE_ERROR:
