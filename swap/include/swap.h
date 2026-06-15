@@ -3,6 +3,10 @@
 
 #include "../../utils/include/utils.h"
 #include "../../utils/include/serializacion.h"
+#include <fcntl.h> //para macros O_RDWR, O_CREAT
+#include <sys/mman.h> //para mmap, munmap, msync, PROT_*, MAP_*
+#include <sys/stat.h> //para permisos S_IRUSR, S_IWUSR
+#include <unistd.h> // para ftruncate, close
 
 void obtener_config(char *config_path);
 t_log* iniciar_log();
