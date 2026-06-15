@@ -42,8 +42,9 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 liberar_buffer(buffer_stdout);
                 break;
 
-            case COMPACTACION_HABILITADA:
-                ejecutar_compactacion_handler(socket_kernel_scheduler);
+            case VALIDAR_COMPACTACION:
+                ejecutar_rutina_compactacion();
+                enviar_op_code(socket_kernel_scheduler, COMPACTACION_TERMINADA);
                 break;
 
             case SUSPENDER_PROCESO:
@@ -211,6 +212,7 @@ void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){
 void suspender_proceso_handler(uint32_t pid){
     pthread_mutex_lock(&mutex_procesos);
     t_pcb_memoria *pcb = buscar_en_lista_por_pid(lista_procesos, pid);
+    //aca tendria que bloquear el mutex individual del proceso
     pthread_mutex_unlock(&mutex_procesos);
 
     if(pcb==NULL) {
@@ -229,5 +231,5 @@ void suspender_proceso_handler(uint32_t pid){
         //no elimino de lista global dado que el bool esta_en_swap es true, el segmento sigue existiendo pero se sabe que esta en swap
     }
     consolidar_huecos();
-    enviar_paquete_con_pid(socket_kernel_scheduler, HAY_MEMORIA, pid);
+    enviar_paquete_con_pid(socket_kernel_scheduler, HAY_ESPACIO, pid);
 }

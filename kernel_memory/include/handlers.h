@@ -35,6 +35,7 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
 //del SWAP
 void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tamanio_swap);
 void eliminar_swap();
+bool escribir_bloque_swap(uint32_t numero_bloque, uint32_t tamanio_datos, void* datos);
 
 
 #endif
