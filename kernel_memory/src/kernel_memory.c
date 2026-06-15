@@ -24,7 +24,8 @@ pthread_mutex_t mutex_cpus;
 t_list *lista_procesos;
 t_list *lista_cpus;
 //otros
-memoria_t* memoria_sistema;
+memoria_t *memoria_sistema;
+swap_t *swap;
 
 int main(int argc, char *argv[])
 {
@@ -141,6 +142,11 @@ void *atender_cliente(void *arg)
         break;
 
     case SWAP:
+        t_buffer* buffer_swap = obtener_buffer(socket_cliente);
+        uint32_t tamanio_bloque = leer_uint32_de_buffer(buffer_swap);
+        uint32_t tamanio_total_swap = leer_uint32_de_buffer(buffer_swap);
+        liberar_buffer(buffer_swap);
+        inicializar_swap(tamanio_bloque, tamanio_total_swap);
         log_info(logger, "Swap conectado");
         break;
 
