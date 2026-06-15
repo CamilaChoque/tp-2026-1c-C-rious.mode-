@@ -95,7 +95,7 @@ bool por_pid(void* arg1,void* arg2){
 bool por_prioridad(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
     int prioridad_buscado = *(int*)arg2;
-    return proceso->prioridad==prioridad_buscado;
+    return proceso->prioridad_actual==prioridad_buscado;
 }
 bool por_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
@@ -126,7 +126,7 @@ void* mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;
     
-    return (procesoA->prioridad <= procesoB->prioridad) ? procesoA : procesoB;
+    return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
 }
 
 t_list* filtrar_misma_prioridad(t_list* l_susp_ready, int prioridad) {
@@ -137,7 +137,7 @@ t_list* filtrar_misma_prioridad(t_list* l_susp_ready, int prioridad) {
         t_pcb* proceso = (t_pcb*) list_iterator_next(lista);
         
         // Acá comparás directo con tu variable local "prioridad_particular"
-        if (proceso->prioridad == prioridad) {
+        if (proceso->prioridad_actual == prioridad) {
             list_add(resultado, proceso);
         }
     }
