@@ -102,6 +102,8 @@ void pasar_a_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
     pcb->estado = READY;
 
+    int indice_cola = 0;
+
     pthread_mutex_lock(&mtx_ready);
     queue_push(cola_ready,pcb);
     pthread_mutex_unlock(&mtx_ready);
