@@ -55,12 +55,15 @@ t_cpu *despachar_proceso(t_pcb *pcb)
     if (cpu == NULL)
     {
         log_info(logger, "No hay CPUs disponibles, el proceso %u vuelve a Ready", pcb->pid);
-        pthread_mutex_lock(&mtx_ready);
-        queue_push(cola_ready, pcb);
-        pthread_mutex_unlock(&mtx_ready);
+        // pthread_mutex_lock(&mtx_ready);
+        // queue_push(cola_ready, pcb);
+        // pthread_mutex_unlock(&mtx_ready);  Esto lo comente porque ya no usamos una cola, entonces lo mejor es que regrese a pasar_a_ready donde 
+        
+        pasar_a_ready(pcb);
         return NULL;
     }
     cpu->estado = OCUPADO;
     pasar_a_exec(pcb, cpu);
     return cpu;
 }
+

@@ -249,16 +249,23 @@ void cancelar_quantum(int socket)
     pthread_mutex_lock(&mtx_cpus);
     
     t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-    if (cpu != NULL)
+    if (cpu != NULL && cpu->proceso_actual != NULL)
     {
-        if (strcmp(planification_algorithm, "RR") == 0)
+
+        char* algoritmo_actual = planification_algorithm;
+
+        if (strcmp(planification_algorithm, "CMN") == 0)
+        {
+            algoritmo_actual = queue_algorithms[cpu->proceso_actual->prioridad_actual];
+        }
+
+        if(strcmp(algoritmo_actual,"RR")==0)
         {
             pthread_cancel(cpu->h_quantum);
-            log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
-            pthread_mutex_unlock(&mtx_cpus);
+            log_info(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
         }
     }
-    
+    pthread_mutex_unlock(&mtx_cpus);
 }
 
 uint64_t obtener_time_actual_ms(){
