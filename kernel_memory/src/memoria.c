@@ -138,6 +138,7 @@ void ejecutar_rutina_compactacion(){
 
             free(buffer_temporal);
             segmento_aux->base = puntero_aux_base;
+            actualizar_tabla_segmento_local(segmento_aux->pid, segmento_aux->id_segmento, segmento_aux->base, segmento_aux->tamanio);
         }
         puntero_aux_base += segmento_aux->tamanio;
     }
@@ -148,6 +149,20 @@ void ejecutar_rutina_compactacion(){
         if (nuevo_hueco != NULL) list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     }
     pthread_mutex_unlock(&memoria_sistema->mutex);
+}
+
+void actualizar_tabla_segmento_local(uint32_t pid, uint32_t id, uint32_t base, uint32_t tamanio){
+    pthread_mutex_lock(&mutex_procesos);
+    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_procesos, pid);
+    if(pcb != NULL){
+        segmento_t *segmento = buscar_segmento_por_id(pcb, id);
+        if(segmento != NULL){
+            segmento->base = base;
+            segmento->tamanio = tamanio;
+        }
+    }
+    else log_error(logger, "No se ha encontrado el pcb del pid brindado");
+    pthread_mutex_unlock(&mutex_procesos);
 }
 
 /**
