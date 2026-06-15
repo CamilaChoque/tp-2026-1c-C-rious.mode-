@@ -690,7 +690,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     }
     t_mutex *solicitud = malloc(sizeof(t_mutex));
     
-    leer_buffer(buffer, &solicitud->pid_duenio, sizeof(uint32_t));
+    leer_buffer(buffer, &solicitud->proceso_actual->pid, sizeof(uint32_t));
 
     uint32_t len_nombre;
     leer_buffer(buffer, &len_nombre, sizeof(uint32_t));

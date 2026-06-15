@@ -25,7 +25,7 @@ bool por_io_id(void* arg1, void* arg2);
 
 t_list* filtrar_misma_prioridad(t_list* l_susp_ready, int prioridad);
 void* mayor_prioridad(void* a, void* b);
-void *min_time_suspension(t_pcb* procesoA, t_pcb* procesoB);
+void* min_time_suspension(void* a, void* b);
 
 bool esta_ocupada_cpu(void* arg);
 void enviar_desalojo_compactacion(void* arg);
