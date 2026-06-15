@@ -119,6 +119,48 @@ void actualizar_memoria_libre(uint32_t tamanio)
     memoria_sistema->tamanio_libre -= tamanio;
 }
 
+
+
+/**
+ * @brief Busca un hueco utilizando el algoritmo Best Fit, selecciona el hueco más pequeño que pueda contener el segmento solicitado
+ * @param tamanio 
+ * @return hueco_t* Hueco seleccionado o NULL si no existe
+ */
+
+hueco_t* buscar_hueco_best_fit(uint32_t tamanio)
+{
+    hueco_t* mejor_hueco = NULL;
+    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
+    for(int i = 0; i < cantidad_huecos; i++)
+    {
+        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
+        if(hueco_actual->tamanio >= tamanio)
+        {
+            //no existe una opción mejor
+            if(hueco_actual->tamanio == tamanio)
+            {
+                return hueco_actual;
+            }
+            if(mejor_hueco == NULL)
+            {
+                mejor_hueco = hueco_actual;
+            }
+            else if(hueco_actual->tamanio < mejor_hueco->tamanio)
+            {
+                mejor_hueco = hueco_actual;
+            }
+        }
+    }
+    return mejor_hueco;
+}
+
+
+
+
+
+
+
+
 //Crear segmento 
 
 void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento,uint32_t tamanio)
