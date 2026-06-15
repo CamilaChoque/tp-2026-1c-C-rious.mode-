@@ -7,7 +7,8 @@ void ejecutar_FIFO(t_pcb* pcb);
 void ejecutar_RR(t_pcb* pcb);
 char* estado_a_string(estados_t estado);
 t_cpu* despachar_proceso(t_pcb* pcb);
-
+t_cpu* cpu_candidata_desalojo = NULL;
+int peor_prioridad_vista = -1;
 
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
@@ -91,12 +92,21 @@ void ejecutar_algoritmo (t_pcb* pcb)
 void ejecutar_FIFO(t_pcb* pcb)
 {
     t_cpu* cpu = despachar_proceso(pcb);
+    if(cpu == NULL)
+    {
+        return;
+    }
     cpu->proceso_actual = pcb;
 }
 
 void ejecutar_RR(t_pcb* pcb)
 {
     t_cpu* cpu=despachar_proceso(pcb);
+
+    if(cpu == NULL)
+    {
+        return;
+    }
 
     cpu->proceso_actual=pcb;
 
@@ -291,4 +301,48 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
         i++;
     }
     return pcb_encontrado;
+}
+
+void buscar_peor_prioridad_CMN(void* elemento)
+{
+    t_cpu* cpu = (t_cpu*)elemento;
+
+    if(cpu->estado == OCUPADO && cpu->proceso_actual != NULL)
+    {
+        if(cpu->proceso_actual->prioridad_actual > peor_prioridad_vista)
+        {
+            peor_prioridad_vista = cpu->proceso_actual->prioridad_actual;
+            cpu_candidata_desalojo = cpu;
+        }
+    }
+}
+
+
+void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
+{
+    if(!queue_preemption)
+    {
+        return;
+    }
+
+    pthread_mutex_lock(&mtx_cpus);
+
+    t_cpu* cpu_a_desalojar = NULL;
+    peor_prioridad_vista = proceso_entrante->prioridad_actual;
+
+    list_iterate(cpus_conectadas,buscar_peor_prioridad_CMN);
+
+    if(cpu_candidata_desalojo != NULL)
+    {
+        t_pcb* proceso_desalojado = cpu_candidata_desalojo->proceso_actual;
+
+        log_info(logger,"## (%u) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %u con prioridad %d",
+                proceso_desalojado->pid,
+                proceso_desalojado->prioridad_actual,
+                proceso_entrante->pid,
+                proceso_entrante->prioridad_actual);
+        
+        enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
+    }
+    pthread_mutex_unlock(&mtx_cpus);
 }
