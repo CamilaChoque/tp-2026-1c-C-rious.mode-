@@ -156,7 +156,33 @@ hueco_t* buscar_hueco_best_fit(uint32_t tamanio)
 
 
 
+/**
+ * @brief Busca un hueco utilizando el algoritmo Worst Fit, selecciona el hueco más grande disponible
+ * @param tamanio 
+ * @return hueco_t*
+ */
 
+hueco_t* buscar_hueco_worst_fit(uint32_t tamanio)
+{
+    hueco_t* peor_hueco = NULL;
+    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
+    for(int i = 0; i < cantidad_huecos; i++)
+    {
+        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
+        if(hueco_actual->tamanio >= tamanio)
+        {
+            if(peor_hueco == NULL)
+            {
+                peor_hueco = hueco_actual;
+            }
+            else if(hueco_actual->tamanio > peor_hueco->tamanio)
+            {
+                peor_hueco = hueco_actual;
+            }
+        }
+    }
+    return peor_hueco;
+}
 
 
 
