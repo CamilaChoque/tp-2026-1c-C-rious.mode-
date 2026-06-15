@@ -25,5 +25,8 @@ void* contador_espera(void* arg);
 void cancelar_quantum(int socket);
 
 uint64_t obtener_time_actual_ms();
+t_pcb* buscar_siguiente_proceso_CMN();
+void buscar_peor_prioridad_CMN(void* elemento);
+void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante);
 
 #endif
