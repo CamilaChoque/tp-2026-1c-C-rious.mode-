@@ -291,3 +291,51 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
 
 
 
+
+/**
+ * @brief Elimina un segmento de un proceso.
+ * @param socket_kernel_scheduler
+ * @param pid
+ * @param id_segmento
+ */
+
+void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento)
+{
+    pthread_mutex_lock(&memoria_sistema->mutex);
+    t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
+    if(proceso == NULL)
+    {
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        log_error(logger, "PID %u inexistente", pid);
+        return;
+    }
+    int cantidad_segmentos = list_size(proceso->tabla_de_segmentos);
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        segmento_t* segmento_actual = list_get(proceso->tabla_de_segmentos, i);
+        if(segmento_actual->id_segmento == id_segmento)
+        {
+            // Creo hueco libre
+
+            hueco_t* nuevo_hueco = crear_hueco(segmento_actual->base, segmento_actual->tamanio);
+            list_add( memoria_sistema->lista_huecos, nuevo_hueco);
+
+            //Actualizo la memoria 
+
+            liberar_memoria(segmento_actual->tamanio);
+            eliminar_segmento_lista_global(segmento_actual);
+
+            // lo elimino de tabla del proceso
+
+            segmento_t* segmento_removido = list_remove(proceso->tabla_de_segmentos,i);
+            free(segmento_removido);
+            consolidar_huecos();
+            pthread_mutex_unlock(&memoria_sistema->mutex);
+            log_info(logger, "## PID: %u - Segmento Eliminado %u", pid, id_segmento);
+            enviar_op_code(socket_kernel_scheduler, SEGMENTO_ELIMINADO);
+            return;
+        }
+    }
+    pthread_mutex_unlock(&memoria_sistema->mutex);
+    log_error(logger, "No existe el segmento %u del PID %u", id_segmento, pid);
+}
