@@ -570,11 +570,18 @@ void *atender_memoria(void *arg)
             }
 
             case HAY_ESPACIO:{
-                t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_susp_ready,mayor_privilegio);
+                t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_susp_ready,mayor_prioridad);
+                //evaluamos si la prioridad de este existe repetidos
+                t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
 
-                enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid));
-                pasar_a_ready(proceso_obtenido); //podria susp-block a block, péro tengo dudas
-                break;
+                if(list_size(con_misma_prioridad)==1){ //ya que cuenta el proceso_obtenido a evaluar
+                    enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid));
+                    pasar_a_ready(proceso_obtenido); //podria susp-block a block, péro tengo dudas
+                    break;
+                }else{
+                    proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
+                }
+                
             }
                 
 
@@ -683,7 +690,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     }
     t_mutex *solicitud = malloc(sizeof(t_mutex));
     
-    leer_buffer(buffer, &solicitud->pid_duenio, sizeof(uint32_t));
+    leer_buffer(buffer, &solicitud->proceso_actual->pid, sizeof(uint32_t));
 
     uint32_t len_nombre;
     leer_buffer(buffer, &len_nombre, sizeof(uint32_t));

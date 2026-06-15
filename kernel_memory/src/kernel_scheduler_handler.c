@@ -42,6 +42,10 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 liberar_buffer(buffer_stdout);
                 break;
 
+            case COMPACTACION_HABILITADA:
+                ejecutar_compactacion_handler(socket_kernel_scheduler);
+                break;
+
             case HANDSHAKE_ERROR:
                 log_error(logger, "Se desconectó el kernel scheduler");
                 close(socket_kernel_scheduler);
@@ -174,7 +178,7 @@ void stdin_handler(int socket_cliente, t_buffer *buffer_stdin){
     uint32_t direccion_fisica = leer_uint32_de_buffer(buffer_stdin);
     escritura_memory_stick_general_mutex(pid, direccion_fisica, longitud, caracteres_leidos);
     enviar_paquete_con_pid(socket_cliente, RESPUESTA_ESCRITURA_MEMORIA, pid);
-
+    free(caracteres_leidos);
 }
 
 void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){

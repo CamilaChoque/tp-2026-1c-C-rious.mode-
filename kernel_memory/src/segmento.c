@@ -3,21 +3,22 @@
 
 
 /**
- * @brief Busca un hueco libre con espacio suficiente para alojar un segmento.
+ * @brief Busca un hueco libre utilizando el algoritmo configurado.
  * @param tamanio 
  * @return hueco_t* Puntero si existe uno adecuado, NULL Si no se encuentra.
  */
 
-hueco_t* buscar_hueco_libre(uint32_t tamanio){
-    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
-    for(int i = 0; i < cantidad_huecos; i++)
+hueco_t* buscar_hueco_libre(uint32_t tamanio)
+{
+    if(strcmp(estrategia_alojamiento, "BEST") == 0)
     {
-        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
-        if(hueco_actual->tamanio >= tamanio)
-        {
-            return hueco_actual;
-        }
+        return buscar_hueco_best_fit(tamanio);
     }
+    if(strcmp(estrategia_alojamiento, "WORST") == 0)
+    {
+        return buscar_hueco_worst_fit(tamanio);
+    }
+    log_error(logger,"Algoritmo de asignacion invalido: %s", estrategia_alojamiento);
     return NULL;
 }
 
@@ -73,6 +74,9 @@ segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32
     nuevo_segmento->pid = pid;
     nuevo_segmento->base = base;
     nuevo_segmento->tamanio = tamanio;
+    nuevo_segmento->esta_en_swap = false;
+    nuevo_segmento->cantidad_bloques_swap = 0;
+    nuevo_segmento->bloques_swap = NULL;
     return nuevo_segmento;
 }
 
@@ -119,6 +123,128 @@ void actualizar_memoria_libre(uint32_t tamanio)
     memoria_sistema->tamanio_libre -= tamanio;
 }
 
+
+
+/**
+ * @brief Busca un hueco utilizando el algoritmo Best Fit, selecciona el hueco más pequeño que pueda contener el segmento solicitado
+ * @param tamanio 
+ * @return hueco_t* Hueco seleccionado o NULL si no existe
+ */
+
+hueco_t* buscar_hueco_best_fit(uint32_t tamanio)
+{
+    hueco_t* mejor_hueco = NULL;
+    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
+    for(int i = 0; i < cantidad_huecos; i++)
+    {
+        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
+        if(hueco_actual->tamanio >= tamanio)
+        {
+            //no existe una opción mejor
+            if(hueco_actual->tamanio == tamanio)
+            {
+                return hueco_actual;
+            }
+            if(mejor_hueco == NULL)
+            {
+                mejor_hueco = hueco_actual;
+            }
+            else if(hueco_actual->tamanio < mejor_hueco->tamanio)
+            {
+                mejor_hueco = hueco_actual;
+            }
+        }
+    }
+    return mejor_hueco;
+}
+
+
+
+/**
+ * @brief Busca un hueco utilizando el algoritmo Worst Fit, selecciona el hueco más grande disponible
+ * @param tamanio 
+ * @return hueco_t*
+ */
+
+hueco_t* buscar_hueco_worst_fit(uint32_t tamanio)
+{
+    hueco_t* peor_hueco = NULL;
+    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
+    for(int i = 0; i < cantidad_huecos; i++)
+    {
+        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
+        if(hueco_actual->tamanio >= tamanio)
+        {
+            if(peor_hueco == NULL)
+            {
+                peor_hueco = hueco_actual;
+            }
+            else if(hueco_actual->tamanio > peor_hueco->tamanio)
+            {
+                peor_hueco = hueco_actual;
+            }
+        }
+    }
+    return peor_hueco;
+}
+
+
+/**
+ * @brief Busca un segmento dentro de la tabla de segmentos de un proceso
+ * @param proceso
+ * @param id_segmento
+ * @return segmento_t*
+ */
+
+segmento_t* buscar_segmento_por_id(t_pcb_memoria* proceso, uint32_t id_segmento)
+{
+    if(proceso == NULL)
+    {
+        return NULL;
+    }
+    int cantidad_segmentos = list_size(proceso->tabla_de_segmentos);
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        segmento_t* segmento_actual = list_get(proceso->tabla_de_segmentos, i);
+        if(segmento_actual->id_segmento == id_segmento)
+        {
+            return segmento_actual;
+        }
+    }
+    return NULL;
+}
+
+
+/**
+ * @brief Elimina un segmento de la lista global.
+ * @param segmento
+ */
+
+void eliminar_segmento_lista_global(segmento_t* segmento)
+{
+    int cantidad_segmentos = list_size(memoria_sistema->lista_global_segmentos);
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        if(list_get(memoria_sistema->lista_global_segmentos, i) == segmento)
+        {
+            list_remove(memoria_sistema->lista_global_segmentos, i);
+            return;
+        }
+    }
+}
+
+
+/**
+ * @brief Actualiza la memoria libre al liberar un segmento.
+ * @param tamanio
+ */
+
+void liberar_memoria(uint32_t tamanio)
+{
+    memoria_sistema->tamanio_libre += tamanio;
+}
+
+
 //Crear segmento 
 
 void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento,uint32_t tamanio)
@@ -155,6 +281,62 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
         enviar_op_code(socket_kernel_scheduler, SEGMENTO_CREADO);
         return;
     }
-    // si no hay hueco disponible 
+    // si no hay hueco contiguo disponible 
+    if(memoria_sistema->tamanio_libre >= tamanio)
+    {
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        enviar_op_code(socket_kernel_scheduler,SOLICITAR_COMPACTACION);
+        return;
+    }
+    pthread_mutex_unlock(&memoria_sistema->mutex);
+    enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+}
 
+/**
+ * @brief Elimina un segmento de un proceso.
+ * @param socket_kernel_scheduler
+ * @param pid
+ * @param id_segmento
+ */
+
+void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento)
+{
+    pthread_mutex_lock(&memoria_sistema->mutex);
+    t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
+    if(proceso == NULL)
+    {
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        log_error(logger, "PID %u inexistente", pid);
+        return;
+    }
+    int cantidad_segmentos = list_size(proceso->tabla_de_segmentos);
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        segmento_t* segmento_actual = list_get(proceso->tabla_de_segmentos, i);
+        if(segmento_actual->id_segmento == id_segmento)
+        {
+            // Creo hueco libre
+
+            hueco_t* nuevo_hueco = crear_hueco(segmento_actual->base, segmento_actual->tamanio);
+            list_add( memoria_sistema->lista_huecos, nuevo_hueco);
+
+            //Actualizo la memoria 
+
+            liberar_memoria(segmento_actual->tamanio);
+            eliminar_segmento_lista_global(segmento_actual);
+
+            // lo elimino de tabla del proceso
+            segmento_t* segmento_removido = list_remove(proceso->tabla_de_segmentos,i);
+            if (segmento_removido->bloques_swap != NULL) free(segmento_removido->bloques_swap);
+            free(segmento_removido);
+            consolidar_huecos();
+            pthread_mutex_unlock(&memoria_sistema->mutex);
+            log_info(logger, "## PID: %u - Segmento Eliminado %u", pid, id_segmento);
+            enviar_op_code(socket_kernel_scheduler, SEGMENTO_ELIMINADO);
+            return;
+        }
+    }
+    pthread_mutex_unlock(&memoria_sistema->mutex);
+    log_error(logger, "No existe el segmento %u del PID %u", id_segmento, pid);
+}
 

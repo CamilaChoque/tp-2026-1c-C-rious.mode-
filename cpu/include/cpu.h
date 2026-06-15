@@ -8,5 +8,6 @@
 #include "kernel_scheduler_handler.h"
 #include "instrucciones.h"
 #include "registros.h"
+#include "mmu.h"
 
 #endif
