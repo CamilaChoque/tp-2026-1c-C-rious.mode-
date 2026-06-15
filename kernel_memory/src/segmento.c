@@ -3,21 +3,22 @@
 
 
 /**
- * @brief Busca un hueco libre con espacio suficiente para alojar un segmento.
+ * @brief Busca un hueco libre utilizando el algoritmo configurado.
  * @param tamanio 
  * @return hueco_t* Puntero si existe uno adecuado, NULL Si no se encuentra.
  */
 
-hueco_t* buscar_hueco_libre(uint32_t tamanio){
-    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
-    for(int i = 0; i < cantidad_huecos; i++)
+hueco_t* buscar_hueco_libre(uint32_t tamanio)
+{
+    if(strcmp(estrategia_alojamiento, "BEST") == 0)
     {
-        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
-        if(hueco_actual->tamanio >= tamanio)
-        {
-            return hueco_actual;
-        }
+        return buscar_hueco_best_fit(tamanio);
     }
+    if(strcmp(estrategia_alojamiento, "WORST") == 0)
+    {
+        return buscar_hueco_worst_fit(tamanio);
+    }
+    log_error(logger,"Algoritmo de asignacion invalido: %s", estrategia_alojamiento);
     return NULL;
 }
 
@@ -183,6 +184,9 @@ hueco_t* buscar_hueco_worst_fit(uint32_t tamanio)
     }
     return peor_hueco;
 }
+
+
+
 
 
 
