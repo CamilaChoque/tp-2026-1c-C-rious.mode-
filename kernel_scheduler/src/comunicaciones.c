@@ -197,7 +197,6 @@ void *atender_cpu(void *arg)
 
                 if (esta_libre)
                 { 
-                    enviar_interrupcion(cpu_actual, INTERRUPCION);
                     enviar_IO(IO_SLEEP, proceso);
                 }
             
@@ -228,7 +227,6 @@ void *atender_cpu(void *arg)
 
                 if(esta_libre)
                 {
-                    enviar_interrupcion(cpu_actual,INTERRUPCION);
                     enviar_IO(IO_STDIN,proceso);
                 }
                 pasar_a_block(proceso, cpu_actual);
@@ -258,7 +256,6 @@ void *atender_cpu(void *arg)
 
                 if(esta_libre)
                 {
-                    enviar_interrupcion(cpu_actual,INTERRUPCION);
                     enviar_KM(SYSCALL_IO_STDOUT,contexto);
                 }
                 
@@ -822,32 +819,6 @@ char* recv_string(int socket){ //generico para reutilizarlo
     return caracteres_leidos;
 }
 /*ENVIOS*/
-void enviar_CPU(op_code operacion, void *arg)
-{
-    t_paquete *paquete = NULL;
-    switch (operacion)
-    {
-        case DESALOJAR_POR_COMPACTACION:{
-            uint32_t pid = *(uint32_t*)arg;
-            uint32_t tamanio_buffer = sizeof(uint32_t);
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(tamanio_buffer);
-            agregar_uint32_a_buffer(paquete->buffer,pid);
-        break;
-        }
-        default: {
-            log_warning(logger,"Operacion inexistente");
-            break;
-        }
-    }
-
-        if (paquete != NULL)
-        {
-            enviar_paquete(paquete, socket_kernel_memory);
-            eliminar_paquete(paquete);
-        }
-}
-
 
 void enviar_KM(op_code operacion, void *arg)
 {
@@ -975,6 +946,15 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
         log_info(logger, "no hay IO's disponibles para enviar mensaje");
         return;
     }
+}
+
+void enviar_desalojo_compactacion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_interrupcion(cpu,DESALOJAR_POR_COMPACTACION);
+}
+void enviar_desalojo_corrupcion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
 }
 
 void enviar_interrupcion(t_cpu *cpu, op_code operacion)

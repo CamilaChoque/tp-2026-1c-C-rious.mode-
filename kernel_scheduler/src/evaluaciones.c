@@ -152,15 +152,6 @@ void* min_time_suspension(void* a, void* b) {
     return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
 }
 
-void enviar_desalojo_compactacion(void* arg){
-    t_cpu *cpu = (t_cpu*)arg;
-    enviar_CPU(DESALOJAR_POR_COMPACTACION,cpu->proceso_actual->pid);
-}
-void enviar_desalojo_corrupcion(void* arg){
-    t_cpu *cpu = (t_cpu*)arg;
-    enviar_CPU(DESALOJAR_POR_CORRUPCION,cpu->proceso_actual->pid);
-}
-
 bool esta_ocupada_cpu(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     return cpu->estado==OCUPADO;
