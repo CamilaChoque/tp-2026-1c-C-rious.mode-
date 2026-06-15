@@ -1,6 +1,7 @@
 #include "../include/planificacion.h"
 #include "../include/serializacion.h"
 
+
 void ejecutar_algoritmo(t_pcb* pcb);
 void ejecutar_FIFO(t_pcb* pcb);
 void ejecutar_RR(t_pcb* pcb);
@@ -104,13 +105,27 @@ void pasar_a_ready(t_pcb* pcb){
 
     int indice_cola = 0;
 
-    pthread_mutex_lock(&mtx_ready);
-    queue_push(cola_ready,pcb);
-    pthread_mutex_unlock(&mtx_ready);
+    if(strcmp(planification_algorithm,"CMN") == 0) //Este seria el condicional que valida que la prioridad siempre este en el mismo rango de la cantidad de colas N-1
+    {
+        if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
+        {
+            log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
+            pasar_a_exit(pcb,NULL, "INVALID_PRIORITY");
+            return;
+        }
+        indice_cola = pcb->prioridad_actual;
+    }
+    
+    pthread_mutex_lock(&mtx_colas_ready[indice_cola]);
+    queue_push(colas_ready[indice_cola],pcb);
+    pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
 
     sem_post(&sem_hay_proceso_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
+
+    //Aca falta la funcion que evalue el estado del queue_preemption
+
 }
 
 void pasar_a_susp_ready(t_pcb* pcb){
