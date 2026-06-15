@@ -225,9 +225,8 @@ void suspender_proceso_handler(uint32_t pid){
 
         void *buffer = malloc(segmento_actual->tamanio);
         lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->base, buffer);
-        // funcion a desarrollar en swap_handler: enviar_bloques_a_swap(segmento, buffer, tamanio_bloque);       
+        enviar_segmento_a_swap(segmento, buffer);       
         free(buffer);
-
         //no elimino de lista global dado que el bool esta_en_swap es true, el segmento sigue existiendo pero se sabe que esta en swap
     }
     consolidar_huecos();
