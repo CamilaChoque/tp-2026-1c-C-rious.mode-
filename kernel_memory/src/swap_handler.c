@@ -66,7 +66,7 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
     while (bloques_restantes > 0) {
         int posicion_libre_swap = -1;
 
-        pthread_mutex_lock(&swap->&mutex_bitarray);
+        pthread_mutex_lock(&swap->mutex_bitmap);
         //busca un bit libre en el bitarray y lo setea como ocupado
         for (int i = 0; i < tamanio_bitmap; i++) {
             if (bitarray_test_bit(swap->bitmap_bloques, i)) {
@@ -75,7 +75,7 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
                 break;
             }
         }
-        pthread_mutex_unlock(&swap->mutex_bitarray);
+        pthread_mutex_unlock(&swap->mutex_bitmap);
 
         if (posicion_libre_swap == -1) {
             log_error(logger, "Error: No hay bloques libres en Swap.\n");
@@ -85,9 +85,9 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
         //pone un tamanio a escribir = a 1 bloque si hay mas, < a 1 bloque si no hay mas bloques
         uint32_t tamanio_a_escribir;
         if(bloques_restantes == 1) tamanio_a_escribir = segmento->tamanio - desplazamiento_buffer;
-        else tamanio_a_escribir = tamanio_bloque;
+        else tamanio_a_escribir = swap->tamanio_bloque;
 
-        if (!escribir_bloque_swap(posicion_libre_swap,  tamanio_a_escribir, buffer_segmento + desplazamiento_buffer)) {
+        if (!escribir_bloque_swap(posicion_libre_swap,  tamanio_a_escribir, buffer + desplazamiento_buffer)) {
             log_error(logger, "Error al escribir en el bloque %d de Swap\n", posicion_libre_swap);
         }
 
