@@ -114,16 +114,10 @@ void mutex_unlock(t_mutex* pedido){
                 proceso_actual_del_mutex->prioridad_actual);
         }
 
-        t_pcb *proceso_obtenido = list_remove(mutex_requerido->bloqueados,0); //xq esta ordenado por prioridad
+        t_pcb *proceso_obtenido = list_remove(mutex_requerido->bloqueados,0);
         int prioridad_maxima_de_lista = obtener_prioridad_maxima();
         
-        if(proceso_obtenido->prioridad_actual<prioridad_maxima_de_lista){
-            mutex_requerido->habilitado=false;
-            mutex_requerido->proceso_actual=proceso_obtenido;
-            pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
-
-            pasar_a_ready(proceso_obtenido);
-        }else{ //hay un proceso con MAYOR PRIORIDAD
+        if(proceso_obtenido->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
             int prioridad_anterior = proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_original_reservada=proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_actual = prioridad_maxima_de_lista;
@@ -133,6 +127,11 @@ void mutex_unlock(t_mutex* pedido){
                 prioridad_maxima_de_lista);
         }
 
+        mutex_requerido->habilitado=false;
+        mutex_requerido->proceso_actual=proceso_obtenido;
+
+        pasar_a_ready(proceso_obtenido);
+        pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
         
     }
     
