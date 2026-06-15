@@ -87,7 +87,7 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
         if(bloques_restantes == 1) tamanio_a_escribir = segmento->tamanio - desplazamiento_buffer;
         else tamanio_a_escribir = swap->tamanio_bloque;
 
-        if (!escribir_bloque_swap(posicion_libre_swap,  tamanio_a_escribir, buffer + desplazamiento_buffer)) {
+        if (!escribir_bloque_swap((uint32_t) posicion_libre_swap,  tamanio_a_escribir, buffer + desplazamiento_buffer)) {
             log_error(logger, "Error al escribir en el bloque %d de Swap\n", posicion_libre_swap);
         }
 
@@ -104,3 +104,20 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
     list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     pthread_mutex_unlock(&memoria_sistema->mutex);
 }
+
+bool leer_bloque_swap (uint32_t numero_bloque, uint32_t bytes_a_leer, void* buffer){
+    enviar_paquete_con_pid(swap->socket_swap, LECTURA_SWAP, numero_bloque);
+
+    op_code codigo = recibir_operacion(swap->socket_swap);
+    if (cod_op_respuesta != FINALIZACION_LECTURA_SWAP) return false;
+
+    t_buffer* buffer_paquete = crear_buffer(swap->tamanio_bloque + uint32_t);
+    uint32_t tamanio_datos;
+    char* datos_recibidos = leer_string_de_buffer(buffer_paquete, &tamanio_datos);
+    liberar_buffer(buffer_paquete);
+
+    memcpy(buffer, datos_recibidos, bytes_a_leer);
+    free(datos_recibidos);
+    return true;
+}
+
