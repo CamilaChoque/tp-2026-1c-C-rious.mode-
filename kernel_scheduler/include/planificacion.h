@@ -25,5 +25,6 @@ void* contador_espera(void* arg);
 void cancelar_quantum(int socket);
 
 uint64_t obtener_time_actual_ms();
+t_pcb* buscar_siguiente_proceso_CMN();
 
 #endif

@@ -39,17 +39,27 @@ void planificador_corto_plazo()
         sem_wait(&sem_hay_cpu_libre);
 
         pthread_mutex_lock(&mtx_desalojados);
-        if(queue_is_empty(cola_desalojados_ready)){
-        pthread_mutex_unlock(&mtx_desalojados);
+        if(queue_is_empty(cola_desalojados_ready)){ //Aca ingresan los procesos NEW, los sacados por IO o un Mutex ocupado, y se bloquearon, 
+            pthread_mutex_unlock(&mtx_desalojados);
+        
             sem_wait(&sem_hay_proceso_ready);
-            pthread_mutex_lock(&mtx_ready);
-            pcb = (t_pcb*)queue_pop(cola_ready);
-            pthread_mutex_unlock(&mtx_ready);
+        
+            pcb = buscar_siguiente_proceso_CMN();
 
-            ejecutar_algoritmo(pcb);
+            if(pcb != NULL)
+            {
+                ejecutar_algoritmo(pcb);        
+            /* 
+            Si llega uno nuevo, es para saber su algoritmo
+            Si llega por mutex, es para corroborar que no haya cambiado el algoritmo por la herencia de prioridades
+            Si llega por IO, es para resetear su quantum 
+            */
+            } else {
+                sem_post(&sem_hay_cpu_libre);
+            }
+
         }else{
-            pthread_mutex_lock(&mtx_desalojados);
-            pcb = (t_pcb*)queue_pop(cola_desalojados_ready);
+            pcb = (t_pcb*)queue_pop(cola_desalojados_ready); //Aca solo llegan los que salieron de CPU por fin de quantum o interrupcion de kernel(como compactacion), pero nunca se bloquearon por syscall
             pthread_mutex_unlock(&mtx_desalojados);
             pasar_a_exec(pcb);//duda : sera ejecutado por replanificacion?
         }
@@ -59,12 +69,15 @@ void planificador_corto_plazo()
 /*void planificador_mediano_plazo(){
     
 }*/
-void ejecutar_algoritmo (t_pcb* pcb){
-    if (strcmp(planification_algorithm,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
+void ejecutar_algoritmo (t_pcb* pcb)
+{
+    char* algoritmo_de_la_cola = queue_algorithms[pcb->prioridad_actual];
+
+    if (strcmp(planification_algorithm,"FIFO") == 0)
         ejecutar_FIFO(pcb);
     else if (strcmp(planification_algorithm,"RR") == 0)
         ejecutar_RR(pcb);    
-} //Esta funcion hay que modificarla acorde a las colas_multinivel
+}
 
 void ejecutar_FIFO(t_pcb* pcb)
 {
@@ -243,4 +256,23 @@ uint64_t obtener_time_actual_ms(){
     struct timespec time;
     clock_gettime(CLOCK_MONOTONIC,&time);
     return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
+}
+
+t_pcb* buscar_siguiente_proceso_CMN()
+{
+    t_pcb* pcb_encontrado = NULL;
+    int i = 0;
+
+    while(i < cantidad_de_colas && pcb_encontrado == NULL)
+    {
+        pthread_mutex_lock(&mtx_colas_ready[i]);
+
+        if (!queue_is_empty(colas_ready[i]))
+        {
+            pcb_encontrado = (t_pcb*)queue_pop(colas_ready[i]);
+        }
+        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        i++;
+    }
+    return pcb_encontrado;
 }
