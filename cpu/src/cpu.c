@@ -35,6 +35,9 @@ sem_t sem_instruccion_obtenida;
 // TODO: solicitar al kernel memory
 uint32_t g_tam_max_segmento;
 
+sem_t sem_operacion_memoria;
+void *g_buffer_consolidado_mmu;
+
 int main(int argc, char *argv[])
 {
     // Verificar que se hayan proporcionado los argumentos necesarios
@@ -83,6 +86,7 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&g_mx_instruccion_a_ejecutar, NULL);
     sem_init(&sem_contexto, 0, 0);
     sem_init(&sem_instruccion_obtenida, 0, 0);
+    sem_init(&sem_operacion_memoria, 0, 0);
 
     g_cpu_ocupada = false;
     g_interrupciones_pendientes = false;
