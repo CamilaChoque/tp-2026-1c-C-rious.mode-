@@ -31,19 +31,26 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
 
             case SYSCALL_STDIN:
-                t_buffer *buffer_stdin = crear_buffer(sizeof(uint32_t)*3);
+                t_buffer *buffer_stdin = obtener_buffer(socket_kernel_scheduler);
                 stdin_handler(socket_kernel_scheduler, buffer_stdin);
                 liberar_buffer(buffer_stdin);
                 break;
 
             case SYSCALL_STDOUT:
-                t_buffer *buffer_stdout = crear_buffer(sizeof(uint32_t)*3);
+                t_buffer *buffer_stdout = obtener_buffer(socket_kernel_scheduler);
                 stdout_handler(socket_kernel_scheduler, buffer_stdout);
                 liberar_buffer(buffer_stdout);
                 break;
 
             case COMPACTACION_HABILITADA:
                 ejecutar_compactacion_handler(socket_kernel_scheduler);
+                break;
+
+            case SUSPENDER_PROCESO:
+                t_buffer *buffer_suspension = obtener_buffer(socket_kernel_scheduler);
+                uint32_t pid_a_suspender = leer_uint32_de_buffer(buffer_suspension);
+                liberar_buffer(buffer_suspension);
+                suspender_proceso_handler(pid_a_suspender);
                 break;
 
             case HANDSHAKE_ERROR:
@@ -199,4 +206,28 @@ void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){
     paquete->buffer = buffer;
     enviar_paquete(paquete, socket_cliente);
     eliminar_paquete(paquete);
+}
+
+void suspender_proceso_handler(uint32_t pid){
+    pthread_mutex_lock(&mutex_procesos);
+    t_pcb_memoria *pcb = buscar_en_lista_por_pid(lista_procesos, pid);
+    pthread_mutex_unlock(&mutex_procesos);
+
+    if(pcb==NULL) {
+        log_error(logger, "No se encontro el pcb en la lista con pid %d", pid);
+        return;
+    }
+    int tamanio_tabla_segmentos = list_size(pcb->tabla_de_segmentos);
+    for(int i = 0; i<tamanio_tabla_segmentos; i++){
+        segmento_t *segmento_actual = list_get(pcb->tabla_de_segmentos, i);
+
+        void *buffer = malloc(segmento_actual->tamanio);
+        lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->base, buffer);
+        // funcion a desarrollar en swap_handler: enviar_bloques_a_swap(segmento, buffer, tamanio_bloque);       
+        free(buffer);
+
+        //no elimino de lista global dado que el bool esta_en_swap es true, el segmento sigue existiendo pero se sabe que esta en swap
+    }
+    consolidar_huecos();
+    enviar_paquete_con_pid(socket_kernel_scheduler, HAY_MEMORIA, pid);
 }
