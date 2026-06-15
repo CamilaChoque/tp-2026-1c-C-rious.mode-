@@ -172,3 +172,12 @@ void finalizar_proceso_por_bsod(void* arg){
         pasar_a_exit(pcb, "BSOD");
     }
 }
+
+int obtener_prioridad_maxima(t_mutex *mutex_requerido){
+    t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
+    if(proceso_prioritario->prioridad_original_reservada==-1){
+        return proceso_prioritario->prioridad_actual;
+    }else{
+        return proceso_prioritario->prioridad_original_reservada;
+    }
+}
