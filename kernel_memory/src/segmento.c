@@ -186,8 +186,30 @@ hueco_t* buscar_hueco_worst_fit(uint32_t tamanio)
 }
 
 
+/**
+ * @brief Busca un segmento dentro de la tabla de segmentos de un proceso
+ * @param proceso
+ * @param id_segmento
+ * @return segmento_t*
+ */
 
-
+segmento_t* buscar_segmento_por_id(t_pcb_memoria* proceso, uint32_t id_segmento)
+{
+    if(proceso == NULL)
+    {
+        return NULL;
+    }
+    int cantidad_segmentos = list_size(proceso->tabla_de_segmentos);
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        segmento_t* segmento_actual = list_get(proceso->tabla_de_segmentos, i);
+        if(segmento_actual->id_segmento == id_segmento)
+        {
+            return segmento_actual;
+        }
+    }
+    return NULL;
+}
 
 
 

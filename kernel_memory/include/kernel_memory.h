@@ -15,5 +15,6 @@ t_log *iniciar_logger();
 void *atender_cliente(void *arg);
 //void *int_message(void *ptr);
 void esperar_clientes(int socket_servidor, t_log *logger);
+extern char* estrategia_alojamiento;
 
 #endif
