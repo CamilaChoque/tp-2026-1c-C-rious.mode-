@@ -231,6 +231,15 @@ void eliminar_segmento_lista_global(segmento_t* segmento)
 }
 
 
+/**
+ * @brief Actualiza la memoria libre al liberar un segmento.
+ * @param tamanio
+ */
+
+void liberar_memoria(uint32_t tamanio)
+{
+    memoria_sistema->tamanio_libre += tamanio;
+}
 
 
 //Crear segmento 
