@@ -42,6 +42,10 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 liberar_buffer(buffer_stdout);
                 break;
 
+            case COMPACTACION_HABILITADA:
+                ejecutar_compactacion_handler(socket_kernel_scheduler);
+                break;
+
             case HANDSHAKE_ERROR:
                 log_error(logger, "Se desconectó el kernel scheduler");
                 close(socket_kernel_scheduler);
