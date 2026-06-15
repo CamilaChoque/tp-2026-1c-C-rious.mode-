@@ -156,7 +156,10 @@ void pasar_a_ready(t_pcb* pcb){
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
 
-    //Aca falta la funcion que evalue el estado del queue_preemption
+    if(strcmp(planification_algorithm,"CMN") == 0)
+    {
+        evaluar_desalojo_por_prioridad(pcb);
+    }
 
 }
 
@@ -327,10 +330,10 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
 
     pthread_mutex_lock(&mtx_cpus);
 
-    t_cpu* cpu_a_desalojar = NULL;
+    cpu_candidata_desalojo = NULL;
     peor_prioridad_vista = proceso_entrante->prioridad_actual;
 
-    list_iterate(cpus_conectadas,buscar_peor_prioridad_CMN);
+    list_iterate(cpus_conectadas, buscar_peor_prioridad_CMN);
 
     if(cpu_candidata_desalojo != NULL)
     {
