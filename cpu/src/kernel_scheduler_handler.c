@@ -2,17 +2,15 @@
 
 void kernel_scheduler_handler()
 {
-    uint32_t pid_recibido;
-    t_buffer *buffer;
-
     while (1)
     {
         op_code operacion = recibir_operacion(socket_kernel_scheduler);
         switch (operacion)
         {
         case EJECUTAR_PROCESO:
-            buffer = obtener_buffer(socket_kernel_scheduler);
-            pid_recibido = leer_uint32_de_buffer(buffer);
+        {
+            t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
+            uint32_t pid_recibido = leer_uint32_de_buffer(buffer);
             liberar_buffer(buffer);
             pthread_mutex_lock(&g_mx_estado_cpu);
             if (g_cpu_ocupada)
@@ -36,15 +34,22 @@ void kernel_scheduler_handler()
                 pthread_join(atender_ejecucion, NULL);
             }
             break;
-        case INTERRUPCION:
-            buffer = obtener_buffer(socket_kernel_scheduler);
-            pid_recibido = leer_uint32_de_buffer(buffer);
-            liberar_buffer(buffer);
-
-            pthread_mutex_lock(&g_mx_interrupciones);
-            g_interrupciones_pendientes = (g_pid_en_ejecucion == pid_recibido);
-            pthread_mutex_unlock(&g_mx_interrupciones);
+        }
+        case DESALOJAR_FIN_QUANTUM:
+        {
+            recibir_interrupcion(socket_kernel_scheduler);
             break;
+        }
+        case DESALOJAR_POR_COMPACTACION:
+        {
+            recibir_interrupcion(socket_kernel_scheduler);
+            break;
+        }
+        case INTERRUPCION:
+        {
+            recibir_interrupcion(socket_kernel_scheduler);
+            break;
+        }
         case HANDSHAKE_OK:
             log_info(logger, "Recibido Handshake OK desde Kernel Scheduler: %d", operacion);
             break;
@@ -54,4 +59,27 @@ void kernel_scheduler_handler()
             return;
         }
     }
+}
+
+/**
+ * @brief Actualizada el flag de interrupciones
+ * @param pid_recibido pid recibido desde el kernel scheduler para interrumpir
+ */
+void ts_actualizar_flag_de_interrupciones(uint32_t pid_recibido)
+{
+    pthread_mutex_lock(&g_mx_interrupciones);
+    g_interrupciones_pendientes = (g_pid_en_ejecucion == pid_recibido);
+    pthread_mutex_unlock(&g_mx_interrupciones);
+}
+
+/**
+ * @brief Recibe pid y actualiza el flag de interrupciones
+ * @param socket socket desde donde se recibe la interupción
+ */
+void recibir_interrupcion(int socket)
+{
+    t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
+    uint32_t pid_recibido = leer_uint32_de_buffer(buffer);
+    liberar_buffer(buffer);
+    ts_actualizar_flag_de_interrupciones(pid_recibido);
 }

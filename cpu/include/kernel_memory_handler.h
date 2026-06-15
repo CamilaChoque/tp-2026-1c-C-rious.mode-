@@ -16,6 +16,9 @@ extern char *g_instruccion_a_ejecutar;
 extern sem_t sem_instruccion_obtenida;
 extern int socket_kernel_memory;
 
+extern t_list *lista_memory_sticks;
+extern pthread_mutex_t g_mx_lista_memory_sticks;
+
 /**
  * @brief Estructura del memory stick.
  */
@@ -25,14 +28,14 @@ typedef struct
     int socket;               /*!< Socket de conexión con el memory stick */
     char *ip;                 /*!< IP del memory stick */
     char *puerto;             /*!< Puerto del memory stick */
+    uint32_t tamaño;          /*!< Tamaño */
+    uint32_t base_global;     /*!< Base Global en Memoria principal */
 } t_memory_stick;
-
-extern t_list *lista_memory_sticks;
-extern pthread_mutex_t g_mx_lista_memory_sticks;
 
 void kernel_memory_handler(void);
 void recibir_memory_stick(int socket_kernel_memory);
 void ts_agregar_memory_stick(t_memory_stick *memory_stick);
 void ts_eliminar_memory_stick(t_memory_stick *memory_stick);
+int ts_obtener_socket_memory_stick(uint32_t memory_stick_id);
 
 #endif /* KERNEL_MEMORY_HANDLER_H_ */
