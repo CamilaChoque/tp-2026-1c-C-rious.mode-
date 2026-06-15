@@ -21,5 +21,6 @@ extern sem_t sem_contexto;
 extern int socket_kernel_scheduler;
 
 void kernel_scheduler_handler(void);
+void recibir_interrupcion(int socket);
 
 #endif /* KERNEL_SCHEDULER_HANDLER_H_ */
