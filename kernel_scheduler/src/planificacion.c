@@ -71,12 +71,21 @@ void planificador_corto_plazo()
 }*/
 void ejecutar_algoritmo (t_pcb* pcb)
 {
-    char* algoritmo_de_la_cola = queue_algorithms[pcb->prioridad_actual];
+    char* algoritmo_a_aplicar = planification_algorithm;
 
-    if (strcmp(planification_algorithm,"FIFO") == 0)
+    if(strcmp(planification_algorithm,"CMN") == 0)
+    {
+        algoritmo_a_aplicar = queue_algorithms[pcb->prioridad_actual];
+    }
+
+    if (strcmp(algoritmo_a_aplicar,"FIFO") == 0)
+    {
         ejecutar_FIFO(pcb);
-    else if (strcmp(planification_algorithm,"RR") == 0)
+    }
+    else if (strcmp(algoritmo_a_aplicar,"RR") == 0)
+    { 
         ejecutar_RR(pcb);    
+    }
 }
 
 void ejecutar_FIFO(t_pcb* pcb)
@@ -258,7 +267,7 @@ uint64_t obtener_time_actual_ms(){
     return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
 }
 
-t_pcb* buscar_siguiente_proceso_CMN()
+t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el mayor al de menor prioridad y extrae el pcb para retornarlo para su ejecucion
 {
     t_pcb* pcb_encontrado = NULL;
     int i = 0;
