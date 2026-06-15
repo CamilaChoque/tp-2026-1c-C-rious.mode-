@@ -4,6 +4,7 @@
 #include "../../utils/include/utils.h"
 #include "../../utils/include/contexto.h"
 #include "../../utils/include/serializacion.h"
+#include <commons/bitarray.h>
 #include "structs_kernel_memory.h"
 #include "globales_kernel_memory.h"
 #include "procesos.h"

@@ -74,6 +74,9 @@ segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32
     nuevo_segmento->pid = pid;
     nuevo_segmento->base = base;
     nuevo_segmento->tamanio = tamanio;
+    nuevo_segmento->esta_en_swap = false;
+    nuevo_segmento->cantidad_bloques_swap = 0;
+    nuevo_segmento->bloques_swap = NULL;
     return nuevo_segmento;
 }
 
@@ -289,9 +292,6 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
 }
 
-
-
-
 /**
  * @brief Elimina un segmento de un proceso.
  * @param socket_kernel_scheduler
@@ -326,8 +326,8 @@ void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_se
             eliminar_segmento_lista_global(segmento_actual);
 
             // lo elimino de tabla del proceso
-
             segmento_t* segmento_removido = list_remove(proceso->tabla_de_segmentos,i);
+            if (segmento_removido->bloques_swap != NULL) free(segmento_removido->bloques_swap);
             free(segmento_removido);
             consolidar_huecos();
             pthread_mutex_unlock(&memoria_sistema->mutex);
@@ -339,3 +339,4 @@ void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_se
     pthread_mutex_unlock(&memoria_sistema->mutex);
     log_error(logger, "No existe el segmento %u del PID %u", id_segmento, pid);
 }
+
