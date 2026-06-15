@@ -277,7 +277,7 @@ void lectura_swap_handler(t_buffer *buffer_lectura_swap){
     log_info(logger, "## Lectura del bloque: %d", numero_bloque_a_leer);
 
     t_paquete *paquete = crear_paquete(FINALIZACION_LECTURA_SWAP);
-    paquete->buffer = crear_buffer(tamanio_lectura + sizeof(uint32_t));
+    paquete->buffer = crear_buffer(tamanio_bloque + sizeof(uint32_t));
     agregar_string_a_buffer(paquete->buffer, tamanio_bloque, bytes_leidos);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);

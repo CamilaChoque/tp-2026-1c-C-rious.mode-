@@ -32,7 +32,7 @@ void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, u
 void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura);
 
 //del SWAP
-void inicializar_swap(uint32_t tamanio_bloque, uint32_t tamanio_swap);
+void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tamanio_swap);
 void eliminar_swap();
 
 

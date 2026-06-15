@@ -1,12 +1,12 @@
 #include "../include/handlers.h"
 
-void inicializar_swap(uint32_t tamanio_bloque, uint32_t tamanio_swap){
+void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tamanio_swap){
     swap = malloc(sizeof(swap_t));
     if(swap == NULL){
         log_error(logger, "fallo el malloc del swap");
         exit(1);
     }
-
+    swap->socket_swap = socket_cliente;
     swap->tamanio_bloque = tamanio_bloque;
     swap->tamanio_swap = tamanio_swap;
     swap->cantidad_bloques = tamanio_swap / tamanio_bloque;
@@ -30,6 +30,7 @@ void inicializar_swap(uint32_t tamanio_bloque, uint32_t tamanio_swap){
 void eliminar_swap(){
     pthread_mutex_destroy(&swap->mutex_bitmap);
     bitarray_destroy(swap->bitmap_bloques);
+    close(swap->socket_swap);
     free(swap);
 }
 
