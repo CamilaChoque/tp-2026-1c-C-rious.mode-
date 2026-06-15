@@ -94,3 +94,51 @@ int obtener_valor_de_registro(t_cod_registro registro)
 
     return valor;
 }
+
+/**
+ * @brief Devuelve el tamaño del registro
+ * @param registro registro del cual se quiere obtener el valor
+ * @return Tamaño del registro
+ */
+size_t obtener_size_de_registro(t_cod_registro registro)
+{
+    size_t size = 0;
+    switch (registro)
+    {
+    case PC:
+        size = sizeof(g_registros_cpu->pc);
+        break;
+    case AX:
+        size = sizeof(g_registros_cpu->AX);
+        break;
+    case BX:
+        size = sizeof(g_registros_cpu->BX);
+        break;
+    case CX:
+        size = sizeof(g_registros_cpu->CX);
+        break;
+    case DX:
+        size = sizeof(g_registros_cpu->DX);
+        break;
+    case EAX:
+        size = sizeof(g_registros_cpu->EAX);
+        break;
+    case EBX:
+        size = sizeof(g_registros_cpu->EBX);
+        break;
+    case ECX:
+        size = sizeof(g_registros_cpu->ECX);
+        break;
+    case EDX:
+        size = sizeof(g_registros_cpu->EDX);
+        break;
+    case SI:
+        size = sizeof(g_registros_cpu->SI);
+        break;
+    case DI:
+        size = sizeof(g_registros_cpu->DI);
+        break;
+    }
+
+    return size;
+}
