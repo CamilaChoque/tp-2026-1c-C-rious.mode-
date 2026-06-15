@@ -115,14 +115,25 @@ void mutex_unlock(t_mutex* pedido){
         }
 
         t_pcb *proceso_obtenido = list_remove(mutex_requerido->bloqueados,0); //xq esta ordenado por prioridad
-        int prioridad_maxima = obtener_prioridad_maxima();
+        int prioridad_maxima_de_lista = obtener_prioridad_maxima();
         
+        if(proceso_obtenido->prioridad_actual<prioridad_maxima_de_lista){
+            mutex_requerido->habilitado=false;
+            mutex_requerido->proceso_actual=proceso_obtenido;
+            pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
 
-        mutex_requerido->habilitado=false;
-        mutex_requerido->proceso_actual=proceso_obtenido;
-        pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
+            pasar_a_ready(proceso_obtenido);
+        }else{ //hay un proceso con MAYOR PRIORIDAD
+            int prioridad_anterior = proceso_obtenido->prioridad_actual;
+            proceso_obtenido->prioridad_original_reservada=proceso_obtenido->prioridad_actual;
+            proceso_obtenido->prioridad_actual = prioridad_maxima_de_lista;
+            log_info(logger, "## %d retomó su prioridad: %d - %d", 
+                proceso_obtenido,
+                prioridad_anterior,
+                prioridad_maxima_de_lista);
+        }
 
-        pasar_a_ready(proceso_obtenido);
+        
     }
     
 }
