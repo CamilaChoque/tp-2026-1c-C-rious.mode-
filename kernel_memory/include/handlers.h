@@ -39,7 +39,7 @@ void eliminar_swap();
 bool escribir_bloque_swap(uint32_t numero_bloque, uint32_t tamanio_datos, void* datos);
 void enviar_segmento_a_swap(segmento_t* segmento, void *buffer);
 bool leer_bloque_swap (uint32_t numero_bloque, uint32_t bytes_a_leer, void* buffer);
-
+bool traer_segmento_de_swap (segmento_t* segmento);
 
 
 #endif

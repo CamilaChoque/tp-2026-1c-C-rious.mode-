@@ -245,12 +245,12 @@ void desuspender_proceso_handler(uint32_t pid){
     t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_procesos, pid);
     
     if (pcb == NULL) {
-        pthread_mutex_unlock(mutex_procesos);
+        pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PID %d no encontrado para desuspender.\n", pid);
         return;
     }
     //aca bloquearias el mutex individual
-    pthread_mutex_unlock(mutex_procesos);
+    pthread_mutex_unlock(&mutex_procesos);
     bool exito_total = true;
 
     int tamanio_tabla_segmentos = list_size(pcb->tabla_de_segmentos);
@@ -264,7 +264,7 @@ void desuspender_proceso_handler(uint32_t pid){
             }
         }
     }
-    op_code codigo = FIN_EXITOSO_DES_SUSPENCION;
-    if(!exito_total) codigo = FIN_ERRONEO_DES_SUSPENCION;
+    op_code codigo = FIN_EXITOSO_DES_SUSPENSION;
+    if(!exito_total) codigo = FIN_ERRONEO_DES_SUSPENSION;
     enviar_paquete_con_pid(socket_kernel_scheduler, codigo, pid);
 }
