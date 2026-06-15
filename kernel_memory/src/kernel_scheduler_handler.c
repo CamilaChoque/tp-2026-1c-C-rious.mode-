@@ -54,6 +54,13 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 suspender_proceso_handler(pid_a_suspender);
                 break;
 
+            case DES_SUSPENDER_PROCESO:
+                t_buffer *buffer_desuspension = obtener_buffer(socket_kernel_scheduler);
+                uint32_t pid_a_desuspender = leer_uint32_de_buffer(buffer_desuspension);
+                liberar_buffer(buffer_desuspension);
+                desuspender_proceso_handler(pid_a_desuspender);
+                break;
+
             case HANDSHAKE_ERROR:
                 log_error(logger, "Se desconectó el kernel scheduler");
                 close(socket_kernel_scheduler);
@@ -231,4 +238,33 @@ void suspender_proceso_handler(uint32_t pid){
     }
     consolidar_huecos();
     enviar_paquete_con_pid(socket_kernel_scheduler, HAY_ESPACIO, pid);
+}
+
+void desuspender_proceso_handler(uint32_t pid){
+    pthread_mutex_lock(&mutex_procesos);
+    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_procesos, pid);
+    
+    if (pcb == NULL) {
+        pthread_mutex_unlock(mutex_procesos);
+        log_error(logger, "PID %d no encontrado para desuspender.\n", pid);
+        return;
+    }
+    //aca bloquearias el mutex individual
+    pthread_mutex_unlock(mutex_procesos);
+    bool exito_total = true;
+
+    int tamanio_tabla_segmentos = list_size(pcb->tabla_de_segmentos);
+    for (int i = 0; i < tamanio_tabla_segmentos; i++) {
+        segmento_t* segmento = list_get(pcb->tabla_de_segmentos, i);
+        
+        if (segmento->esta_en_swap) {
+            if (!traer_segmento_de_swap(segmento)) {
+                exito_total = false;
+                break; 
+            }
+        }
+    }
+    op_code codigo = FIN_EXITOSO_DES_SUSPENCION;
+    if(!exito_total) codigo = FIN_ERRONEO_DES_SUSPENCION;
+    enviar_paquete_con_pid(socket_kernel_scheduler, codigo, pid);
 }

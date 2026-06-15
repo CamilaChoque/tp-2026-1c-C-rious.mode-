@@ -12,6 +12,7 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_
 void stdin_handler(int socket_cliente, t_buffer *buffer_stdin);
 void stdout_handler(int socket_cliente, t_buffer *buffer_stdout);
 void suspender_proceso_handler(uint32_t pid);
+void desuspender_proceso_handler(uint32_t pid);
 
 // del CPU handler
 void atender_cpu(int socket_cpu);
