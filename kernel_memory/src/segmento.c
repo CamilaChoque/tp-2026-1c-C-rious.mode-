@@ -212,6 +212,26 @@ segmento_t* buscar_segmento_por_id(t_pcb_memoria* proceso, uint32_t id_segmento)
 }
 
 
+/**
+ * @brief Elimina un segmento de la lista global.
+ * @param segmento
+ */
+
+void eliminar_segmento_lista_global(segmento_t* segmento)
+{
+    int cantidad_segmentos = list_size(memoria_sistema->lista_global_segmentos);
+    for(int i = 0; i < cantidad_segmentos; i++)
+    {
+        if(list_get(memoria_sistema->lista_global_segmentos, i) == segmento)
+        {
+            list_remove(memoria_sistema->lista_global_segmentos, i);
+            return;
+        }
+    }
+}
+
+
+
 
 //Crear segmento 
 
