@@ -23,7 +23,8 @@ uint32_t pid_global=0;
 t_queue* cola_new;
 t_queue** colas_ready;
 t_list* l_susp_ready;
-t_queue* cola_desalojados_ready;
+t_queue** colas_aux_compactacion;
+// t_queue* cola_desalojados_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
 //char* algoritmos;
@@ -32,6 +33,7 @@ pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_susp_ready;
 pthread_mutex_t* mtx_colas_ready; //Tengo que revisar si esto es correcto, pero como no sabes la cantidad de colas que vas a crear, tambien el mtx tiene que ser dinamico para cada una generada (creo).
+pthread_mutex_t* mtx_colas_aux;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
@@ -166,6 +168,8 @@ void inicializar(char* path_proceso_inicial)
         colas_ready[i] = queue_create();
         pthread_mutex_init(&mtx_colas_ready[i], NULL);
         
+        colas_aux_compactacion[i] = queue_create(); // Usarias la lectura del .config para tener el mismo i que crea las colas_multinivel y asi creas las colas_auxiliares de forma espejada.
+        pthread_mutex_init(&mtx_colas_aux[i], NULL);
         i++;
     }   
 
