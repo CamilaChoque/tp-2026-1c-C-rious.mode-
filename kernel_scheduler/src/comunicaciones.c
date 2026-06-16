@@ -176,7 +176,14 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_SLEEP:
             {
-                cancelar_quantum(socket); //internamente verifica si es necesario o no aplicarlo
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
+                if(cpu_a_cancelar != NULL)
+                {
+                    cancelar_quantum(cpu_a_cancelar->socket);
+                }
+                pthread_mutex_unlock(&mtx_cpus);
+
                 t_cxt_sleep *contexto = recv_contexto_sleep(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -207,7 +214,15 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_STDIN:
             {
-                cancelar_quantum(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
+                if(cpu_a_cancelar != NULL)
+                {
+                    cancelar_quantum(cpu_a_cancelar->socket);
+                }
+                pthread_mutex_unlock(&mtx_cpus);
+
+
                 t_cxt_std *contexto = recv_contexto_std(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -237,7 +252,14 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_STDOUT:
             {   
-                cancelar_quantum(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
+                if(cpu_a_cancelar != NULL)
+                {
+                    cancelar_quantum(cpu_a_cancelar->socket);
+                }
+                pthread_mutex_unlock(&mtx_cpus);
+
                 t_cxt_std *contexto = recv_contexto_std(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -278,7 +300,13 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_EXIT:
             {
-                cancelar_quantum(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
+                if(cpu_a_cancelar != NULL)
+                {
+                    cancelar_quantum(cpu_a_cancelar->socket);
+                }
+                pthread_mutex_unlock(&mtx_cpus);
 
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -331,6 +359,40 @@ void *atender_cpu(void *arg)
                 break;
             }
             
+            case PROCESO_DESALOJADO_PRIORIDAD:
+            {
+                uint32_t pid_buscado = recv_pid(socket);
+                if(pid_buscado == -1)
+                {
+                    log_warning(logger,"Error al recibir el pedido o CPU se desconectó");
+                break;
+                }
+
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec,por_pid,&pid_buscado);
+                pthreadh_mutex_unlock(&mtx_exec);
+
+                if(proceso != NULL)
+                {
+                    log_info(logger,"## (%u) Vuelve a READY por desalojo de prioridad",proceso->pid);
+                    pasar_a_ready(proceso);
+                }
+                else
+                {
+                    log_warning(logger, "No se encontro el PID %d en l_exec durante el desalojo por prioridad",pid_buscado);
+                }
+
+                if(cpu_actual != NULL)
+                {
+                    pthread_mutex_lock(&mtx_cpus);
+                    cpu_actual->estado = LIBRE;
+                    cpu_actual->proceso_actual = NULL;
+                    pthread_mutex_unlock(&mtx_cpus);                    
+                    sem_post(&sem_hay_cpu_libre);
+                }
+                break;
+            }
+
             case PROCESO_DESALOJADO_COMPACTACION:
             {
                 uint32_t pid_buscado = recv_pid(socket);

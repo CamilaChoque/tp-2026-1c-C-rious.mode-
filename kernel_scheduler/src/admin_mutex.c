@@ -63,10 +63,13 @@ void mutex_lock(t_mutex* pedido){
 
         pthread_mutex_lock(&mtx_cpus);
         t_cpu *cpu_trabajando = obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pedido->proceso_actual->pid);
+        
+        if(cpu_trabajando != NULL)
+        {
+            cancelar_quantum(cpu_trabajando->socket);
+            enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar - esta INTERRUPCION es para que suelte al proces
+        }
         pthread_mutex_unlock(&mtx_cpus);
-        cancelar_quantum(cpu_trabajando->socket);
-
-        enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar - esta INTERRUPCION es para que suelte al proces
     }else{
         pthread_mutex_lock(&mtx_exec);
         t_pcb *proceso_solicitante = obtener_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);

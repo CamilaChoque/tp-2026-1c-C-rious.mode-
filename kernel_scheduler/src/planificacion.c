@@ -60,7 +60,7 @@ void planificador_corto_plazo()
             }
 
         }else{
-            pcb = (t_pcb*)queue_pop(cola_desalojados_ready); //Aca solo llegan los que salieron de CPU por fin de quantum o interrupcion de kernel(como compactacion), pero nunca se bloquearon por syscall
+            pcb = (t_pcb*)queue_pop(cola_desalojados_ready);
             pthread_mutex_unlock(&mtx_desalojados);
             pasar_a_exec(pcb);//duda : sera ejecutado por replanificacion?
         }
@@ -259,8 +259,6 @@ void* contador_espera(void *arg){
 
 void cancelar_quantum(int socket)
 {
-    pthread_mutex_lock(&mtx_cpus);
-    
     t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL && cpu->proceso_actual != NULL)
     {
@@ -278,7 +276,7 @@ void cancelar_quantum(int socket)
             log_info(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
         }
     }
-    pthread_mutex_unlock(&mtx_cpus);
+
 }
 
 uint64_t obtener_time_actual_ms(){
@@ -323,7 +321,7 @@ void buscar_peor_prioridad_CMN(void* elemento)
 
 void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
 {
-    if(!queue_preemption)
+    if(strcmp(queue_preemption,"TRUE") != 0)
     {
         return;
     }
@@ -345,6 +343,8 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
                 proceso_entrante->pid,
                 proceso_entrante->prioridad_actual);
         
+        cancelar_quantum(cpu_candidata_desalojo->socket);
+
         enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
     }
     pthread_mutex_unlock(&mtx_cpus);
