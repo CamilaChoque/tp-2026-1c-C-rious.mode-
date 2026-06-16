@@ -404,17 +404,29 @@ void *atender_cpu(void *arg)
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
 
-                pthread_mutex_lock(&mtx_desalojados);
-                queue_push(cola_desalojados_ready,proceso);
-                pthread_mutex_unlock(&mtx_desalojados);
+                if(proceso != NULL)
+                {   
+                    proceso->estado = READY; //Aca hacemos un pasar_a_ready pero reducido, excepcional para ingresar a las colas auxiliares, tambien podria modularizarlo, pero como solo se usa aca, lo escribi directamente
+                    int i = proceso->prioridad_actual;
+
+                    pthread_mutex_lock(&mtx_colas_aux[i]);
+                    queue_push(colas_aux_compactacion[i],proceso);
+                    pthread_mutex_unlock(&mtx_colas_aux[i]);
+                
+                    log_info(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
+                    sem_post(&sem_hay_proceso_ready);   // Este mutex es para que responda al sem_wait dentro del planificador_corto_plazo 
+                }
+
 
                 pthread_mutex_lock(&mtx_cpus);
+                cpu_actual->estado = LIBRE;
+                cpu_actual->proceso_actual = NULL;
                 bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
                 pthread_mutex_unlock(&mtx_cpus);
                 if(estan_libres){
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }
-
+                sem_post(&sem_hay_cpu_libre);
                 break;
             }
             default:
