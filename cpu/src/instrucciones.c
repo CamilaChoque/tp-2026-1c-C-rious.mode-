@@ -140,7 +140,41 @@ t_paquete *ejecutar_set(char *registro, char *valor)
  */
 t_paquete *ejecutar_mov_in(char *registro_datos)
 {
-    // TODO: leer de memoria
+    t_cod_registro cod_reg = obtener_cod_registros_desde_string(registro_datos);
+    size_t tam_a_leer = obtener_size_de_registro(cod_reg);
+    uint32_t dir_logica = g_registros_cpu->SI; // Dirección lógica origen
+
+    // 1. Traducir y fragmentar en sub-peticiones según los Memory Sticks
+    uint32_t num_segmento = dir_logica / g_tam_max_segmento;
+    uint32_t desplazamiento = dir_logica % g_tam_max_segmento;
+    
+    // Validar SEG_FAULT
+    t_segmento *seg = buscar_segmento_en_tabla(g_contexto->tabla_segmentos->segmentos, num_segmento);
+    if (desplazamiento + tam_a_leer > seg->limite) {
+        // TODO: desalojar por SEG_FAULT
+        g_interrupciones_pendientes = true; // Seteo flag para abortar ciclo
+        return NULL;
+    }
+
+    t_list *sub_peticiones = dividir_solicitudes_a_sticks(tam_a_leer, num_segmento, desplazamiento);
+    
+    // 2. Buffer temporal para recibir la lectura consolidada
+    void *buffer_lectura = malloc(tam_a_leer);
+    
+    // 3. Enviar peticiones de lectura de forma sincrónica a cada Stick
+    enviar_solicitudes_a_sticks(sub_peticiones, MMU_LEER, buffer_lectura);
+
+    // Nota: El semáforo 'sem_operacion_memoria' frena en enviar_solicitudes_a_sticks 
+    // hasta que el handler reciba de red los datos de todos los sticks.
+
+    // 4. Copiar el buffer consolidado al registro correspondiente
+    int valor_leido = 0;
+    memcpy(&valor_leido, buffer_lectura, tam_a_leer);
+    
+    // Asignar el valor al registro (podés abstraer esto en registros.c)
+    ejecutar_set(registro_datos, string_itoa(valor_leido));
+
+    free(buffer_lectura);
     (g_registros_cpu->pc)++;
     return NULL;
 }
