@@ -39,30 +39,21 @@ void planificador_corto_plazo()
 
         sem_wait(&sem_hay_cpu_libre);
 
-        pthread_mutex_lock(&mtx_desalojados);
-        if(queue_is_empty(cola_desalojados_ready)){ //Aca ingresan los procesos NEW, los sacados por IO o un Mutex ocupado, y se bloquearon, 
-            pthread_mutex_unlock(&mtx_desalojados);
-        
-            sem_wait(&sem_hay_proceso_ready);
-        
-            pcb = buscar_siguiente_proceso_CMN();
+        sem_wait(&sem_hay_proceso_ready);
 
-            if(pcb != NULL)
-            {
-                ejecutar_algoritmo(pcb);        
-            /* 
-            Si llega uno nuevo, es para saber su algoritmo
-            Si llega por mutex, es para corroborar que no haya cambiado el algoritmo por la herencia de prioridades
-            Si llega por IO, es para resetear su quantum 
-            */
-            } else {
+        pcb = buscar_siguiente_proceso_CMN();
+ 
+        if(pcb != NULL)
+        {
+            ejecutar_algoritmo(pcb);        
+        /* 
+        Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
+        Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
+        Si llega por IO, creamos de nuevo el timer del quantum
+        */
+        } else {
                 sem_post(&sem_hay_cpu_libre);
-            }
-
-        }else{
-            pcb = (t_pcb*)queue_pop(cola_desalojados_ready);
-            pthread_mutex_unlock(&mtx_desalojados);
-            pasar_a_exec(pcb);//duda : sera ejecutado por replanificacion?
+                sem_post(&sem_hay_proceso_ready);
         }
     }
 }
@@ -292,11 +283,21 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
 
     while(i < cantidad_de_colas && pcb_encontrado == NULL)
     {
-        pthread_mutex_lock(&mtx_colas_ready[i]);
+        pthread_mutex_lock(&mtx_colas_aux[i]);
+        if(!queue_is_empty(colas_aux_compactacion[i]))
+        {
+            pcb_encontrado = (t_pcb*)queue_pop(colas_aux_compactacion[i]);
+            pthread_mutex_unlock(&mtx_colas_aux[i]);
+            break;
+        }
+        pthread_mutex_unlock(&mtx_colas_aux[i]);
 
+        pthread_mutex_lock(&mtx_colas_ready[i]);
         if (!queue_is_empty(colas_ready[i]))
         {
             pcb_encontrado = (t_pcb*)queue_pop(colas_ready[i]);
+            pthread_mutex_unlock(&mtx_colas_ready[i]);
+            break;
         }
         pthread_mutex_unlock(&mtx_colas_ready[i]);
         i++;
