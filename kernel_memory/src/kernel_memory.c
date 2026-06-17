@@ -146,7 +146,7 @@ void *atender_cliente(void *arg)
         uint32_t tamanio_bloque = leer_uint32_de_buffer(buffer_swap);
         uint32_t tamanio_total_swap = leer_uint32_de_buffer(buffer_swap);
         liberar_buffer(buffer_swap);
-        inicializar_swap(tamanio_bloque, tamanio_total_swap);
+        inicializar_swap(socket_cliente, tamanio_bloque, tamanio_total_swap);
         log_info(logger, "Swap conectado");
         break;
 

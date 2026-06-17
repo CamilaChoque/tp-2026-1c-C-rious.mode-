@@ -11,6 +11,8 @@ void enviar_paquete_con_pid (int socket_cliente, op_code codigo, uint32_t pid);
 void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_list *lista_procesos);
 void stdin_handler(int socket_cliente, t_buffer *buffer_stdin);
 void stdout_handler(int socket_cliente, t_buffer *buffer_stdout);
+void suspender_proceso_handler(uint32_t pid);
+void desuspender_proceso_handler(uint32_t pid);
 
 // del CPU handler
 void atender_cpu(int socket_cpu);
@@ -32,8 +34,12 @@ void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, u
 void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura);
 
 //del SWAP
-void inicializar_swap(uint32_t tamanio_bloque, uint32_t tamanio_swap);
+void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tamanio_swap);
 void eliminar_swap();
+bool escribir_bloque_swap(uint32_t numero_bloque, uint32_t tamanio_datos, void* datos);
+void enviar_segmento_a_swap(segmento_t* segmento, void *buffer);
+bool leer_bloque_swap (uint32_t numero_bloque, uint32_t bytes_a_leer, void* buffer);
+bool traer_segmento_de_swap (segmento_t* segmento);
 
 
 #endif

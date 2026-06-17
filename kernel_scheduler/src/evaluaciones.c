@@ -91,6 +91,12 @@ bool por_pid(void* arg1,void* arg2){
     uint32_t pid_buscado = *(uint32_t*)arg2;
     return proceso->pid==pid_buscado;
 }
+
+bool por_prioridad(void* arg1,void* arg2){
+    t_pcb* proceso = (t_pcb*)arg1;
+    int prioridad_buscado = *(int*)arg2;
+    return proceso->prioridad_actual==prioridad_buscado;
+}
 bool por_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     int socket_buscado = *(int*)arg2;
@@ -116,29 +122,32 @@ bool por_io_id(void* arg1, void* arg2){
     return io->io_id == id_buscado;
 }
 
-/*bool por_io_esperada(void* arg1, void* arg2)
-{
-    t_pcb* proceso = (t_pcb*)arg1;
-
-    int id_io_liberada = *(int*)arg2;
-
-    return proceso->id_io_esperada ==id_io_liberada;
-}*/
-
-void *mayor_privilegio(void* a, void* b){ //mayor prioridad o sino menor suspension
+void* mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;
-    if(procesoA->prioridad < procesoB->prioridad){
-        return procesoA;
-    }else if(procesoA->prioridad==procesoB->prioridad){
-        return min_time_suspension(procesoA,procesoB);
-    }else{
-        return procesoB;
-    }
     
+    return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
 }
 
-void *min_time_suspension(t_pcb* procesoA, t_pcb* procesoB){
+t_list* filtrar_misma_prioridad(t_list* l_susp_ready, int prioridad) {
+    t_list* resultado = list_create();
+    t_list_iterator* lista = list_iterator_create(l_susp_ready);
+
+    while (list_iterator_has_next(lista)) {
+        t_pcb* proceso = (t_pcb*) list_iterator_next(lista);
+        
+        // Acá comparás directo con tu variable local "prioridad_particular"
+        if (proceso->prioridad_actual == prioridad) {
+            list_add(resultado, proceso);
+        }
+    }
+    list_iterator_destroy(lista);
+    return resultado;
+}
+
+void* min_time_suspension(void* a, void* b) {
+    t_pcb* procesoA = (t_pcb*) a;
+    t_pcb* procesoB = (t_pcb*) b;
     actualizar_times_total_procesos();
     return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
 }

@@ -52,6 +52,7 @@ typedef struct
 
 typedef struct
 {
+    int socket_swap;
     uint32_t tamanio_bloque;
     uint32_t tamanio_swap;
     uint32_t cantidad_bloques;

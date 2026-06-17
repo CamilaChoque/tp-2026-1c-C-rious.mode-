@@ -17,7 +17,7 @@ typedef struct{
 } t_cpu;
 
 typedef struct {
-    uint32_t pid_duenio;
+    t_pcb *proceso_actual;
     char* nombre;
     bool habilitado;
     t_list* bloqueados; // Procesos esperando este mutex

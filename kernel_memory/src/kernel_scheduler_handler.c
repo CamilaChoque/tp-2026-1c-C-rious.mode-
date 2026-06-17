@@ -31,20 +31,34 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
 
             case SYSCALL_STDIN:
-                t_buffer *buffer_stdin = crear_buffer(sizeof(uint32_t)*3);
+                t_buffer *buffer_stdin = obtener_buffer(socket_kernel_scheduler);
                 stdin_handler(socket_kernel_scheduler, buffer_stdin);
                 liberar_buffer(buffer_stdin);
                 break;
 
             case SYSCALL_STDOUT:
-                t_buffer *buffer_stdout = crear_buffer(sizeof(uint32_t)*3);
+                t_buffer *buffer_stdout = obtener_buffer(socket_kernel_scheduler);
                 stdout_handler(socket_kernel_scheduler, buffer_stdout);
                 liberar_buffer(buffer_stdout);
                 break;
 
-            case COMPACTACION_HABILITADA:
+            case VALIDAR_COMPACTACION:
                 ejecutar_rutina_compactacion();
-                enviar_op_code(socket_kernel_scheduler, COMPACTACION_FINALIZADA);
+                enviar_op_code(socket_kernel_scheduler, COMPACTACION_TERMINADA);
+                break;
+
+            case SUSPENDER_PROCESO:
+                t_buffer *buffer_suspension = obtener_buffer(socket_kernel_scheduler);
+                uint32_t pid_a_suspender = leer_uint32_de_buffer(buffer_suspension);
+                liberar_buffer(buffer_suspension);
+                suspender_proceso_handler(pid_a_suspender);
+                break;
+
+            case DES_SUSPENDER_PROCESO:
+                t_buffer *buffer_desuspension = obtener_buffer(socket_kernel_scheduler);
+                uint32_t pid_a_desuspender = leer_uint32_de_buffer(buffer_desuspension);
+                liberar_buffer(buffer_desuspension);
+                desuspender_proceso_handler(pid_a_desuspender);
                 break;
 
             case HANDSHAKE_ERROR:
@@ -200,4 +214,57 @@ void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){
     paquete->buffer = buffer;
     enviar_paquete(paquete, socket_cliente);
     eliminar_paquete(paquete);
+}
+
+void suspender_proceso_handler(uint32_t pid){
+    pthread_mutex_lock(&mutex_procesos);
+    t_pcb_memoria *pcb = buscar_en_lista_por_pid(lista_procesos, pid);
+    //aca tendria que bloquear el mutex individual del proceso
+    pthread_mutex_unlock(&mutex_procesos);
+
+    if(pcb==NULL) {
+        log_error(logger, "No se encontro el pcb en la lista con pid %d", pid);
+        return;
+    }
+    int tamanio_tabla_segmentos = list_size(pcb->tabla_de_segmentos);
+    for(int i = 0; i<tamanio_tabla_segmentos; i++){
+        segmento_t *segmento_actual = list_get(pcb->tabla_de_segmentos, i);
+
+        void *buffer = malloc(segmento_actual->tamanio);
+        lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->base, buffer);
+        enviar_segmento_a_swap(segmento_actual, buffer);       
+        free(buffer);
+        //no elimino de lista global dado que el bool esta_en_swap es true, el segmento sigue existiendo pero se sabe que esta en swap
+    }
+    consolidar_huecos();
+    enviar_paquete_con_pid(socket_kernel_scheduler, HAY_ESPACIO, pid);
+}
+
+void desuspender_proceso_handler(uint32_t pid){
+    pthread_mutex_lock(&mutex_procesos);
+    t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_procesos, pid);
+    
+    if (pcb == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "PID %d no encontrado para desuspender.\n", pid);
+        return;
+    }
+    //aca bloquearias el mutex individual
+    pthread_mutex_unlock(&mutex_procesos);
+    bool exito_total = true;
+
+    int tamanio_tabla_segmentos = list_size(pcb->tabla_de_segmentos);
+    for (int i = 0; i < tamanio_tabla_segmentos; i++) {
+        segmento_t* segmento = list_get(pcb->tabla_de_segmentos, i);
+        
+        if (segmento->esta_en_swap) {
+            if (!traer_segmento_de_swap(segmento)) {
+                exito_total = false;
+                break; 
+            }
+        }
+    }
+    op_code codigo = FIN_EXITOSO_DES_SUSPENSION;
+    if(!exito_total) codigo = FIN_ERRONEO_DES_SUSPENSION;
+    enviar_paquete_con_pid(socket_kernel_scheduler, codigo, pid);
 }
