@@ -44,13 +44,13 @@ void inicializar_diccionario_instrucciones();
 t_instruccion obtener_instruccion_desde_string(char *instruccion_string);
 
 // Instrucciones:
-void ejecutar_noop(void);
-void ejecutar_set(char *registro, char *valor);
-void ejecutar_mov_in(char *registro_datos);
-void ejecutar_mov_out(char *registro_datos);
-void ejecutar_sum(char *registro_destino, char *registro_origen);
-void ejecutar_sub(char *registro_destino, char *registro_origen);
-void ejecutar_jnz(char *registro, char *nuevo_pc);
-void ejecutar_copy_mem(char *registro_size);
+t_paquete *ejecutar_noop(void);
+t_paquete *ejecutar_set(char *registro, char *valor);
+t_paquete *ejecutar_mov_in(char *registro_datos);
+t_paquete *ejecutar_mov_out(char *registro_datos);
+t_paquete *ejecutar_sum(char *registro_destino, char *registro_origen);
+t_paquete *ejecutar_sub(char *registro_destino, char *registro_origen);
+t_paquete *ejecutar_jnz(char *registro, char *nuevo_pc);
+t_paquete *ejecutar_copy_mem(char *registro_size);
 
 #endif

@@ -69,10 +69,11 @@ t_instruccion obtener_instruccion_desde_string(char *instruccion_string)
  * @brief Instruccion NOOP
  * @note Representa la instrucción No Operation, es decir, va a consumir solamente el tiempo del ciclo de instrucción.
  */
-void ejecutar_noop()
+t_paquete *ejecutar_noop()
 {
     // NOOP
     (g_registros_cpu->pc)++;
+    return NULL;
 }
 
 /**
@@ -81,7 +82,7 @@ void ejecutar_noop()
  * @param valor valor que se va a asignar al registro
  * @note Asigna al registro el valor pasado como parámetro.
  */
-void ejecutar_set(char *registro, char *valor)
+t_paquete *ejecutar_set(char *registro, char *valor)
 {
     bool modifica_pc = false;
     switch (obtener_cod_registros_desde_string(registro))
@@ -129,6 +130,7 @@ void ejecutar_set(char *registro, char *valor)
     {
         (g_registros_cpu->pc)++;
     }
+    return NULL;
 }
 
 /**
@@ -136,10 +138,11 @@ void ejecutar_set(char *registro, char *valor)
  * @param registro_datos registro donde asignar el valor
  * @note Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra en el Registro SI y lo almacena en el Registro Datos.
  */
-void ejecutar_mov_in(char *registro_datos)
+t_paquete *ejecutar_mov_in(char *registro_datos)
 {
     // TODO: leer de memoria
     (g_registros_cpu->pc)++;
+    return NULL;
 }
 
 /**
@@ -147,7 +150,7 @@ void ejecutar_mov_in(char *registro_datos)
  * @param registro registro desde donde guardar el valor en memoria
  * @note Lee el valor del Registro Datos y lo escribe en la dirección física de memoria obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
  */
-void ejecutar_mov_out(char *registro_datos)
+t_paquete *ejecutar_mov_out(char *registro_datos)
 {
     uint32_t direccion_logica = g_registros_cpu->DI;
     int dato = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_datos));
@@ -155,6 +158,7 @@ void ejecutar_mov_out(char *registro_datos)
     uint32_t direccion_fisica = mmu_traducir(direccion_logica);
     // TODO: guardar en memoria
     (g_registros_cpu->pc)++;
+    return NULL;
 }
 
 /**
@@ -163,7 +167,7 @@ void ejecutar_mov_out(char *registro_datos)
  * @param registro_origen registro de suma
  * @note Suma al Registro Destino el Registro Origen y deja el resultado en el Registro Destino.
  */
-void ejecutar_sum(char *registro_destino, char *registro_origen)
+t_paquete *ejecutar_sum(char *registro_destino, char *registro_origen)
 {
     int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
@@ -172,6 +176,7 @@ void ejecutar_sum(char *registro_destino, char *registro_origen)
     ejecutar_set(registro_destino, valor_str);
     free(valor_str);
     (g_registros_cpu->pc)++;
+    return NULL;
 }
 
 /**
@@ -180,7 +185,7 @@ void ejecutar_sum(char *registro_destino, char *registro_origen)
  * @param registro_origen registro de resta
  * @note Resta al Registro Destino el Registro Origen y deja el resultado en el Registro Destino.
  */
-void ejecutar_sub(char *registro_destino, char *registro_origen)
+t_paquete *ejecutar_sub(char *registro_destino, char *registro_origen)
 {
     int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
@@ -189,6 +194,7 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
     ejecutar_set(registro_destino, valor_str);
     free(valor_str);
     (g_registros_cpu->pc)++;
+    return NULL;
 }
 
 /**
@@ -197,7 +203,7 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
  * @param nuevo_pc nuevo program counter a asignar
  * @note Si el valor del registro es distinto de cero, actualiza el program counter al número de instrucción pasada por parámetro.
  */
-void ejecutar_jnz(char *registro, char *nuevo_pc)
+t_paquete *ejecutar_jnz(char *registro, char *nuevo_pc)
 {
     int pc = atoi(nuevo_pc);
     int valor = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro));
@@ -205,6 +211,7 @@ void ejecutar_jnz(char *registro, char *nuevo_pc)
     {
         g_registros_cpu->pc = pc;
     }
+    return NULL;
 }
 
 /**
@@ -212,11 +219,12 @@ void ejecutar_jnz(char *registro, char *nuevo_pc)
  * @param registro_size cantidad de bytes a copiar
  * @note Toma la dirección apuntada por el registro SI y copia la cantidad de bytes indicadas en el registro tamaño a la posición de memoria apuntada por el registro DI.
  */
-void ejecutar_copy_mem(char *registro_size)
+t_paquete *ejecutar_copy_mem(char *registro_size)
 {
     int size = atoi(registro_size);
     uint32_t registro_si = obtener_valor_de_registro(SI);
     uint32_t registro_di = obtener_valor_de_registro(DI);
     // TODO: realizar copia en memoria
     (g_registros_cpu->pc)++;
+    return NULL;
 }
