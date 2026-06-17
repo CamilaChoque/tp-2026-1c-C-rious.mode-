@@ -71,41 +71,6 @@ t_segmento *buscar_segmento_en_tabla(t_list *tabla, uint32_t num_segmento)
     return seg;
 }
 
-void enviar_solicitudes_a_sticks(t_list *lista_sub_peticiones, t_mmu_op operacion, void *buffer_datos_total)
-{
-    if (lista_sub_peticiones == NULL || list_is_empty(lista_sub_peticiones)) return;
-
-    int cantidad_peticiones = list_size(lista_sub_peticiones);
-    pthread_t *hilos = malloc(sizeof(pthread_t) * cantidad_peticiones);
-    t_hilo_mmu_arg **args = malloc(sizeof(t_hilo_mmu_arg*) * cantidad_peticiones);
-
-    for (int i = 0; i < cantidad_peticiones; i++) 
-    {
-        t_sub_peticion *sub = list_get(lista_sub_peticiones, i);
-        
-        args[i] = malloc(sizeof(t_hilo_mmu_arg));
-        args[i]->sub_peticion = sub;
-        args[i]->operacion = operacion;
-        args[i]->buffer_datos_total = buffer_datos_total;
-        
-        // Busco el struct del MS y lo retorne
-        args[i]->stick_asociado = ts_obtener_struct_memory_stick(sub->memory_stick_id); 
-
-        pthread_create(&hilos[i], NULL, hilo_envio_mmu, args[i]);
-    }
-
-    // Sincronización absoluta: Esperamos a que todos terminen
-    for (int i = 0; i < cantidad_peticiones; i++) 
-    {
-        pthread_join(hilos[i], NULL);
-        free(args[i]);
-    }
-
-    free(hilos);
-    free(args);
-    list_destroy_and_destroy_elements(lista_sub_peticiones, free);
-}
-
 /**
  * @brief Rutina que ejecuta cada hilo en paralelo
  * @param arg argumentos de tpo t_hilo_mmu_arg*
@@ -117,6 +82,10 @@ void *hilo_envio_mmu(void* arg)
     t_memory_stick *stick = datos->stick_asociado;
 
     // 1. Bloqueamos el stick para que otro hilo no superponga envíos en el mismo socket
+    if (stick == NULL) {
+        log_error(logger, "Hilo MMU: Stick desconectado o inválido. Abortando sub-petición.");
+        return NULL;
+    }
     pthread_mutex_lock(&stick->mx_stick);
 
     t_paquete *paquete;
@@ -151,4 +120,39 @@ void *hilo_envio_mmu(void* arg)
     pthread_mutex_unlock(&stick->mx_stick);
     
     return NULL;
+}
+
+void enviar_solicitudes_a_sticks(t_list *lista_sub_peticiones, t_mmu_op operacion, void *buffer_datos_total)
+{
+    if (lista_sub_peticiones == NULL || list_is_empty(lista_sub_peticiones)) return;
+
+    int cantidad_peticiones = list_size(lista_sub_peticiones);
+    pthread_t *hilos = malloc(sizeof(pthread_t) * cantidad_peticiones);
+    t_hilo_mmu_arg **args = malloc(sizeof(t_hilo_mmu_arg*) * cantidad_peticiones);
+
+    for (int i = 0; i < cantidad_peticiones; i++) 
+    {
+        t_sub_peticion *sub = list_get(lista_sub_peticiones, i);
+        
+        args[i] = malloc(sizeof(t_hilo_mmu_arg));
+        args[i]->sub_peticion = sub;
+        args[i]->operacion = operacion;
+        args[i]->buffer_datos_total = buffer_datos_total;
+        
+        // Busco el struct del MS y lo retorne
+        args[i]->stick_asociado = ts_obtener_struct_memory_stick(sub->memory_stick_id); 
+
+        pthread_create(&hilos[i], NULL, hilo_envio_mmu, args[i]);
+    }
+
+    // Sincronización absoluta: Esperamos a que todos terminen
+    for (int i = 0; i < cantidad_peticiones; i++) 
+    {
+        pthread_join(hilos[i], NULL);
+        free(args[i]);
+    }
+
+    free(hilos);
+    free(args);
+    list_destroy_and_destroy_elements(lista_sub_peticiones, free);
 }
