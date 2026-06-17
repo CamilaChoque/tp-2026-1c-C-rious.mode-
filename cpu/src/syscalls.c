@@ -42,7 +42,6 @@ void ejecutar_mutex_lock(char *nombre_mutex)
 void ejecutar_mutex_unlock(char *nombre_mutex)
 {
     pedir_syscall_mutex(nombre_mutex, SYSCALL_MUTEX_UNLOCK);
-    (g_registros_cpu->pc)++;
 }
 
 /**
@@ -87,7 +86,7 @@ void ejecutar_mem_free(char *id_segmento)
 void ejecutar_sleep(char *tiempo)
 {
     uint32_t tiempo_sleep = atoi(tiempo);
-    t_paquete *paquete = crear_paquete(SYSCALL_MEM_FREE);
+    t_paquete *paquete = crear_paquete(SYSCALL_SLEEP);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
     agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     agregar_uint32_a_buffer(paquete->buffer, tiempo_sleep);
@@ -124,7 +123,6 @@ void pedir_syscall_io(char *registro_direccion_logica, char *registro_size, op_c
 void ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
 {
     pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDOUT);
-    (g_registros_cpu->pc)++;
 }
 
 /**
@@ -135,7 +133,6 @@ void ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
 void ejecutar_stdin(char *registro_direccion_logica, char *registro_size)
 {
     pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDIN);
-    (g_registros_cpu->pc)++;
 }
 
 /**
