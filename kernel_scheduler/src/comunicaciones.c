@@ -166,7 +166,7 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 
-                enviar_KM(MEM_ALLOC, contexto);
+                enviar_KM(CREAR_SEGMENTO, contexto);
                 break;
             }
 
@@ -177,7 +177,7 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                enviar_KM(MEM_FREE, contexto);
+                enviar_KM(ELIMINAR_SEGMENTO, contexto);
                 break;
             }
 
@@ -635,7 +635,7 @@ void *atender_memoria(void *arg)
                 exit(EXIT_FAILURE); //finalizamos KS
             }
             
-            case SEGMENTO_ELIMINADO:{
+            case SEGMENTO_CREADO:{ //creacion del segmento
                 uint32_t pid_recibido = recv_pid(socket);
                 t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
                 pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
@@ -868,9 +868,9 @@ void enviar_KM(op_code operacion, void *arg)
     t_paquete *paquete = NULL;
     switch (operacion)
     {
-        case MEM_ALLOC:
+        case CREAR_SEGMENTO:
         
-        case MEM_FREE:{
+        case ELIMINAR_SEGMENTO:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
