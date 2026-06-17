@@ -1,22 +1,19 @@
 #include "../include/mmu.h"
 
-int mmu_traducir(uint32_t direccion_logica)
+int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar)
 {
-    int num_segmento = (uint32_t)floor(direccion_logica / g_tam_max_segmento);
-    int desplazamiento = direccion_logica % g_tam_max_segmento;
+    int num_segmento = direccion_logica / g_tam_max_segmento; [cite: 358]
+    int desplazamiento = direccion_logica % g_tam_max_segmento; [cite: 359]
 
-    uint32_t direccion_fisica = obtener_direccion_fisica(num_segmento, desplazamiento);
-
-    return direccion_fisica;
-}
-
-int obtener_direccion_fisica(int num_segmento, int desplazamiento)
-{
     t_segmento *seg = buscar_segmento_en_tabla(g_contexto->tabla_segmentos->segmentos, num_segmento);
 
-    uint32_t base = seg->base;
+    if (desplazamiento + tam_a_operar > seg->limite) { [cite: 363]
+        log_error(logger, "## PID: %d - Error: Segmentation Fault (SEG_FAULT)", g_pid_en_ejecucion);
+        // TODO: Generar SEG_FAULT
+        return -1; 
+    }
 
-    return (int)base + desplazamiento;
+    return (int)seg->base + desplazamiento;
 }
 
 t_list *dividir_solicitudes_a_sticks(size_t tamaño_total, uint32_t num_segmento, uint32_t desplazamiento)
