@@ -605,17 +605,6 @@ void *atender_memoria(void *arg)
                 
             }
                 
-
-            /*case MEMORIA_ASIGNADA:
-        {
-            uint32_t pid_recibido = recv_pid(socket);
-            
-            pthread_mutex_lock(&mtx_block);
-            t_pcb *proceso_obtenido = extraer_elemento(l_block,por_pid,&pid_recibido);
-            pthread_mutex_lock(&mtx_block);
-            pasar_a_ready(proceso_obtenido);
-            break;
-        }*/
             case SOLICITUD_COMPACTACION:
             {
                 //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
@@ -640,6 +629,12 @@ void *atender_memoria(void *arg)
                 uint32_t pid_recibido = recv_pid(socket);
                 t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
                 pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+            }
+
+            case MEMORIA_INSUFICIENTE:{
+                uint32_t pid_recibido = recv_pid(socket);
+                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"Out of memory");
             }
 
             default:{
