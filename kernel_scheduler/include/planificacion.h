@@ -14,7 +14,7 @@ void planificador_mediano_plazo();
 
 void pasar_a_ready(t_pcb* pcb);
 void pasar_a_susp_ready(t_pcb* pcb);
-void pasar_a_exec();
+void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible);
 void pasar_a_susp_block(t_pcb* proceso);
 void pasar_a_block(t_pcb* proceso,t_cpu* cpu);
 void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo);

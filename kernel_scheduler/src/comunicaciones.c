@@ -616,30 +616,37 @@ void *atender_memoria(void *arg)
             pasar_a_ready(proceso_obtenido);
             break;
         }
-        case SOLICITUD_COMPACTACION:
-        {
-            //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
-            sem_wait(&sem_permitir_planificacion_LP);
-            sem_wait(&sem_permitir_planificacion_CP);
-            iniciar_detencion_cpu(enviar_desalojo_compactacion);
-        }
-        case COMPACTACION_TERMINADA:{
-            sem_post(&sem_permitir_planificacion_LP);
-            sem_post(&sem_permitir_planificacion_CP);
-        }
-
-        case BLUE_SCREEN_OF_DEATH:{
-            finalizar_procesos();
-            config_destroy(config);
-            log_destroy(logger);
-            exit(EXIT_FAILURE); //finalizamos KS
-        }
-        default:{
-                log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
-                break;
+            case SOLICITUD_COMPACTACION:
+            {
+                //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
+                sem_wait(&sem_permitir_planificacion_LP);
+                sem_wait(&sem_permitir_planificacion_CP);
+                iniciar_detencion_cpu(enviar_desalojo_compactacion);
             }
-                
-        }
+            case COMPACTACION_TERMINADA:{
+                sem_post(&sem_permitir_planificacion_LP);
+                sem_post(&sem_permitir_planificacion_CP);
+            }
+
+            case BLUE_SCREEN_OF_DEATH:{
+                finalizar_procesos();
+                config_destroy(config);
+                log_destroy(logger);
+                exit(EXIT_FAILURE); //finalizamos KS
+            }
+            
+            case SEGMENTO_ELIMINADO:{
+                uint32_t pid_recibido = recv_pid(socket);
+                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+            }
+
+            default:{
+                    log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
+                    break;
+                }
+                    
+            }
     }
     return NULL;
 }
@@ -861,8 +868,7 @@ void enviar_KM(op_code operacion, void *arg)
     t_paquete *paquete = NULL;
     switch (operacion)
     {
-        //no recibimos aun de KM porque recien estamos check 3
-        /*case MEM_ALLOC:
+        case MEM_ALLOC:
         
         case MEM_FREE:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
@@ -872,7 +878,7 @@ void enviar_KM(op_code operacion, void *arg)
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->tamanio);
             break;
-        }*/
+        }
             
         case SYSCALL_STDIN:{
             paquete = crear_paquete(operacion);
