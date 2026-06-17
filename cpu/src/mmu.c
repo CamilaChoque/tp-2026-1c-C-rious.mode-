@@ -127,5 +127,6 @@ void enviar_solicitudes_a_sticks(t_list *lista_sub_peticiones, t_mmu_op operacio
     }
 
     // Limpieza de la global al finalizar el lote
+    list_destroy_and_destroy_elements(lista_sub_peticiones, free);
     g_buffer_consolidado_mmu = NULL;
 }
