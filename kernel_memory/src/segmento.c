@@ -70,8 +70,8 @@ segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32
     {
         return NULL;
     }
-    nuevo_segmento->id_segmento = id_segmento;
     nuevo_segmento->pid = pid;
+    nuevo_segmento->id_segmento = id_segmento;
     nuevo_segmento->base = base;
     nuevo_segmento->tamanio = tamanio;
     nuevo_segmento->esta_en_swap = false;
@@ -272,7 +272,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
             log_error(logger, "PID %u inexistente", pid);
             return;
         }
-        segmento_t* nuevo_segmento = crear_estructura_segmento(id_segmento, pid, base_segmento, tamanio);
+        segmento_t* nuevo_segmento = crear_estructura_segmento(pid, id_segmento, base_segmento, tamanio);
         agregar_segmento_a_tabla(proceso,nuevo_segmento);
         agregar_segmento_lista_global(nuevo_segmento);
         actualizar_memoria_libre(tamanio);
