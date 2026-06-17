@@ -168,7 +168,9 @@ void ejecutar_sum(char *registro_destino, char *registro_origen)
     int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
     valor_destino += valor_origen;
-    ejecutar_set(registro_origen, string_itoa(valor_destino));
+    char *valor_str = string_itoa(valor_destino);
+    ejecutar_set(registro_destino, valor_str);
+    free(valor_str);
     (g_registros_cpu->pc)++;
 }
 
@@ -183,7 +185,9 @@ void ejecutar_sub(char *registro_destino, char *registro_origen)
     int valor_destino = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_destino));
     int valor_origen = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_origen));
     valor_destino -= valor_origen;
-    ejecutar_set(registro_origen, string_itoa(valor_destino));
+    char *valor_str = string_itoa(valor_destino);
+    ejecutar_set(registro_destino, valor_str);
+    free(valor_str);
     (g_registros_cpu->pc)++;
 }
 
