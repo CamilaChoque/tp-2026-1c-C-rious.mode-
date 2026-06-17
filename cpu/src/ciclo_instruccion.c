@@ -37,6 +37,7 @@ void ejecutar_proceso()
             enviar_paquete(paquete_syscall, socket_kernel_scheduler);
             eliminar_paquete(paquete_syscall);
             continuar_ejecutando = false;
+            g_pid_en_ejecucion = -1;
         }
         else
         {
