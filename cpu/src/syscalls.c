@@ -103,8 +103,8 @@ void ejecutar_sleep(char *tiempo)
  */
 void pedir_syscall_io(char *registro_direccion_logica, char *registro_size, op_code codigo_syscall_io)
 {
-    uint32_t reg_direccion_log = atoi(registro_direccion_logica);
-    uint32_t reg_size = atoi(registro_size);
+    uint32_t reg_direccion_log = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_direccion_logica));
+    uint32_t reg_size =obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_size));
     t_paquete *paquete = crear_paquete(codigo_syscall_io);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
     agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
