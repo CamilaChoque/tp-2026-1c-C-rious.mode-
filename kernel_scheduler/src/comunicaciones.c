@@ -120,13 +120,20 @@ void *atender_cpu(void *arg)
             {
 
                 t_mutex *contexto = recv_contexto_mutex(socket);
-
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso_obtenido = extraer_elemento(l_exec,por_pid,contexto->proceso_actual->pid);
+                pthread_mutex_unlock(&mtx_exec);
                 
-                mutex_create(contexto);
+                if(mutex_create(contexto)){
+                    pasar_a_ready(proceso_obtenido);
+                }else{
+                    pasar_a_exit(proceso_obtenido);
+                }
+
                 break;
                 
             }
@@ -352,6 +359,23 @@ void *atender_cpu(void *arg)
 
                 break;
             }
+            case PROCESO_DESALOJADO_CORRUPCION:
+            {
+                uint32_t pid_buscado = recv_pid(socket);
+                if(pid_buscado==-1){
+                    log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
+                    break;
+                }
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
+                pthread_mutex_unlock(&mtx_exec);
+
+                pthread_mutex_lock(&mtx_desalojados_corrupcion);
+                queue_push(cola_desalojados_corrupcion,proceso);
+                pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+                break;
+            }
+            
             default:
             {
                 log_error(logger, "Operacion desconocida desde CPU socket %d", socket);
@@ -669,9 +693,21 @@ void finalizar_procesos(){
     pthread_mutex_unlock(&mtx_cpus);
     if(estan_libres){
         list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
-        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas
+        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod);
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(colas_ready,finalizar_proceso_por_bsod);
+        queue_clean_and_destroy_elements(cola_desalojados_corrupcion,finalizar_proceso_por_bsod);
+        if(strcmp(planification_algorithm,"CMN") == 0) //Este seria el condicional que valida que la prioridad siempre este en el mismo rango de la cantidad de colas N-1
+        {
+            if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
+            {
+                log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
+                pasar_a_exit(pcb,NULL, "INVALID_PRIORITY");
+                return;
+            }
+            indice_cola = pcb->prioridad_actual;
+        }else{
+            queue_clean_and_destroy_elements(colas_ready,finalizar_proceso_por_bsod);
+        }
     }
     
     
@@ -795,7 +831,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
 
     uint8_t prioridad_recibida;
     leer_buffer(buffer, &prioridad_recibida, sizeof(uint8_t));
-    solicitud->prioridad = (int)prioridad_recibida;
+    solicitud->prioridad = prioridad_recibida;
     
 
     liberar_buffer(buffer);

@@ -32,7 +32,7 @@ typedef struct
 {
     uint32_t pid;
     char *path_intrucciones;
-    uint32_t prioridad;
+    u_int8_t prioridad;
 }t_cxt_init;
 
 typedef struct

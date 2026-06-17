@@ -129,7 +129,7 @@ void* mayor_prioridad(void* a, void* b) {
     return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
 }
 
-t_list* filtrar_misma_prioridad(t_list* l_susp_ready, int prioridad) {
+t_list* filtrar_misma_prioridad(t_list* l_susp_ready, uint8_t prioridad) {
     t_list* resultado = list_create();
     t_list_iterator* lista = list_iterator_create(l_susp_ready);
 
@@ -164,7 +164,7 @@ void finalizar_proceso_por_bsod(void* arg){
     }
 }
 
-int obtener_prioridad_maxima(t_mutex *mutex_requerido){
+uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido){
     t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
     return proceso_prioritario->prioridad_actual;
 }

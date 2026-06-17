@@ -1,14 +1,12 @@
 #include "../include/planificacion.h"
 #include "../include/serializacion.h"
 
-
 void ejecutar_algoritmo(t_pcb* pcb);
 void ejecutar_FIFO(t_pcb* pcb);
 void ejecutar_RR(t_pcb* pcb);
 char* estado_a_string(estados_t estado);
 t_cpu* despachar_proceso(t_pcb* pcb);
-t_cpu* cpu_candidata_desalojo = NULL;
-int peor_prioridad_vista = -1;
+
 
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
@@ -40,27 +38,17 @@ void planificador_corto_plazo()
         sem_wait(&sem_hay_cpu_libre);
 
         pthread_mutex_lock(&mtx_desalojados);
-        if(queue_is_empty(cola_desalojados_ready)){ //Aca ingresan los procesos NEW, los sacados por IO o un Mutex ocupado, y se bloquearon, 
-            pthread_mutex_unlock(&mtx_desalojados);
-        
+        if(queue_is_empty(cola_desalojados_ready)){
+        pthread_mutex_unlock(&mtx_desalojados);
             sem_wait(&sem_hay_proceso_ready);
-        
-            pcb = buscar_siguiente_proceso_CMN();
+            pthread_mutex_lock(&mtx_ready);
+            pcb = (t_pcb*)queue_pop(cola_ready);
+            pthread_mutex_unlock(&mtx_ready);
 
-            if(pcb != NULL)
-            {
-                ejecutar_algoritmo(pcb);        
-            /* 
-            Si llega uno nuevo, es para saber su algoritmo
-            Si llega por mutex, es para corroborar que no haya cambiado el algoritmo por la herencia de prioridades
-            Si llega por IO, es para resetear su quantum 
-            */
-            } else {
-                sem_post(&sem_hay_cpu_libre);
-            }
-
+            ejecutar_algoritmo(pcb);
         }else{
-            pcb = (t_pcb*)queue_pop(cola_desalojados_ready); //Aca solo llegan los que salieron de CPU por fin de quantum o interrupcion de kernel(como compactacion), pero nunca se bloquearon por syscall
+            pthread_mutex_lock(&mtx_desalojados);
+            pcb = (t_pcb*)queue_pop(cola_desalojados_ready);
             pthread_mutex_unlock(&mtx_desalojados);
             pasar_a_exec(pcb);//duda : sera ejecutado por replanificacion?
         }
@@ -70,43 +58,22 @@ void planificador_corto_plazo()
 /*void planificador_mediano_plazo(){
     
 }*/
-void ejecutar_algoritmo (t_pcb* pcb)
-{
-    char* algoritmo_a_aplicar = planification_algorithm;
-
-    if(strcmp(planification_algorithm,"CMN") == 0)
-    {
-        algoritmo_a_aplicar = queue_algorithms[pcb->prioridad_actual];
-    }
-
-    if (strcmp(algoritmo_a_aplicar,"FIFO") == 0)
-    {
+void ejecutar_algoritmo (t_pcb* pcb){
+    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
         ejecutar_FIFO(pcb);
-    }
-    else if (strcmp(algoritmo_a_aplicar,"RR") == 0)
-    { 
+    else if (strcmp(algoritmo,"RR") == 0)
         ejecutar_RR(pcb);    
-    }
 }
 
 void ejecutar_FIFO(t_pcb* pcb)
 {
     t_cpu* cpu = despachar_proceso(pcb);
-    if(cpu == NULL)
-    {
-        return;
-    }
     cpu->proceso_actual = pcb;
 }
 
 void ejecutar_RR(t_pcb* pcb)
 {
     t_cpu* cpu=despachar_proceso(pcb);
-
-    if(cpu == NULL)
-    {
-        return;
-    }
 
     cpu->proceso_actual=pcb;
 
@@ -135,32 +102,13 @@ void pasar_a_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
     pcb->estado = READY;
 
-    int indice_cola = 0;
-
-    if(strcmp(planification_algorithm,"CMN") == 0) //Este seria el condicional que valida que la prioridad siempre este en el mismo rango de la cantidad de colas N-1
-    {
-        if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
-        {
-            log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
-            pasar_a_exit(pcb,NULL, "INVALID_PRIORITY");
-            return;
-        }
-        indice_cola = pcb->prioridad_actual;
-    }
-    
-    pthread_mutex_lock(&mtx_colas_ready[indice_cola]);
-    queue_push(colas_ready[indice_cola],pcb);
-    pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
+    pthread_mutex_lock(&mtx_ready);
+    queue_push(cola_ready,pcb);
+    pthread_mutex_unlock(&mtx_ready);
 
     sem_post(&sem_hay_proceso_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
-
-    if(strcmp(planification_algorithm,"CMN") == 0)
-    {
-        evaluar_desalojo_por_prioridad(pcb);
-    }
-
 }
 
 void pasar_a_susp_ready(t_pcb* pcb){
@@ -227,11 +175,12 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
         cpu->estado = LIBRE;
         cpu->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
-        
+
         sem_post(&sem_hay_cpu_libre);
     }
     
     free(proceso);
+
 }
 
 
@@ -262,90 +211,20 @@ void cancelar_quantum(int socket)
     pthread_mutex_lock(&mtx_cpus);
     
     t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-    if (cpu != NULL && cpu->proceso_actual != NULL)
+    if (cpu != NULL)
     {
-
-        char* algoritmo_actual = planification_algorithm;
-
-        if (strcmp(planification_algorithm, "CMN") == 0)
-        {
-            algoritmo_actual = queue_algorithms[cpu->proceso_actual->prioridad_actual];
-        }
-
-        if(strcmp(algoritmo_actual,"RR")==0)
+        if (strcmp(algoritmo, "RR") == 0)
         {
             pthread_cancel(cpu->h_quantum);
-            log_info(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
+            log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
+            pthread_mutex_unlock(&mtx_cpus);
         }
     }
-    pthread_mutex_unlock(&mtx_cpus);
+    
 }
 
 uint64_t obtener_time_actual_ms(){
     struct timespec time;
     clock_gettime(CLOCK_MONOTONIC,&time);
     return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
-}
-
-t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el mayor al de menor prioridad y extrae el pcb para retornarlo para su ejecucion
-{
-    t_pcb* pcb_encontrado = NULL;
-    int i = 0;
-
-    while(i < cantidad_de_colas && pcb_encontrado == NULL)
-    {
-        pthread_mutex_lock(&mtx_colas_ready[i]);
-
-        if (!queue_is_empty(colas_ready[i]))
-        {
-            pcb_encontrado = (t_pcb*)queue_pop(colas_ready[i]);
-        }
-        pthread_mutex_unlock(&mtx_colas_ready[i]);
-        i++;
-    }
-    return pcb_encontrado;
-}
-
-void buscar_peor_prioridad_CMN(void* elemento)
-{
-    t_cpu* cpu = (t_cpu*)elemento;
-
-    if(cpu->estado == OCUPADO && cpu->proceso_actual != NULL)
-    {
-        if(cpu->proceso_actual->prioridad_actual > peor_prioridad_vista)
-        {
-            peor_prioridad_vista = cpu->proceso_actual->prioridad_actual;
-            cpu_candidata_desalojo = cpu;
-        }
-    }
-}
-
-
-void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
-{
-    if(!queue_preemption)
-    {
-        return;
-    }
-
-    pthread_mutex_lock(&mtx_cpus);
-
-    cpu_candidata_desalojo = NULL;
-    peor_prioridad_vista = proceso_entrante->prioridad_actual;
-
-    list_iterate(cpus_conectadas, buscar_peor_prioridad_CMN);
-
-    if(cpu_candidata_desalojo != NULL)
-    {
-        t_pcb* proceso_desalojado = cpu_candidata_desalojo->proceso_actual;
-
-        log_info(logger,"## (%u) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %u con prioridad %d",
-                proceso_desalojado->pid,
-                proceso_desalojado->prioridad_actual,
-                proceso_entrante->pid,
-                proceso_entrante->prioridad_actual);
-        
-        enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
-    }
-    pthread_mutex_unlock(&mtx_cpus);
 }
