@@ -281,10 +281,46 @@ t_paquete *ejecutar_jnz(char *registro, char *nuevo_pc)
  */
 t_paquete *ejecutar_copy_mem(char *registro_size)
 {
-    int size = atoi(registro_size);
-    uint32_t registro_si = obtener_valor_de_registro(SI);
-    uint32_t registro_di = obtener_valor_de_registro(DI);
-    // TODO: realizar copia en memoria
+    t_cod_registro reg_size_cod = obtener_cod_registros_desde_string(registro_size);
+    uint32_t bytes_a_copiar = obtener_valor_de_registro(reg_size_cod);
+    
+    uint32_t dir_logica_origen = g_registros_cpu->SI;
+    uint32_t dir_logica_destino = g_registros_cpu->DI;
+
+    // --- 1. ETAPA LECTURA (Origen) ---
+    int df_origen = mmu_traducir(dir_logica_origen, bytes_a_copiar);
+    if (df_origen == -1) {
+        g_interrupciones_pendientes = true;
+        return NULL;
+    }
+
+    void *buffer_intermedio = calloc(1, bytes_a_copiar);
+    uint32_t num_seg_orig = dir_logica_origen / g_tam_max_segmento;
+    uint32_t desp_orig = dir_logica_origen % g_tam_max_segmento;
+    t_list *subs_leer = dividir_solicitudes_a_sticks(bytes_a_copiar, num_seg_orig, desp_orig);
+    
+    enviar_solicitudes_a_sticks(subs_leer, MMU_LEER, buffer_intermedio);
+
+    // --- 2. ETAPA ESCRITURA (Destino) ---
+    int df_destino = mmu_traducir(dir_logica_destino, bytes_a_copiar);
+    if (df_destino == -1) {
+        free(buffer_intermedio);
+        g_interrupciones_pendientes = true;
+        return NULL;
+    }
+
+    uint32_t num_seg_dest = dir_logica_destino / g_tam_max_segmento;
+    uint32_t desp_dest = dir_logica_destino % g_tam_max_segmento;
+    t_list *subs_escribir = dividir_solicitudes_a_sticks(bytes_a_copiar, num_seg_dest, desp_dest);
+    
+    enviar_solicitudes_a_sticks(subs_escribir, MMU_ESCRIBIR, buffer_intermedio);
+
+    free(buffer_intermedio);
     (g_registros_cpu->pc)++;
+
+    // LOG Obligatorio
+    log_info(logger, "PID: %d - Acción: COPY_MEM - DF Origen: %d - DF Destino: %d - Tamaño: %u", 
+             g_pid_en_ejecucion, df_origen, df_destino, bytes_a_copiar);
+
     return NULL;
 }
