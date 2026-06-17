@@ -2,12 +2,12 @@
 
 int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar)
 {
-    int num_segmento = direccion_logica / g_tam_max_segmento; [cite: 358]
-    int desplazamiento = direccion_logica % g_tam_max_segmento; [cite: 359]
+    int num_segmento = direccion_logica / g_tam_max_segmento;
+    int desplazamiento = direccion_logica % g_tam_max_segmento;
 
     t_segmento *seg = buscar_segmento_en_tabla(g_contexto->tabla_segmentos->segmentos, num_segmento);
 
-    if (desplazamiento + tam_a_operar > seg->limite) { [cite: 363]
+    if (desplazamiento + tam_a_operar > seg->limite) {
         log_error(logger, "## PID: %d - Error: Segmentation Fault (SEG_FAULT)", g_pid_en_ejecucion);
         // TODO: Generar SEG_FAULT
         return -1; 

@@ -175,7 +175,7 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
     free(valor_str);
     free(buffer_lectura);
 
-    // LOG Obligatorio de la CPU [cite: 368, 369, 370]
+    // LOG Obligatorio de la CPU
     log_info(logger, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %u", 
              g_pid_en_ejecucion, resultado_traduccion, valor_consolidado);
 
@@ -190,11 +190,33 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
  */
 t_paquete *ejecutar_mov_out(char *registro_datos)
 {
-    uint32_t direccion_logica = g_registros_cpu->DI;
-    int dato = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_datos));
-    size_t size = obtener_size_de_registro(obtener_cod_registros_desde_string(registro_datos));
-    uint32_t direccion_fisica = mmu_traducir(direccion_logica);
-    // TODO: guardar en memoria
+    t_cod_registro cod_reg = obtener_cod_registros_desde_string(registro_datos);
+    size_t tam_a_escribir = obtener_size_de_registro(cod_reg);
+    uint32_t valor_a_escribir = (uint32_t)obtener_valor_de_registro(cod_reg);
+    uint32_t dir_logica = g_registros_cpu->DI; // Dirección lógica destino 
+
+    // 1. Validar límites del segmento y obtener dirección física base mediante la MMU 
+    int resultado_traduccion = mmu_traducir(dir_logica, tam_a_escribir);
+    
+    if (resultado_traduccion == -1) 
+    {
+        // SEG FAULT detectado 
+        g_interrupciones_pendientes = true;
+        return;
+    }
+
+    // 2. Preparar las sub-peticiones de fraccionamiento para los hilos
+    uint32_t num_segmento = dir_logica / g_tam_max_segmento;
+    uint32_t desplazamiento = dir_logica % g_tam_max_segmento;
+    t_list *sub_peticiones = dividir_solicitudes_a_sticks(tam_a_escribir, num_segmento, desplazamiento);
+
+    // 3. Mandar la ráfaga de hilos de escritura pasándole la dirección de la variable local como buffer de origen
+    enviar_solicitudes_a_sticks(sub_peticiones, MMU_ESCRIBIR, &valor_a_escribir);
+
+    // LOG Obligatorio de la CPU
+    log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u", 
+             g_pid_en_ejecucion, resultado_traduccion, valor_a_escribir);
+
     (g_registros_cpu->pc)++;
     return NULL;
 }
