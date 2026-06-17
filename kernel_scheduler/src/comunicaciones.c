@@ -606,7 +606,7 @@ void *atender_memoria(void *arg)
             }
                 
 
-            case MEMORIA_ASIGNADA:
+            /*case MEMORIA_ASIGNADA:
         {
             uint32_t pid_recibido = recv_pid(socket);
             
@@ -615,7 +615,7 @@ void *atender_memoria(void *arg)
             pthread_mutex_lock(&mtx_block);
             pasar_a_ready(proceso_obtenido);
             break;
-        }
+        }*/
             case SOLICITUD_COMPACTACION:
             {
                 //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
@@ -635,7 +635,8 @@ void *atender_memoria(void *arg)
                 exit(EXIT_FAILURE); //finalizamos KS
             }
             
-            case SEGMENTO_CREADO:{ //creacion del segmento
+            case SEGMENTO_CREADO:
+            case SEGMENTO_ELIMINADO:{
                 uint32_t pid_recibido = recv_pid(socket);
                 t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
                 pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
