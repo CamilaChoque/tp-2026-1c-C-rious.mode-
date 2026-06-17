@@ -30,7 +30,7 @@ typedef enum
     MMU_ESCRIBIR
 } t_mmu_op;
 
-int mmu_traducir(uint32_t direccion_logica);
+int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar);
 int obtener_direccion_fisica(int num_segmento, int desplazamiento);
 t_list *dividir_solicitudes_a_sticks(size_t tamaño_total, uint32_t num_segmento, uint32_t desplazamiento);
 t_segmento *buscar_segmento_en_tabla(t_list *tabla, uint32_t num_segmento);
