@@ -86,7 +86,7 @@ void ejecutar_mem_free(char *id_segmento)
 void ejecutar_sleep(char *tiempo)
 {
     uint32_t tiempo_sleep = atoi(tiempo);
-    t_paquete *paquete = crear_paquete(SYSCALL_SLEEP);
+    t_paquete *paquete = crear_paquete(SYSCALL_IO_SLEEP);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
     agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
     agregar_uint32_a_buffer(paquete->buffer, tiempo_sleep);
