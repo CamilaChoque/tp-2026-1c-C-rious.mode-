@@ -53,7 +53,7 @@ void planificador_corto_plazo()
         */
         } else {
                 sem_post(&sem_hay_cpu_libre);
-                sem_post(&sem_hay_proceso_ready);
+                sem_post(&sem_hay_proceso_ready); // Estos sem_post estan colocados para cuando pase otro proceso por planificador_corto_plazo, asi estan habilitados los sem_wait
         }
     }
 }
