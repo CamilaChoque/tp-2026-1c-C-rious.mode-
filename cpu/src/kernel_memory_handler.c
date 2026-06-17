@@ -68,6 +68,8 @@ void recibir_memory_stick(int socket_kernel_memory)
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     len = leer_uint8_de_buffer(buffer);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
+    pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
+    sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
 
     ts_agregar_memory_stick(nuevo_memory_stick);
 
