@@ -285,7 +285,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     if(memoria_sistema->tamanio_libre >= tamanio)
     {
         pthread_mutex_unlock(&memoria_sistema->mutex);
-        enviar_op_code(socket_kernel_scheduler,SOLICITAR_COMPACTACION);
+        enviar_op_code(socket_kernel_scheduler,SOLICITUD_COMPACTACION);
         return;
     }
     pthread_mutex_unlock(&memoria_sistema->mutex);
