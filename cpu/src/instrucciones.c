@@ -152,7 +152,7 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
     {
         // Segmentation Fault.
         g_interrupciones_pendientes = true; 
-        return;
+        return NULL;
     }
 
     // 2. Alocar el buffer temporal donde los hilos asincrónicos van a consolidar la lectura
@@ -202,7 +202,7 @@ t_paquete *ejecutar_mov_out(char *registro_datos)
     {
         // SEG FAULT detectado 
         g_interrupciones_pendientes = true;
-        return;
+        return NULL;
     }
 
     // 2. Preparar las sub-peticiones de fraccionamiento para los hilos
