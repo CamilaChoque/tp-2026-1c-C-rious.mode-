@@ -60,7 +60,6 @@ void guardar_contexto()
     contexto->registros = g_registros_cpu;
     paquete->buffer = serializar_contexto(contexto);
     enviar_paquete(paquete, socket_kernel_memory);
-    free(contexto->registros);
     free(contexto);
     eliminar_paquete(paquete);
 }
