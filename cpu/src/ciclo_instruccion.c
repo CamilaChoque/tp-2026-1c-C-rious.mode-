@@ -143,52 +143,42 @@ t_paquete *execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     case I_MUTEX_CREATE:
         paquete = ejecutar_mutex_create(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
-        es_syscall = true;
         break;
     case I_MUTEX_LOCK:
         paquete = ejecutar_mutex_lock(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
-        es_syscall = true;
         break;
     case I_MUTEX_UNLOCK:
         paquete = ejecutar_mutex_unlock(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
-        es_syscall = true;
         break;
     case I_MEM_ALLOC:
         paquete = ejecutar_mem_alloc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
-        es_syscall = true;
         break;
     case I_MEM_FREE:
         paquete = ejecutar_mem_free(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
-        es_syscall = true;
         break;
     case SLEEP:
         paquete = ejecutar_sleep(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
-        es_syscall = true;
         break;
     case STDOUT:
         paquete = ejecutar_stdout(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
-        es_syscall = true;
         break;
     case STDIN:
         paquete = ejecutar_stdin(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
-        es_syscall = true;
         break;
     case INIT_PROC:
         paquete = ejecutar_init_proc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
-        es_syscall = true;
         break;
     case I_EXIT:
         paquete = ejecutar_exit();
         parametros_log = string_from_format("");
-        es_syscall = true;
         break;
     default:
         log_error(logger, "Instruccion desconocida");
