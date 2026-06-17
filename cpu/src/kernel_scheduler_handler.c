@@ -45,6 +45,11 @@ void kernel_scheduler_handler()
             recibir_interrupcion(socket_kernel_scheduler);
             break;
         }
+        case DESALOJAR_POR_PRIORIDAD:
+        {
+            recibir_interrupcion(socket_kernel_scheduler);
+            break;
+        }
         case INTERRUPCION:
         {
             recibir_interrupcion(socket_kernel_scheduler);
