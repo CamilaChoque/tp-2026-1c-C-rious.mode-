@@ -31,6 +31,7 @@ void ejecutar_proceso()
         // Fase Check Interrupt: Verifico interrupciones y actúo en consecuencia.
         if (paquete_syscall != NULL)
         {
+            // Aumento PC y desalojo por syscall
             (g_registros_cpu->pc)++;
             guardar_contexto();
             enviar_paquete(paquete_syscall, socket_kernel_scheduler);
