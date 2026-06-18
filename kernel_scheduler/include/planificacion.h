@@ -22,7 +22,7 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo);
 
 void* contador_quantum(void* arg);
 void* contador_espera(void* arg);
-void cancelar_quantum(int socket);
+void cancelar_quantum(t_cpu* cpu);
 
 uint64_t obtener_time_actual_ms();
 t_pcb* buscar_siguiente_proceso_CMN();

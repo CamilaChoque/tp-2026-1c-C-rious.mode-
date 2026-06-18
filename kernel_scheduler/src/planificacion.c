@@ -226,8 +226,7 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 void* contador_quantum(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
     uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
-    int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
-    usleep(tiempo_quantum*1000); //usleep: entiende microsegundos
+    usleep(rr_quantum*1000); //usleep: entiende microsegundos
     
     pthread_mutex_lock(&mtx_cpus);
 
@@ -243,8 +242,8 @@ void* contador_quantum(void* arg){
 
 void* contador_espera(void *arg){
     t_pcb* proceso = (t_pcb*)arg;
-    int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
-    usleep(tiempo_suspension*1000); //usleep: entiende microsegundos
+    
+    usleep(suspension_timeout*1000); //usleep: entiende microsegundos
     
     pasar_a_susp_block(proceso);
     return NULL; 
@@ -252,7 +251,7 @@ void* contador_espera(void *arg){
 
 
 
-void cancelar_quantum(int socket)
+void cancelar_quantum(t_cpu* cpu)
 {
     t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL && cpu->proceso_actual != NULL)

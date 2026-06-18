@@ -178,11 +178,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_IO_SLEEP:
             {
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-                if(cpu_a_cancelar != NULL)
-                {
-                    cancelar_quantum(cpu_a_cancelar->socket);
-                }
+                cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
                 t_cxt_sleep *contexto = recv_contexto_sleep(socket);
@@ -216,11 +212,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_IO_STDIN:
             {
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-                if(cpu_a_cancelar != NULL)
-                {
-                    cancelar_quantum(cpu_a_cancelar->socket);
-                }
+                cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
 
@@ -254,11 +246,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_IO_STDOUT:
             {   
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-                if(cpu_a_cancelar != NULL)
-                {
-                    cancelar_quantum(cpu_a_cancelar->socket);
-                }
+                cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
                 t_cxt_std *contexto = recv_contexto_std(socket);
@@ -302,11 +290,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_EXIT:
             {
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-                if(cpu_a_cancelar != NULL)
-                {
-                    cancelar_quantum(cpu_a_cancelar->socket);
-                }
+                cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
                 uint32_t pid_buscado = recv_pid(socket);
