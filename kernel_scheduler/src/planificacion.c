@@ -347,7 +347,7 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
                 proceso_entrante->pid,
                 proceso_entrante->prioridad_actual);
         
-        cancelar_quantum(cpu_candidata_desalojo->socket);
+        cancelar_quantum(cpu_candidata_desalojo);
 
         enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
     }
