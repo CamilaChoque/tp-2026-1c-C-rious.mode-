@@ -33,6 +33,7 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
 void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura);
 void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura);
 void ejecutar_bsod(void);
+op_code recibir_operacion_y_validar(int socket_ms)
 
 //del SWAP
 void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tamanio_swap);
