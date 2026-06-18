@@ -46,6 +46,12 @@ void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lec
  * @return void* 
  */
 void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t pid){
+   /* op_code respuesta = recibir_operacion(socket_cliente);
+    if(respuesta == HANDSHAKE_ERROR){
+        ejecutar_bsod();
+        log_error(logger, "El op_code de recibir lectura ms es incorrecto. BSOD.");
+        return NULL;
+    }*/  //esperar para ver si lo uso por manejo de hilos, es prefeible 
     op_code respuesta = recibir_operacion(socket_cliente);
     if(respuesta != DATOS_LEIDOS){
         log_error(logger, "El op_code de recibir lectura ms es incorrecto. BSOD.");
@@ -280,4 +286,15 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
         bytes_procesados += bytes_a_escribir;
     }
     log_info(logger, "## PID: %d - <Escritura> - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_inicial, tamanio_total);
+}
+
+
+void ejecutar_bsod()
+{
+    log_error(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
+
+    pthread_mutex_lock(&mutex_envio_kernel_scheduler);
+
+    enviar_op_code(socket_kernel_scheduler,BLUE_SCREEN_OF_DEATH);
+    pthread_mutex_unlock(&mutex_envio_kernel_scheduler);
 }
