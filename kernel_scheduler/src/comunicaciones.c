@@ -208,8 +208,8 @@ void *atender_cpu(void *arg)
                     enviar_IO(IO_SLEEP, proceso);
                 }
             
-            pasar_a_block(proceso, cpu_actual);
-            break;
+                pasar_a_block(proceso, cpu_actual);
+                break;
         }
 
             case SYSCALL_IO_STDIN:
@@ -488,6 +488,13 @@ void *atender_io(void *arg)
                 pthread_mutex_lock(&mtx_block);
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
+
+                    if(proceso_encontrado != NULL && proceso_encontrado->h_espera != 0)
+                    {
+                        pthread_cancel(proceso_encontrado->h_espera);
+                        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                    }
+
                 if(io_actual->proceso_actual->pid==pid_obtenido){
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
@@ -518,6 +525,13 @@ void *atender_io(void *arg)
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
                     pthread_mutex_unlock(&mtx_block);
+
+                    if(proceso_extraido != NULL && proceso_extraido->h_espera != 0)
+                    {
+                        pthread_cancel(proceso_extraido->h_espera);
+                        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                    }
+
                     if(proceso_extraido->contexto_io != NULL)
                     {
                         free(proceso_extraido->contexto_io);
