@@ -76,6 +76,8 @@ typedef enum
     MEM_ALLOC = 1021,
     MEM_FREE = 1031,
     VALIDAR_COMPACTACION = 1041,
+    ERROR_MEMORIA_INSUFICIENTE = 1051
+    
     /*------MS-------*/
     ESCRIBIR_DATOS = 5010,
     LEER_DATOS = 5060,
