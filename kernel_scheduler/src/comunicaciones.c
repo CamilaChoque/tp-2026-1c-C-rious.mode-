@@ -370,7 +370,7 @@ void *atender_cpu(void *arg)
 
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec,por_pid,&pid_buscado);
-                pthreadh_mutex_unlock(&mtx_exec);
+                pthread_mutex_unlock(&mtx_exec);
 
                 if(proceso != NULL)
                 {
@@ -385,6 +385,7 @@ void *atender_cpu(void *arg)
                 if(cpu_actual != NULL)
                 {
                     pthread_mutex_lock(&mtx_cpus);
+                    cancelar_quantum(cpu_actual);
                     cpu_actual->estado = LIBRE;
                     cpu_actual->proceso_actual = NULL;
                     pthread_mutex_unlock(&mtx_cpus);                    
@@ -419,6 +420,7 @@ void *atender_cpu(void *arg)
 
 
                 pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
                 cpu_actual->estado = LIBRE;
                 cpu_actual->proceso_actual = NULL;
                 bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);

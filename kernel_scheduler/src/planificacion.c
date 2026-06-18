@@ -94,10 +94,7 @@ void ejecutar_RR(t_pcb* pcb)
 {
     t_cpu* cpu=despachar_proceso(pcb);
 
-    if(cpu == NULL)
-    {
-        return;
-    }
+    if(cpu == NULL) return;
 
     cpu->proceso_actual=pcb;
 
@@ -228,11 +225,18 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 
 void* contador_quantum(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
+    uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
     int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
     usleep(tiempo_quantum*1000); //usleep: entiende microsegundos
     
+    pthread_mutex_lock(&mtx_cpus);
+
+    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->proceso_actual->pid)
+    {
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
+    }
+    pthread_mutex_unlock(&mtx_cpus);
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
