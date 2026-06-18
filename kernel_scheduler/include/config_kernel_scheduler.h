@@ -45,6 +45,8 @@ extern pthread_mutex_t mtx_ios;
 extern pthread_mutex_t mtx_interrupcion;
 extern pthread_mutex_t mtx_mutex; //preguntar si este es igual que interrupcion. por ahora solo lo uso para syscall_mutex_create, por eso
 extern pthread_mutex_t mtx_pid_nuevo;
+extern pthread_mutex_t mtx_colas_ready;
+extern pthread_mutex_t mtx_colas_aux;
 extern sem_t sem_hay_cpu_libre;
 extern sem_t sem_hay_proceso_ready;
 extern sem_t sem_hay_proceso_new;

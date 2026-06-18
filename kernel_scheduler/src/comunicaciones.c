@@ -2,6 +2,7 @@
 #include "../include/planificacion.h"
 #include "../include/serializacion.h"
 
+
 int socket_cpu;
 int socket_io;
 uint32_t pid_a_buscar;
@@ -764,7 +765,21 @@ void finalizar_procesos(){
         list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
         list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(colas_ready,finalizar_proceso_por_bsod);
+
+    int i = 0;
+    while(i < cantidad_de_colas)
+    {
+        pthread_mutex_lock(&mtx_colas_ready);
+        queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
+        pthread_mutex_unlock(&mtx_colas_ready);
+
+        pthread_mutex_lock(&mtx_colas_aux);
+        queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
+        pthread_mutex_unlock(&mtx_colas_aux);
+
+        i++;
+    }
+    
     }
     
     
