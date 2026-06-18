@@ -102,7 +102,7 @@ void mutex_unlock(t_mutex* pedido){
 
         if(proceso_actual_del_mutex->prioridad_original_reservada != -1){
 
-            int prioridad_heredada = proceso_actual_del_mutex->prioridad_actual;
+            uint8_t prioridad_heredada = proceso_actual_del_mutex->prioridad_actual;
 
             proceso_actual_del_mutex->prioridad_actual = proceso_actual_del_mutex->prioridad_original_reservada;
             proceso_actual_del_mutex->prioridad_original_reservada = -1;

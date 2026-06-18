@@ -131,7 +131,7 @@ void *atender_cpu(void *arg)
                 if(mutex_create(contexto)){
                     pasar_a_ready(proceso_obtenido);
                 }else{
-                    pasar_a_exit(proceso_obtenido);
+                    pasar_a_exit(proceso_obtenido,cpu_actual,"";
                 }
 
                 break;
@@ -165,7 +165,7 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                
+                //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
                 enviar_KM(CREAR_SEGMENTO, contexto);
                 break;
             }
@@ -346,14 +346,22 @@ void *atender_cpu(void *arg)
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
 
+                //se desalojan todas las cpus menos del proceso-solicitante
+                pthread_mutex_lock(&mtx_cpus);
+                cpu->estado = LIBRE;
+                cpu->proceso_actual = NULL;
+                pthread_mutex_unlock(&mtx_cpus);
+
                 pthread_mutex_lock(&mtx_desalojados);
                 queue_push(cola_desalojados_ready,proceso);
                 pthread_mutex_unlock(&mtx_desalojados);
 
                 pthread_mutex_lock(&mtx_cpus);
-                bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
+                int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
+                int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
-                if(estan_libres){
+            
+                if( estan_libres == (cpus_totales-1)){ //menos uno xq no estamos contando a la CPU que marca como OCUPADO que del proceso-solicitante
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }
 
@@ -613,8 +621,17 @@ void *atender_memoria(void *arg)
                 iniciar_detencion_cpu(enviar_desalojo_compactacion);
             }
             case COMPACTACION_TERMINADA:{
+                //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
+                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_estado_en_cpu,OCUPADO);
+                if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
+                    pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                }else{
+                    log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
+                }
                 sem_post(&sem_permitir_planificacion_LP);
                 sem_post(&sem_permitir_planificacion_CP);
+
+                
             }
 
             case BLUE_SCREEN_OF_DEATH:{
@@ -634,7 +651,7 @@ void *atender_memoria(void *arg)
             case MEMORIA_INSUFICIENTE:{
                 uint32_t pid_recibido = recv_pid(socket);
                 t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
-                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"Out of memory");
+                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"OUT_OF_MEMORY");
             }
 
             default:{

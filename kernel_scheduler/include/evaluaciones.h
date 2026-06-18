@@ -21,6 +21,7 @@ bool por_pid(void* arg1,void* arg2);
 bool por_io(void* arg1, void* arg2);
 bool por_cpu(void* arg1,void* arg2);
 bool por_pid_en_cpu(void* arg1, void* arg2);
+bool por_estado_en_cpu(void* arg1,void* arg2);
 bool por_io_id(void* arg1, void* arg2);
 
 t_list* filtrar_misma_prioridad(t_list* l_susp_ready, uint8_t prioridad);

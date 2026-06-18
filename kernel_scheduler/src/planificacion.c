@@ -55,6 +55,7 @@ void planificador_corto_plazo()
     }
 }
 
+
 /*void planificador_mediano_plazo(){
     
 }*/

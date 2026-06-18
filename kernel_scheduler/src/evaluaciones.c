@@ -109,6 +109,12 @@ bool por_pid_en_cpu(void* arg1, void* arg2){
     return cpu->proceso_actual->pid==pid_buscado;
 }
 
+bool por_estado_en_cpu(void* arg1,void* arg2){
+    t_cpu* cpu = (t_cpu*)arg1;
+    disponibilidad state = *(disponibilidad*)arg2;
+    return cpu->estado==state;
+}
+
 
 bool por_io(void* arg1, void* arg2){
     t_io* io = (t_io*)arg1;
