@@ -109,7 +109,7 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
 }
 
 /**
- * @brief hace el envio de un op_code
+ * @brief hace el envio de un op_code, bloquea el mutex_envio_ks
  *
  * @param socket_cliente a quien se lo envia
  * @param codigo el op_code
@@ -117,14 +117,9 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
 void enviar_op_code(int socket_cliente, op_code codigo)
 {
     int bytes_enviados;
-
-    /*bytes_enviados = send(socket_cliente, &pid, sizeof(uint32_t), 0);
-    if (bytes_enviados == -1)
-    {
-        perror("ERROR: No se pudo enviar el PID");
-        return;
-    }*/
+    pthread_mutex_lock(&mutex_envio_ks);
     bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
+    pthread_mutex_lock(&mutex_envio_ks);
     if (bytes_enviados == -1)
     {
         perror("ERROR: No se pudo enviar el codigo de operación");
@@ -132,7 +127,7 @@ void enviar_op_code(int socket_cliente, op_code codigo)
     }
 }
 /**
- * @brief envia un paquete que tiene el pid que pasas
+ * @brief envia un paquete que tiene el pid que pasas, bloquea el mutex_envio_ks
  * 
  * @param socket_cliente 
  * @param codigo 
@@ -143,7 +138,9 @@ void enviar_paquete_con_pid (int socket_cliente, op_code codigo, uint32_t pid){
     agregar_uint32_a_buffer(buffer_envio, pid);
     t_paquete* paquete_envio = crear_paquete (codigo);
     paquete_envio->buffer = buffer_envio;
+    pthread_mutex_lock(&mutex_envio_ks);
     enviar_paquete(paquete_envio, socket_cliente);
+    pthread_mutex_unlock(&mutex_envio_ks);
     eliminar_paquete(paquete_envio);
 }
 
@@ -212,7 +209,9 @@ void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){
     agregar_uint32_a_buffer(buffer, pid);
     agregar_string_a_buffer(buffer, tamanio, (char*) datos_leidos);
     paquete->buffer = buffer;
+    pthread_mutex_lock(&mutex_envio_ks);
     enviar_paquete(paquete, socket_cliente);
+    pthread_mutex_unlock(&mutex_envio_ks);
     eliminar_paquete(paquete);
 }
 
@@ -237,7 +236,6 @@ void suspender_proceso_handler(uint32_t pid){
         //no elimino de lista global dado que el bool esta_en_swap es true, el segmento sigue existiendo pero se sabe que esta en swap
     }
     consolidar_huecos();
-    enviar_paquete_con_pid(socket_kernel_scheduler, HAY_ESPACIO, pid);
 }
 
 void desuspender_proceso_handler(uint32_t pid){
@@ -264,7 +262,7 @@ void desuspender_proceso_handler(uint32_t pid){
             }
         }
     }
-    op_code codigo = FIN_EXITOSO_DES_SUSPENSION;
-    if(!exito_total) codigo = FIN_ERRONEO_DES_SUSPENSION;
+    op_code codigo = DES_SUSPENSION_OK;
+    if(!exito_total) codigo = DES_SUSPENSION_NEGADA;
     enviar_paquete_con_pid(socket_kernel_scheduler, codigo, pid);
 }
