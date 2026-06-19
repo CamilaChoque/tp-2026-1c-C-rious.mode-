@@ -68,6 +68,8 @@ void recibir_memory_stick(int socket_kernel_memory)
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     len = leer_uint8_de_buffer(buffer);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
+    pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
+    sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
 
     ts_agregar_memory_stick(nuevo_memory_stick);
 
@@ -146,4 +148,35 @@ void liberar_memory_stick(t_memory_stick *memory_stick)
     free(memory_stick->ip);
     free(memory_stick->puerto);
     free(memory_stick);
+}
+
+/**
+ * @brief Obtiene el puntero a la estructura de un memory stick de forma segura (Thread-Safe).
+ *
+ * @param memory_stick_id ID del memory stick a buscar.
+ * @return t_memory_stick* Puntero a la estructura, o NULL si no se encuentra.
+ */
+t_memory_stick *ts_obtener_struct_memory_stick(uint32_t memory_stick_id)
+{
+    // Función anidada para el list_find (captura la variable memory_stick_id del scope padre)
+    bool _es_el_memory_stick(void *ptr)
+    {
+        t_memory_stick *ms = (t_memory_stick *)ptr;
+        return ms->memory_stick_id == memory_stick_id;
+    }
+
+    // Bloqueamos la lista global para evitar lecturas sucias si justo se está desconectando un stick
+    pthread_mutex_lock(&g_mx_lista_memory_sticks);
+    
+    t_memory_stick *memory_stick = list_find(lista_memory_sticks, _es_el_memory_stick);
+    
+    // Desbloqueamos inmediatamente después de obtener la referencia
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+
+    if (memory_stick == NULL)
+    {
+        log_error(logger, "Error: No se encontró la estructura para el Memory Stick ID %d", memory_stick_id);
+    }
+
+    return memory_stick;
 }

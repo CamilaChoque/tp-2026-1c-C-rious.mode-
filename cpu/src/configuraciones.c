@@ -128,7 +128,34 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
     while (1)
     {
         op_code operacion = recibir_operacion(memory_stick->socket);
-        if (operacion == HANDSHAKE_ERROR)
+        switch (operacion)
+        {
+        case DATOS_LEIDOS:
+        {
+            t_buffer *buffer = obtener_buffer(memory_stick->socket);
+            uint32_t len;
+            void *datos_leidos = leer_string_de_buffer(buffer, &len);
+
+            // Copiamos al puntero que nos dejó preparado la MMU
+            if (memory_stick->buffer_destino != NULL)
+            {
+                memcpy(memory_stick->buffer_destino, datos_leidos, len);
+            }
+
+            free(datos_leidos);
+            liberar_buffer(buffer);
+
+            // Despertamos al hilo de la MMU que está esperando esta respuesta
+            sem_post(&memory_stick->sem_respuesta);
+            break;
+        }
+        case DATOS_ESCRITOS:
+        {
+            // Solo confirmación
+            sem_post(&memory_stick->sem_respuesta);
+            break;
+        }
+        case HANDSHAKE_ERROR:
         {
             log_info(logger, "Memory Stick desconectado");
             pthread_mutex_lock(&g_mx_lista_memory_sticks);
@@ -137,6 +164,17 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
             close(memory_stick->socket);
             free(memory_stick);
             return NULL;
+        }
+        default:
+        {
+            log_info(logger, "Operacion no permitida");
+            pthread_mutex_lock(&g_mx_lista_memory_sticks);
+            list_remove_element(lista_memory_sticks, memory_stick);
+            pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+            close(memory_stick->socket);
+            free(memory_stick);
+            return NULL;
+        }
         }
     }
 }

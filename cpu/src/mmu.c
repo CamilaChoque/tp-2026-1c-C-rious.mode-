@@ -1,22 +1,19 @@
 #include "../include/mmu.h"
 
-int mmu_traducir(uint32_t direccion_logica)
+int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar)
 {
-    int num_segmento = (uint32_t)floor(direccion_logica / g_tam_max_segmento);
+    int num_segmento = direccion_logica / g_tam_max_segmento;
     int desplazamiento = direccion_logica % g_tam_max_segmento;
 
-    uint32_t direccion_fisica = obtener_direccion_fisica(num_segmento, desplazamiento);
-
-    return direccion_fisica;
-}
-
-int obtener_direccion_fisica(int num_segmento, int desplazamiento)
-{
     t_segmento *seg = buscar_segmento_en_tabla(g_contexto->tabla_segmentos->segmentos, num_segmento);
 
-    uint32_t base = seg->base;
+    if (desplazamiento + tam_a_operar > seg->limite) {
+        log_error(logger, "## PID: %d - Error: Segmentation Fault (SEG_FAULT)", g_pid_en_ejecucion);
+        // TODO: Generar SEG_FAULT
+        return -1; 
+    }
 
-    return (int)base + desplazamiento;
+    return (int)seg->base + desplazamiento;
 }
 
 t_list *dividir_solicitudes_a_sticks(size_t tamaño_total, uint32_t num_segmento, uint32_t desplazamiento)
@@ -74,61 +71,88 @@ t_segmento *buscar_segmento_en_tabla(t_list *tabla, uint32_t num_segmento)
     return seg;
 }
 
+/**
+ * @brief Rutina que ejecuta cada hilo en paralelo
+ * @param arg argumentos de tpo t_hilo_mmu_arg*
+ */
+void *hilo_envio_mmu(void* arg) 
+{
+    t_hilo_mmu_arg *datos = (t_hilo_mmu_arg*) arg;
+    t_sub_peticion *sub = datos->sub_peticion;
+    t_memory_stick *stick = datos->stick_asociado;
+
+    // 1. Bloqueamos el stick para que otro hilo no superponga envíos en el mismo socket
+    if (stick == NULL) {
+        log_error(logger, "Hilo MMU: Stick desconectado o inválido. Abortando sub-petición.");
+        return NULL;
+    }
+    pthread_mutex_lock(&stick->mx_stick);
+
+    t_paquete *paquete;
+    if (datos->operacion == MMU_ESCRIBIR) 
+    {
+        paquete = crear_paquete(ESCRIBIR_DATOS);
+        paquete->buffer = crear_buffer(sizeof(uint32_t) * 3 + sub->tamaño_a_operar);
+        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        agregar_uint32_a_buffer(paquete->buffer, sub->direccion_fisica_global);
+        agregar_uint32_a_buffer(paquete->buffer, sub->tamaño_a_operar);
+        agregar_a_buffer(paquete->buffer, (char *)datos->buffer_datos_total + sub->offset_en_buffer_origen, sub->tamaño_a_operar);
+    } 
+    else // MMU_LEER
+    {
+        paquete = crear_paquete(LEER_DATOS);
+        paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
+        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        agregar_uint32_a_buffer(paquete->buffer, sub->direccion_fisica_global);
+        agregar_uint32_a_buffer(paquete->buffer, sub->tamaño_a_operar);
+        
+        // Le dejamos la dirección de memoria exacta al hilo receptor
+        stick->buffer_destino = (char*)datos->buffer_datos_total + sub->offset_en_buffer_origen;
+    }
+
+    enviar_paquete(paquete, stick->socket);
+    eliminar_paquete(paquete);
+
+    // 2. Nos dormimos hasta que el hilo receptor del stick nos despierte
+    sem_wait(&stick->sem_respuesta);
+
+    // 3. Liberamos el stick
+    pthread_mutex_unlock(&stick->mx_stick);
+    
+    return NULL;
+}
+
 void enviar_solicitudes_a_sticks(t_list *lista_sub_peticiones, t_mmu_op operacion, void *buffer_datos_total)
 {
-    if (lista_sub_peticiones == NULL || list_is_empty(lista_sub_peticiones))
-    {
-        return;
-    }
+    if (lista_sub_peticiones == NULL || list_is_empty(lista_sub_peticiones)) return;
 
-    // Si es una lectura, apuntamos la global al buffer destino que nos pasaron
-    if (operacion == MMU_LEER)
-    {
-        g_buffer_consolidado_mmu = buffer_datos_total;
-    }
+    int cantidad_peticiones = list_size(lista_sub_peticiones);
+    pthread_t *hilos = malloc(sizeof(pthread_t) * cantidad_peticiones);
+    t_hilo_mmu_arg **args = malloc(sizeof(t_hilo_mmu_arg*) * cantidad_peticiones);
 
-    for (int i = 0; i < list_size(lista_sub_peticiones); i++)
+    for (int i = 0; i < cantidad_peticiones; i++) 
     {
         t_sub_peticion *sub = list_get(lista_sub_peticiones, i);
+        
+        args[i] = malloc(sizeof(t_hilo_mmu_arg));
+        args[i]->sub_peticion = sub;
+        args[i]->operacion = operacion;
+        args[i]->buffer_datos_total = buffer_datos_total;
+        
+        // Busco el struct del MS y lo retorne
+        args[i]->stick_asociado = ts_obtener_struct_memory_stick(sub->memory_stick_id); 
 
-        // Obtener el socket específico de ese Memory Stick usando tu función de búsqueda
-        int socket_stick = ts_obtener_socket_memory_stick(sub->memory_stick_id);
-        if (socket_stick == -1)
-        {
-            log_error(logger, "No se pudo conectar con el Memory Stick %d", sub->memory_stick_id);
-            break;
-        }
-
-        t_paquete *paquete;
-
-        if (operacion == MMU_ESCRIBIR)
-        {
-            paquete = crear_paquete(ESCRIBIR_DATOS);
-            paquete->buffer = crear_buffer(sizeof(uint32_t) * 3 + sub->tamaño_a_operar);
-
-            agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
-            agregar_uint32_a_buffer(paquete->buffer, sub->direccion_fisica_global);
-            agregar_uint32_a_buffer(paquete->buffer, sub->tamaño_a_operar);
-
-            agregar_a_buffer(paquete->buffer, (char *)buffer_datos_total + sub->offset_en_buffer_origen, sub->tamaño_a_operar);
-        }
-        else
-        {
-            paquete = crear_paquete(LEER_DATOS);
-            paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
-
-            agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
-            agregar_uint32_a_buffer(paquete->buffer, sub->direccion_fisica_global); // Nueva DF Global
-            agregar_uint32_a_buffer(paquete->buffer, sub->tamaño_a_operar);
-        }
-
-        enviar_paquete(paquete, socket_stick);
-        eliminar_paquete(paquete);
-
-        // Bloqueamos el hilo de ejecución hasta que el kernel_memory_handler reciba la confirmación de este Stick
-        sem_wait(&sem_operacion_memoria);
+        pthread_create(&hilos[i], NULL, hilo_envio_mmu, args[i]);
     }
 
-    // Limpieza de la global al finalizar el lote
-    g_buffer_consolidado_mmu = NULL;
+    // Sincronización absoluta: Esperamos a que todos terminen
+    for (int i = 0; i < cantidad_peticiones; i++) 
+    {
+        pthread_join(hilos[i], NULL);
+        free(args[i]);
+    }
+
+    free(hilos);
+    free(args);
+    list_destroy_and_destroy_elements(lista_sub_peticiones, free);
 }

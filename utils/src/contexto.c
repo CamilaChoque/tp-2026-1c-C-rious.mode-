@@ -63,7 +63,7 @@ t_contexto *deserializar_contexto(t_buffer *buffer)
 
     uint32_t cantidad_segmentos = leer_uint32_de_buffer(buffer);
 
-    for (int i = 1; i < cantidad_segmentos; i++)
+    for (int i = 0; i < cantidad_segmentos; i++)
     {
         t_segmento *segmento = malloc(sizeof(t_segmento));
         segmento->id = leer_uint32_de_buffer(buffer);
