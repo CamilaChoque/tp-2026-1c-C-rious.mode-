@@ -95,7 +95,7 @@ bool por_pid(void* arg1,void* arg2){
 
 bool por_prioridad(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    int prioridad_buscado = *(int*)arg2;
+    uint8_t prioridad_buscado = *(uint8_t*)arg2;
     return proceso->prioridad_actual==prioridad_buscado;
 }
 bool por_cpu(void* arg1, void* arg2){

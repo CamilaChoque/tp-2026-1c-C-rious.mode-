@@ -394,7 +394,7 @@ void *atender_cpu(void *arg)
                     int i = proceso->prioridad_actual;
 
                     pthread_mutex_lock(&mtx_colas_desalojados[i]);
-                    queue_push(colas_desalojados_compactacion[i],proceso);
+                    queue_push(colas_desalojos_compactacion[i],proceso);
                     pthread_mutex_unlock(&mtx_colas_desalojados[i]);
                 
                     log_info(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
@@ -620,7 +620,7 @@ void *atender_memoria(void *arg)
                         if(proceso->h_espera != 0)
                         {
                             pthread_cancel(proceso->h_espera);
-                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
                         }  
                         pasar_a_ready(proceso);  
                         log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
@@ -667,22 +667,11 @@ void *atender_memoria(void *arg)
                 break;
             }
 
-            case HAY_MEMORIA{
+            case HAY_MEMORIA:{
                 evaluar_el_siguiente_desuspendido();
                 break;   
             }
-                
-
-            case MEMORIA_ASIGNADA:
-            {
-                uint32_t pid_recibido = recv_pid(socket);
-                
-                pthread_mutex_lock(&mtx_block);
-                t_pcb *proceso_obtenido = extraer_elemento(l_block,por_pid,&pid_recibido);
-                pthread_mutex_lock(&mtx_block);
-                pasar_a_ready(proceso_obtenido);
-                break;
-            }
+            
             case SOLICITUD_COMPACTACION:
             {
                 //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
@@ -694,7 +683,8 @@ void *atender_memoria(void *arg)
             {
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_estado_en_cpu,OCUPADO);
+                disponibilidad estado_buscado = OCUPADO;
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_estado_en_cpu,&estado_buscado);
                 pthread_mutex_lock(&mtx_cpus);
                 if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
                     pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
@@ -718,7 +708,7 @@ void *atender_memoria(void *arg)
             case SEGMENTO_ELIMINADO:{
                 uint32_t pid_recibido = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
                 pthread_mutex_lock(&mtx_cpus);
                 pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
                 break;
@@ -810,7 +800,8 @@ void finalizar_procesos(){
     pthread_mutex_unlock(&mtx_cpus);
     if(estan_libres){
         list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
-        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas
+        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod);
+        queue_clean_and_destroy_elements(cola_desalojados_corrupcion,finalizar_proceso_por_bsod);
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
 
     int i = 0;
