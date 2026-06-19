@@ -5,12 +5,19 @@
 
 t_pcb *crear_proceso(uint32_t prioridad, char *path)
 {
-    /*no recibimos el pid por parametro xq estamos en un sistema donde hay mas de una cpu y si ambas crean proceso - */
+    
     
     t_pcb *pcb = malloc(sizeof(t_pcb));
+
+    if(pcb == NULL)
+    {
+        log_error(logger, "No se pudo asignar memoria para el PCB");
+        return NULL;
+    }
+
     memset(pcb, 0, sizeof(t_pcb));
+
     pthread_mutex_lock(&mtx_pid_nuevo);
-    //pcb->pid = pid; 
     pcb->pid = pid_global++;
     pthread_mutex_unlock(&mtx_pid_nuevo);
     pcb->estado = NEW;

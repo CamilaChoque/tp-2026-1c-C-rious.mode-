@@ -325,7 +325,7 @@ void *atender_cpu(void *arg)
 
                 if (proceso != NULL)
                     {
-                        log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY", proceso->pid);
+                        log_info(logger, "## (%d) - Desalojado por fin de quantum", proceso->pid);
                         pasar_a_ready(proceso);
                     }
                     else
@@ -503,7 +503,8 @@ void *atender_io(void *arg)
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
                 uint32_t pid_obtenido = recv_pid(socket);
-                if(io_actual->proceso_actual->pid==pid_obtenido){
+                if(io_actual->proceso_actual->pid==pid_obtenido)
+                {
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
                     pthread_mutex_unlock(&mtx_block);
@@ -520,8 +521,8 @@ void *atender_io(void *arg)
                         proceso_extraido->contexto_io = NULL;
                     }
                     
-                    if(proceso_extraido->estado==BLOCK){
                         log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
+                    if(proceso_extraido->estado==BLOCK){
                         pasar_a_ready(proceso_extraido);
                     }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
                         log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",io_actual->proceso_actual->pid);
@@ -601,8 +602,8 @@ void *atender_memoria(void *arg)
                     {
                         if(proceso->h_espera != 0)
                         {
-                            pthread_cancel(proceso_encontrado->h_espera);
-                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                            pthread_cancel(proceso->h_espera);
+                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
                         }  
                         pasar_a_ready(proceso);  
                         log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
@@ -617,7 +618,7 @@ void *atender_memoria(void *arg)
                 }
                 else
                 {
-                    log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", proceso->pid);
+                    log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", pid);
                 }
                 break;
             }
@@ -677,14 +678,20 @@ void *atender_memoria(void *arg)
         }
         case SOLICITUD_COMPACTACION:
         {
+            log_info(logger,"## Inicio de compactación");
             //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
             sem_wait(&sem_permitir_planificacion_LP);
             sem_wait(&sem_permitir_planificacion_CP);
             iniciar_detencion_cpu(enviar_desalojo_compactacion);
+            break;
         }
-        case COMPACTACION_TERMINADA:{
+        case COMPACTACION_TERMINADA:
+        {
+            log_info("## Fin de compactación");
+
             sem_post(&sem_permitir_planificacion_LP);
             sem_post(&sem_permitir_planificacion_CP);
+            break;
         }
 
         case BLUE_SCREEN_OF_DEATH:{
@@ -692,6 +699,7 @@ void *atender_memoria(void *arg)
             config_destroy(config);
             log_destroy(logger);
             exit(EXIT_FAILURE); //finalizamos KS
+            break;
         }
         default:{
                 log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
@@ -964,7 +972,7 @@ void enviar_KM(op_code operacion, void *arg)
         case SYSCALL_STDIN:{
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(0);
-            log_info(logger,"Enviado a KM SYSCALL_STDin");
+            log_info(logger,"Enviado a KM SYSCALL_STDIN");
             /*t_pedido_km *pedido = (t_pedido_km*) arg;
             uint32_t longitud = strlen(pedido->caracteres_leidos);
 
@@ -1001,11 +1009,13 @@ void enviar_KM(op_code operacion, void *arg)
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer, pid);
+            break; //Puse este break porque sino ejecuta todos los cambios pero sigue leyendo y pasa a validar_compactacion
         }
         case VALIDAR_COMPACTACION:{
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(0);
             log_info(logger,"Enviado a KM VALIDAR_COMPACTACION");
+            break;
         }
         default: {
             log_warning(logger,"Operacion inexistente");
