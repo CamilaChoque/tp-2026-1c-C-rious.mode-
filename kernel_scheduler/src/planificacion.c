@@ -283,14 +283,14 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
 
     while(i < cantidad_de_colas && pcb_encontrado == NULL)
     {
-        pthread_mutex_lock(&mtx_colas_aux[i]);
-        if(!queue_is_empty(colas_aux_compactacion[i]))
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        if(!queue_is_empty(colas_desalojados_compactacion[i]))
         {
-            pcb_encontrado = (t_pcb*)queue_pop(colas_aux_compactacion[i]);
-            pthread_mutex_unlock(&mtx_colas_aux[i]);
+            pcb_encontrado = (t_pcb*)queue_pop(colas_desalojados_compactacion[i]);
+            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
             break;
         }
-        pthread_mutex_unlock(&mtx_colas_aux[i]);
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
 
         pthread_mutex_lock(&mtx_colas_ready[i]);
         if (!queue_is_empty(colas_ready[i]))

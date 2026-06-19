@@ -67,7 +67,7 @@ void mutex_lock(t_mutex* pedido){
         if(cpu_trabajando != NULL)
         {
             cancelar_quantum(cpu_trabajando->socket);
-            enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar - esta INTERRUPCION es para que suelte al proces
+            // enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar - esta INTERRUPCION es para que suelte al proces
         }
         pthread_mutex_unlock(&mtx_cpus);
     }else{
