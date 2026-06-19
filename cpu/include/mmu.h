@@ -23,14 +23,6 @@ typedef struct
     uint32_t offset_en_buffer_origen;
 } t_sub_peticion;
 
-// Estructura de argumentos para el pthread_create
-typedef struct {
-    t_sub_peticion *sub_peticion;
-    t_mmu_op operacion;
-    void *buffer_datos_total;
-    t_memory_stick *stick_asociado;
-} t_hilo_mmu_arg;
-
 // Tipo de operacion en memoria
 typedef enum
 {
@@ -38,11 +30,20 @@ typedef enum
     MMU_ESCRIBIR
 } t_mmu_op;
 
+// Estructura de argumentos para el pthread_create
+typedef struct
+{
+    t_sub_peticion *sub_peticion;
+    t_mmu_op operacion;
+    void *buffer_datos_total;
+    t_memory_stick *stick_asociado;
+} t_hilo_mmu_arg;
+
 int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar);
 int obtener_direccion_fisica(int num_segmento, int desplazamiento);
 t_list *dividir_solicitudes_a_sticks(size_t tamaño_total, uint32_t num_segmento, uint32_t desplazamiento);
 t_segmento *buscar_segmento_en_tabla(t_list *tabla, uint32_t num_segmento);
-void *hilo_envio_mmu(void* arg);
+void *hilo_envio_mmu(void *arg);
 void enviar_solicitudes_a_sticks(t_list *lista_sub_peticiones, t_mmu_op operacion, void *buffer_datos_total);
 
 #endif /* MMU_H_ */
