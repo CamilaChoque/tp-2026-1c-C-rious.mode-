@@ -476,11 +476,6 @@ void *atender_io(void *arg)
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
 
-                    if(proceso_encontrado != NULL && proceso_encontrado->h_espera != 0)
-                    {
-                        pthread_cancel(proceso_encontrado->h_espera);
-                        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
-                    }
 
                 if(io_actual->proceso_actual->pid==pid_obtenido){
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
@@ -601,13 +596,19 @@ void *atender_memoria(void *arg)
                 t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
                 if (proceso != NULL)
                 {
-                    log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
                     if(proceso->estado==BLOCK){
                         pasar_a_ready(proceso);
+                        log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
                     }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
                         pasar_a_susp_ready(proceso);
+                        log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
                     }
-                    
+                
+                if(proceso != NULL && proceso->h_espera != 0)
+                {
+                    pthread_cancel(proceso_encontrado->h_espera);
+                    log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                }    
                     
                 }
                 else
@@ -753,13 +754,13 @@ void finalizar_procesos(){
     int i = 0;
     while(i < cantidad_de_colas)
     {
-        pthread_mutex_lock(&mtx_colas_ready);
+        pthread_mutex_lock(&mtx_colas_ready[i]);
         queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
-        pthread_mutex_unlock(&mtx_colas_ready);
+        pthread_mutex_unlock(&mtx_colas_ready[i]);
 
-        pthread_mutex_lock(&mtx_colas_aux);
-        queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
-        pthread_mutex_unlock(&mtx_colas_aux);
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        queue_clean_and_destroy_elements(colas_desalojos_compactacion[i],finalizar_proceso_por_bsod);
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
 
         i++;
     }
