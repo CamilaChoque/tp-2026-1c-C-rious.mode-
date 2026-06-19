@@ -117,7 +117,7 @@ void mutex_unlock(t_mutex* pedido){
         }
 
         t_pcb *proceso_obtenido = list_remove(mutex_requerido->bloqueados,0);
-        uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima();
+        uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima(mutex_requerido);
         
         if(proceso_obtenido->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
             uint8_t prioridad_anterior = proceso_obtenido->prioridad_actual;

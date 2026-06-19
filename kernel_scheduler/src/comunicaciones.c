@@ -126,7 +126,7 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb *proceso_obtenido = extraer_elemento(l_exec,por_pid,contexto->proceso_actual->pid);
+                t_pcb *proceso_obtenido = extraer_elemento(l_exec,por_pid,&contexto->proceso_actual->pid);
                 pthread_mutex_unlock(&mtx_exec);
                 
                 if(mutex_create(contexto)){
@@ -458,7 +458,7 @@ void *atender_cpu(void *arg)
         pthread_mutex_unlock(&mtx_exec);
     }
     pthread_mutex_lock(&mtx_cpus);
-    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
+    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,&cpu_actual);
     pthread_mutex_unlock(&mtx_cpus);
 
     free(cpu_desconectada);
@@ -591,7 +591,7 @@ void *atender_io(void *arg)
             pthread_mutex_unlock(&mtx_block);
         }
         pthread_mutex_lock(&mtx_ios);
-        t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,io_actual);
+        t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,&io_actual);
         pthread_mutex_unlock(&mtx_ios);
 
         free(io_desconectada);

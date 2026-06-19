@@ -146,7 +146,6 @@ void inicializar(char* path_proceso_inicial)
     }
 
     cola_new       = queue_create();
-    cola_desalojados_ready = queue_create();
     l_susp_ready   = list_create();
     l_block        = list_create();
     l_exec         = list_create();
