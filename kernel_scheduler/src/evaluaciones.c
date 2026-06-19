@@ -154,11 +154,18 @@ void* min_time_suspension(void* a, void* b) {
 
 void enviar_desalojo_compactacion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
-    enviar_CPU(DESALOJAR_POR_COMPACTACION,cpu->proceso_actual->pid);
+    if(cpu->proceso_actual != NULL)
+    {
+    enviar_interrupcion(cpu, DESALOJAR_POR_COMPACTACION);
+    }
 }
+
 void enviar_desalojo_corrupcion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
-    enviar_CPU(DESALOJAR_POR_CORRUPCION,cpu->proceso_actual->pid);
+    if(cpu->proceso_actual != NULL)
+    {
+    enviar_interrupcion(cpu, DESALOJAR_POR_CORRUPCION);
+    }
 }
 
 bool esta_ocupada_cpu(void* arg){

@@ -243,7 +243,7 @@ void* contador_quantum(void* arg){
     
     pthread_mutex_lock(&mtx_cpus);
 
-    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->proceso_actual->pid)
+    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->proceso_actual->pid == pid_al_iniciar)
     {
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);

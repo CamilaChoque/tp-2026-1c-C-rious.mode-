@@ -687,7 +687,7 @@ void *atender_memoria(void *arg)
         }
         case COMPACTACION_TERMINADA:
         {
-            log_info("## Fin de compactación");
+            log_info(logger,"## Fin de compactación");
 
             sem_post(&sem_permitir_planificacion_LP);
             sem_post(&sem_permitir_planificacion_CP);
