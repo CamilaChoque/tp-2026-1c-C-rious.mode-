@@ -201,7 +201,7 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
 
     op_code confirmacion = recibir_operacion_y_validar(ms->socket_ms);
     if (confirmacion != DATOS_ESCRITOS) exit(EXIT_FAILURE); 
-    t_buffer* buffer = crear_buffer (sizeof (uint32_t));
+    t_buffer* buffer = obtener_buffer (ms->socket_ms);
     uint32_t pid_recibido = leer_uint32_de_buffer(buffer); 
     if (pid_recibido != pid) {
         log_error(logger, "me mandaron confirmacion de un pid equivocado");
