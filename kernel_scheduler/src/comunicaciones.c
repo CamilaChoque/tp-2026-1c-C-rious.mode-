@@ -121,13 +121,20 @@ void *atender_cpu(void *arg)
             {
 
                 t_mutex *contexto = recv_contexto_mutex(socket);
-
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso_obtenido = extraer_elemento(l_exec,por_pid,contexto->proceso_actual->pid);
+                pthread_mutex_unlock(&mtx_exec);
                 
-                mutex_create(contexto);
+                if(mutex_create(contexto)){
+                    pasar_a_ready(proceso_obtenido);
+                }else{
+                    pasar_a_exit(proceso_obtenido,cpu_actual,"";
+                }
+
                 break;
                 
             }
@@ -159,8 +166,8 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                
-                enviar_KM(MEM_ALLOC, contexto);
+                //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
+                enviar_KM(CREAR_SEGMENTO, contexto);
                 break;
             }
 
@@ -171,7 +178,7 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                enviar_KM(MEM_FREE, contexto);
+                enviar_KM(ELIMINAR_SEGMENTO, contexto);
                 break;
             }
 
@@ -201,7 +208,6 @@ void *atender_cpu(void *arg)
 
                 if (esta_libre)
                 { 
-                    enviar_interrupcion(cpu_actual, INTERRUPCION);
                     enviar_IO(IO_SLEEP, proceso);
                 }
             
@@ -236,7 +242,6 @@ void *atender_cpu(void *arg)
 
                 if(esta_libre)
                 {
-                    enviar_interrupcion(cpu_actual,INTERRUPCION);
                     enviar_IO(IO_STDIN,proceso);
                 }
                 pasar_a_block(proceso, cpu_actual);
@@ -269,7 +274,6 @@ void *atender_cpu(void *arg)
 
                 if(esta_libre)
                 {
-                    enviar_interrupcion(cpu_actual,INTERRUPCION);
                     enviar_KM(SYSCALL_IO_STDOUT,contexto);
                 }
                 
@@ -408,14 +412,33 @@ void *atender_cpu(void *arg)
                 cancelar_quantum(cpu_actual);
                 cpu_actual->estado = LIBRE;
                 cpu_actual->proceso_actual = NULL;
-                bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
+                int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
+                int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
-                if(estan_libres){
+            
+                if( estan_libres == (cpus_totales-1)){ //menos uno xq no estamos contando a la CPU que marca como OCUPADO que del proceso-solicitante
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }
                 sem_post(&sem_hay_cpu_libre);
                 break;
             }
+            case PROCESO_DESALOJADO_CORRUPCION:
+            {
+                uint32_t pid_buscado = recv_pid(socket);
+                if(pid_buscado==-1){
+                    log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
+                    break;
+                }
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
+                pthread_mutex_unlock(&mtx_exec);
+
+                pthread_mutex_lock(&mtx_desalojados_corrupcion);
+                queue_push(cola_desalojados_corrupcion,proceso);
+                pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+                break;
+            }
+            
             default:
             {
                 log_error(logger, "Operacion desconocida desde CPU socket %d", socket);
@@ -649,56 +672,83 @@ void *atender_memoria(void *arg)
                 break;
             }
 
-            case HAY_ESPACIO:{
-                t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_susp_ready,mayor_prioridad);
-                //evaluamos si la prioridad de este existe repetidos
-                t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
-
-                if(list_size(con_misma_prioridad)==1){ //ya que cuenta el proceso_obtenido a evaluar
-                    enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid));
-                    pasar_a_ready(proceso_obtenido); //podria susp-block a block, péro tengo dudas
-                    break;
-                }else{
-                    proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
-                }
+            case HAY_MEMORIA{
+                evaluar_el_siguiente_desuspendido();
+                break;
                 
             }
                 
-
-            case MEMORIA_ASIGNADA:
-        {
-            uint32_t pid_recibido = recv_pid(socket);
-            
-            pthread_mutex_lock(&mtx_block);
-            t_pcb *proceso_obtenido = extraer_elemento(l_block,por_pid,&pid_recibido);
-            pthread_mutex_lock(&mtx_block);
-            pasar_a_ready(proceso_obtenido);
-            break;
-        }
-        case SOLICITUD_COMPACTACION:
-        {
-            //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
-            sem_wait(&sem_permitir_planificacion_LP);
-            sem_wait(&sem_permitir_planificacion_CP);
-            iniciar_detencion_cpu(enviar_desalojo_compactacion);
-        }
-        case COMPACTACION_TERMINADA:{
-            sem_post(&sem_permitir_planificacion_LP);
-            sem_post(&sem_permitir_planificacion_CP);
-        }
-
-        case BLUE_SCREEN_OF_DEATH:{
-            finalizar_procesos();
-            config_destroy(config);
-            log_destroy(logger);
-            exit(EXIT_FAILURE); //finalizamos KS
-        }
-        default:{
-                log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
+            case SOLICITUD_COMPACTACION:
+            {
+                //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
+                sem_wait(&sem_permitir_planificacion_LP);
+                sem_wait(&sem_permitir_planificacion_CP);
+                iniciar_detencion_cpu(enviar_desalojo_compactacion);
                 break;
             }
+            case COMPACTACION_TERMINADA:{
+                //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
+                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_estado_en_cpu,OCUPADO);
+                if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
+                    pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                }else{
+                    log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
+                }
+                sem_post(&sem_permitir_planificacion_LP);
+                sem_post(&sem_permitir_planificacion_CP);
+
+                break;
                 
-        }
+            }
+
+            case BLUE_SCREEN_OF_DEATH:{
+                finalizar_procesos();
+                config_destroy(config);
+                log_destroy(logger);
+                exit(EXIT_FAILURE); //finalizamos KS
+                break;
+            }
+            
+            case SEGMENTO_CREADO:
+            case SEGMENTO_ELIMINADO:{
+                uint32_t pid_recibido = recv_pid(socket);
+                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                break;
+            }
+
+            case DES_SUSPENSION_NEGADA:{
+                uint32_t pid_recibido = recv_pid(socket);
+                list_add(pid_susp_evaluados, pid_recibido);
+                if(list_size(pid_susp_evaluados)<list_size(l_susp_ready){
+                    evaluar_el_siguiente_desuspendido(); //evalua hasta que haya alguno sino no pasa nada
+                }
+                break;
+            }
+            case DES_SUSPENSION_OK:{
+                uint32_t pid_recibido = recv_pid(socket);
+                pthread_mutex_lock(&mtx_susp_ready);
+                t_pcb *proceso = extraer_elemento(l_susp_ready, por_pid, &pid_recibido);
+                pthread_mutex_unlock(&mtx_susp_ready);
+                pasar_a_ready(proceso_obtenido); 
+                list_clean_and_destroy_elements(pid_susp_evaluados, free);
+                break;
+            }
+
+            case SEGMENTATION_FAULT:
+            case MEMORIA_INSUFICIENTE:{
+                uint32_t pid_recibido = recv_pid(socket);
+                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"OUT_OF_MEMORY");
+                break;
+            }
+
+            default:{
+                    log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
+                    break;
+                }
+                    
+            }
     }
     return NULL;
 }
@@ -752,7 +802,7 @@ void finalizar_procesos(){
     pthread_mutex_unlock(&mtx_cpus);
     if(estan_libres){
         list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
-        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas
+        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod);
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
 
     int i = 0;
@@ -892,7 +942,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
 
     uint8_t prioridad_recibida;
     leer_buffer(buffer, &prioridad_recibida, sizeof(uint8_t));
-    solicitud->prioridad = (int)prioridad_recibida;
+    solicitud->prioridad = prioridad_recibida;
     
 
     liberar_buffer(buffer);
@@ -916,42 +966,15 @@ char* recv_string(int socket){ //generico para reutilizarlo
     return caracteres_leidos;
 }
 /*ENVIOS*/
-void enviar_CPU(op_code operacion, void *arg)
-{
-    t_paquete *paquete = NULL;
-    switch (operacion)
-    {
-        case DESALOJAR_POR_COMPACTACION:{
-            uint32_t pid = *(uint32_t*)arg;
-            uint32_t tamanio_buffer = sizeof(uint32_t);
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(tamanio_buffer);
-            agregar_uint32_a_buffer(paquete->buffer,pid);
-        break;
-        }
-        default: {
-            log_warning(logger,"Operacion inexistente");
-            break;
-        }
-    }
-
-        if (paquete != NULL)
-        {
-            enviar_paquete(paquete, socket_kernel_memory);
-            eliminar_paquete(paquete);
-        }
-}
-
 
 void enviar_KM(op_code operacion, void *arg)
 {
     t_paquete *paquete = NULL;
     switch (operacion)
     {
-        //no recibimos aun de KM porque recien estamos check 3
-        /*case MEM_ALLOC:
+        case CREAR_SEGMENTO:
         
-        case MEM_FREE:{
+        case ELIMINAR_SEGMENTO:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
@@ -959,13 +982,11 @@ void enviar_KM(op_code operacion, void *arg)
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->tamanio);
             break;
-        }*/
+        }
             
         case SYSCALL_STDIN:{
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
-            log_info(logger,"Enviado a KM SYSCALL_STDin");
-            /*t_pedido_km *pedido = (t_pedido_km*) arg;
+            
+            t_pedido_km *pedido = (t_pedido_km*) arg;
             uint32_t longitud = strlen(pedido->caracteres_leidos);
 
             uint32_t tamanio_buffer = sizeof(uint32_t)*3+longitud; //pid,tamanio,direc + longitud
@@ -974,23 +995,20 @@ void enviar_KM(op_code operacion, void *arg)
             
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_string_a_buffer(paquete->buffer, longitud, pedido->caracteres_leidos);
-            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);*/
+            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);
         break;
         }
 
         case SYSCALL_STDOUT:
         {
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
-            log_info(logger,"Enviado a KM SYSCALL_STDOUT");
-            //comentaod xq KM todavia no lo recibe
-            /*t_cxt_std *pedido = (t_cxt_std *)arg;
+            
+            t_cxt_std *pedido = (t_cxt_std *)arg;
             uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_fisica+tamanio
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);*/
+            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);
             break;
         }
         case SUSPENDER_PROCESO:
@@ -1069,6 +1087,15 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
         log_info(logger, "no hay IO's disponibles para enviar mensaje");
         return;
     }
+}
+
+void enviar_desalojo_compactacion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_interrupcion(cpu,DESALOJAR_POR_COMPACTACION);
+}
+void enviar_desalojo_corrupcion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
 }
 
 void enviar_interrupcion(t_cpu *cpu, op_code operacion)

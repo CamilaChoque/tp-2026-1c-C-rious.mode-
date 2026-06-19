@@ -29,7 +29,7 @@ t_queue** colas_desalojos_compactacion;
 // t_queue* cola_desalojados_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
-//char* algoritmos;
+t_list* pid_susp_evaluados;
 
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
