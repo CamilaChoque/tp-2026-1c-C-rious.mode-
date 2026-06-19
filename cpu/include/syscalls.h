@@ -7,6 +7,7 @@
 #include "../../utils/include/serializacion.h"
 #include "../../utils/include/protocolo.h"
 #include "../../utils/include/contexto.h"
+#include "registros.h"
 
 extern int socket_kernel_scheduler;
 extern uint32_t g_pid_en_ejecucion;

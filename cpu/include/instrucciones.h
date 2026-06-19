@@ -10,6 +10,7 @@
 
 extern t_dictionary *g_diccionario_instrucciones;
 extern t_registros *g_registros_cpu;
+extern bool g_interrupciones_pendientes;
 
 typedef enum
 {
