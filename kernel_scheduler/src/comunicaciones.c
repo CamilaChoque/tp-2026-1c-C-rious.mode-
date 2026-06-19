@@ -132,7 +132,7 @@ void *atender_cpu(void *arg)
                 if(mutex_create(contexto)){
                     pasar_a_ready(proceso_obtenido);
                 }else{
-                    pasar_a_exit(proceso_obtenido,cpu_actual,"";
+                    pasar_a_exit(proceso_obtenido,cpu_actual,"error creacion");
                 }
 
                 break;
@@ -624,8 +624,8 @@ void *atender_memoria(void *arg)
                     {
                         if(proceso->h_espera != 0)
                         {
-                            pthread_cancel(proceso_encontrado->h_espera);
-                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                            pthread_cancel(proceso->h_espera);
+                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
                         }  
                         pasar_a_ready(proceso);  
                         log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
@@ -672,7 +672,7 @@ void *atender_memoria(void *arg)
                 break;
             }
 
-            case HAY_MEMORIA{
+            case HAY_MEMORIA:{
                 evaluar_el_siguiente_desuspendido();
                 break;
                 
@@ -688,7 +688,9 @@ void *atender_memoria(void *arg)
             }
             case COMPACTACION_TERMINADA:{
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
-                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_estado_en_cpu,OCUPADO);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_estado_en_cpu,OCUPADO);
+                pthread_mutex_lock(&mtx_cpus);
                 if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
                     pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
                 }else{
@@ -712,7 +714,9 @@ void *atender_memoria(void *arg)
             case SEGMENTO_CREADO:
             case SEGMENTO_ELIMINADO:{
                 uint32_t pid_recibido = recv_pid(socket);
-                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                pthread_mutex_lock(&mtx_cpus);
                 pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
                 break;
             }
@@ -720,7 +724,7 @@ void *atender_memoria(void *arg)
             case DES_SUSPENSION_NEGADA:{
                 uint32_t pid_recibido = recv_pid(socket);
                 list_add(pid_susp_evaluados, pid_recibido);
-                if(list_size(pid_susp_evaluados)<list_size(l_susp_ready){
+                if(list_size(pid_susp_evaluados)<list_size(l_susp_ready)){
                     evaluar_el_siguiente_desuspendido(); //evalua hasta que haya alguno sino no pasa nada
                 }
                 break;
@@ -730,7 +734,7 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_susp_ready);
                 t_pcb *proceso = extraer_elemento(l_susp_ready, por_pid, &pid_recibido);
                 pthread_mutex_unlock(&mtx_susp_ready);
-                pasar_a_ready(proceso_obtenido); 
+                pasar_a_ready(proceso); 
                 list_clean_and_destroy_elements(pid_susp_evaluados, free);
                 break;
             }
@@ -738,7 +742,9 @@ void *atender_memoria(void *arg)
             case SEGMENTATION_FAULT:
             case MEMORIA_INSUFICIENTE:{
                 uint32_t pid_recibido = recv_pid(socket);
-                t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                pthread_mutex_lock(&mtx_cpus);
                 pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"OUT_OF_MEMORY");
                 break;
             }
@@ -813,7 +819,7 @@ void finalizar_procesos(){
         pthread_mutex_unlock(&mtx_colas_ready[i]);
 
         pthread_mutex_lock(&mtx_colas_desalojados[i]);
-        queue_clean_and_destroy_elements(colas_desalojos_compactacion[i],finalizar_proceso_por_bsod);
+        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],finalizar_proceso_por_bsod);
         pthread_mutex_unlock(&mtx_colas_desalojados[i]);
 
         i++;
