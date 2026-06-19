@@ -1,12 +1,14 @@
 #include "../include/planificacion.h"
 #include "../include/serializacion.h"
+#include "../include/config_kernel_scheduler.h"
 
 void ejecutar_algoritmo(t_pcb* pcb);
 void ejecutar_FIFO(t_pcb* pcb);
 void ejecutar_RR(t_pcb* pcb);
 char* estado_a_string(estados_t estado);
 t_cpu* despachar_proceso(t_pcb* pcb);
-
+int peor_prioridad_vista = -1;
+t_cpu* cpu_candidata_desalojo = NULL;
 
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
