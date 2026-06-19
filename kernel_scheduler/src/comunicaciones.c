@@ -2,6 +2,7 @@
 #include "../include/planificacion.h"
 #include "../include/serializacion.h"
 
+
 int socket_cpu;
 int socket_io;
 uint32_t pid_a_buscar;
@@ -183,7 +184,10 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_SLEEP:
             {
-                cancelar_quantum(socket); //internamente verifica si es necesario o no aplicarlo
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
+
                 t_cxt_sleep *contexto = recv_contexto_sleep(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -207,13 +211,17 @@ void *atender_cpu(void *arg)
                     enviar_IO(IO_SLEEP, proceso);
                 }
             
-            pasar_a_block(proceso, cpu_actual);
-            break;
+                pasar_a_block(proceso, cpu_actual);
+                break;
         }
 
             case SYSCALL_IO_STDIN:
             {
-                cancelar_quantum(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
+
+
                 t_cxt_std *contexto = recv_contexto_std(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -242,7 +250,10 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_STDOUT:
             {   
-                cancelar_quantum(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
+
                 t_cxt_std *contexto = recv_contexto_std(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -282,7 +293,9 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_EXIT:
             {
-                cancelar_quantum(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
 
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -335,6 +348,41 @@ void *atender_cpu(void *arg)
                 break;
             }
             
+            case PROCESO_DESALOJADO_PRIORIDAD:
+            {
+                uint32_t pid_buscado = recv_pid(socket);
+                if(pid_buscado == -1)
+                {
+                    log_warning(logger,"Error al recibir el pedido o CPU se desconectó");
+                break;
+                }
+
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec,por_pid,&pid_buscado);
+                pthread_mutex_unlock(&mtx_exec);
+
+                if(proceso != NULL)
+                {
+                    log_info(logger,"## (%u) Vuelve a READY por desalojo de prioridad",proceso->pid);
+                    pasar_a_ready(proceso);
+                }
+                else
+                {
+                    log_warning(logger, "No se encontro el PID %d en l_exec durante el desalojo por prioridad",pid_buscado);
+                }
+
+                if(cpu_actual != NULL)
+                {
+                    pthread_mutex_lock(&mtx_cpus);
+                    cancelar_quantum(cpu_actual);
+                    cpu_actual->estado = LIBRE;
+                    cpu_actual->proceso_actual = NULL;
+                    pthread_mutex_unlock(&mtx_cpus);                    
+                    sem_post(&sem_hay_cpu_libre);
+                }
+                break;
+            }
+
             case PROCESO_DESALOJADO_COMPACTACION:
             {
                 uint32_t pid_buscado = recv_pid(socket);
@@ -346,17 +394,24 @@ void *atender_cpu(void *arg)
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
 
-                //se desalojan todas las cpus menos del proceso-solicitante
-                pthread_mutex_lock(&mtx_cpus);
-                cpu->estado = LIBRE;
-                cpu->proceso_actual = NULL;
-                pthread_mutex_unlock(&mtx_cpus);
+                if(proceso != NULL)
+                {   
+                    proceso->estado = READY; //Aca hacemos un pasar_a_ready pero reducido, excepcional para ingresar a las colas auxiliares, tambien podria modularizarlo, pero como solo se usa aca, lo escribi directamente
+                    int i = proceso->prioridad_actual;
 
-                pthread_mutex_lock(&mtx_desalojados);
-                queue_push(cola_desalojados_ready,proceso);
-                pthread_mutex_unlock(&mtx_desalojados);
+                    pthread_mutex_lock(&mtx_colas_desalojados[i]);
+                    queue_push(colas_desalojados_compactacion[i],proceso);
+                    pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+                
+                    log_info(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
+                    sem_post(&sem_hay_proceso_ready);   // Este mutex es para que responda al sem_wait dentro del planificador_corto_plazo 
+                }
+
 
                 pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                cpu_actual->estado = LIBRE;
+                cpu_actual->proceso_actual = NULL;
                 int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
                 int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -364,7 +419,7 @@ void *atender_cpu(void *arg)
                 if( estan_libres == (cpus_totales-1)){ //menos uno xq no estamos contando a la CPU que marca como OCUPADO que del proceso-solicitante
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }
-
+                sem_post(&sem_hay_cpu_libre);
                 break;
             }
             case PROCESO_DESALOJADO_CORRUPCION:
@@ -443,6 +498,8 @@ void *atender_io(void *arg)
                 pthread_mutex_lock(&mtx_block);
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
+
+
                 if(io_actual->proceso_actual->pid==pid_obtenido){
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
@@ -473,6 +530,13 @@ void *atender_io(void *arg)
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
                     pthread_mutex_unlock(&mtx_block);
+
+                    if(proceso_extraido != NULL && proceso_extraido->h_espera != 0)
+                    {
+                        pthread_cancel(proceso_extraido->h_espera);
+                        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                    }
+
                     if(proceso_extraido->contexto_io != NULL)
                     {
                         free(proceso_extraido->contexto_io);
@@ -553,15 +617,25 @@ void *atender_memoria(void *arg)
             {
                 uint32_t pid = recv_pid(socket);
                 t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
+
                 if (proceso != NULL)
                 {
-                    log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
-                    if(proceso->estado==BLOCK){
-                        pasar_a_ready(proceso);
-                    }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
-                        pasar_a_susp_ready(proceso);
+                    if(proceso->estado==BLOCK)
+                    {
+                        if(proceso->h_espera != 0)
+                        {
+                            pthread_cancel(proceso_encontrado->h_espera);
+                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                        }  
+                        pasar_a_ready(proceso);  
+                        log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
                     }
-                    
+                    else if(proceso->estado==SUSP_BLOCK)
+                    { //mediano-plazo
+                        pasar_a_susp_ready(proceso);
+                        log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
+                    }
+                
                     
                 }
                 else
@@ -730,19 +804,21 @@ void finalizar_procesos(){
         list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
         list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod);
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(cola_desalojados_corrupcion,finalizar_proceso_por_bsod);
-        if(strcmp(planification_algorithm,"CMN") == 0) //Este seria el condicional que valida que la prioridad siempre este en el mismo rango de la cantidad de colas N-1
-        {
-            if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
-            {
-                log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
-                pasar_a_exit(pcb,NULL, "INVALID_PRIORITY");
-                return;
-            }
-            indice_cola = pcb->prioridad_actual;
-        }else{
-            queue_clean_and_destroy_elements(colas_ready,finalizar_proceso_por_bsod);
-        }
+
+    int i = 0;
+    while(i < cantidad_de_colas)
+    {
+        pthread_mutex_lock(&mtx_colas_ready[i]);
+        queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
+        pthread_mutex_unlock(&mtx_colas_ready[i]);
+
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        queue_clean_and_destroy_elements(colas_desalojos_compactacion[i],finalizar_proceso_por_bsod);
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+
+        i++;
+    }
+    
     }
     
     

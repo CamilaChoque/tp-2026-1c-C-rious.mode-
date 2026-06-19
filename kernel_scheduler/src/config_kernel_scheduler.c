@@ -16,14 +16,17 @@ int socket_servidor;
 char* planification_algorithm;
 char** queue_algorithms;
 char* queue_preemption;
+int rr_quantum;
+int suspension_timeout;
 
 
 int cantidad_de_colas = 1;
 uint32_t pid_global=0;
 t_queue* cola_new;
-t_queue** colas_ready;
 t_list* l_susp_ready;
-t_queue* cola_desalojados_ready;
+t_queue** colas_ready;
+t_queue** colas_desalojos_compactacion;
+// t_queue* cola_desalojados_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
 t_list* pid_susp_evaluados;
@@ -32,6 +35,7 @@ pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_susp_ready;
 pthread_mutex_t* mtx_colas_ready; //Tengo que revisar si esto es correcto, pero como no sabes la cantidad de colas que vas a crear, tambien el mtx tiene que ser dinamico para cada una generada (creo).
+pthread_mutex_t* mtx_colas_desalojados;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
@@ -66,6 +70,9 @@ t_config *obtener_config()
     planification_algorithm = config_get_string_value(config,"PLANIFICATION_ALGORITHM");
     queue_algorithms = config_get_array_value(config,"QUEUE_ALGORITHMS");
     queue_preemption = config_get_string_value(config,"QUEUE_PREEMPTION");
+    rr_quantum = config_get_int_value(config,"RR_QUANTUM");
+    suspension_timeout = config_get_int_value(config,"SUSPENSION_TIMEOUT");
+
     printf("Config cargado correctamente.\n");
     return config;
 }
@@ -166,6 +173,8 @@ void inicializar(char* path_proceso_inicial)
         colas_ready[i] = queue_create();
         pthread_mutex_init(&mtx_colas_ready[i], NULL);
         
+        colas_desalojados_compactacion[i] = queue_create(); // Usarias la lectura del .config para tener el mismo i que crea las colas_multinivel y asi creas las colas_auxiliares de forma espejada.
+        pthread_mutex_init(&mtx_colas_desalojados[i], NULL);
         i++;
     }   
 
