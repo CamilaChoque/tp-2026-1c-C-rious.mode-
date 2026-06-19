@@ -395,9 +395,9 @@ void *atender_cpu(void *arg)
                     proceso->estado = READY; //Aca hacemos un pasar_a_ready pero reducido, excepcional para ingresar a las colas auxiliares, tambien podria modularizarlo, pero como solo se usa aca, lo escribi directamente
                     int i = proceso->prioridad_actual;
 
-                    pthread_mutex_lock(&mtx_colas_aux[i]);
-                    queue_push(colas_aux_compactacion[i],proceso);
-                    pthread_mutex_unlock(&mtx_colas_aux[i]);
+                    pthread_mutex_lock(&mtx_colas_desalojados[i]);
+                    queue_push(colas_desalojados_compactacion[i],proceso);
+                    pthread_mutex_unlock(&mtx_colas_desalojados[i]);
                 
                     log_info(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
                     sem_post(&sem_hay_proceso_ready);   // Este mutex es para que responda al sem_wait dentro del planificador_corto_plazo 
