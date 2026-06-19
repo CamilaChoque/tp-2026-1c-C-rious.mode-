@@ -751,6 +751,7 @@ void iniciar_detencion_cpu(void (*operacion)(void*)){
     list_destroy(cpu_ocupadas);
     pthread_mutex_unlock(&mtx_cpus);
 }
+
 void finalizar_procesos(){
     
     iniciar_detencion_cpu(enviar_desalojo_corrupcion);
@@ -763,22 +764,21 @@ void finalizar_procesos(){
         list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
 
-    int i = 0;
-    while(i < cantidad_de_colas)
-    {
-        pthread_mutex_lock(&mtx_colas_ready[i]);
-        queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
-        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        int i = 0;
+        while(i < cantidad_de_colas)
+        {
+            pthread_mutex_lock(&mtx_colas_ready[i]);
+            queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
+            pthread_mutex_unlock(&mtx_colas_ready[i]);
 
-        pthread_mutex_lock(&mtx_colas_desalojados[i]);
-        queue_clean_and_destroy_elements(colas_desalojos_compactacion[i],finalizar_proceso_por_bsod);
-        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+            pthread_mutex_lock(&mtx_colas_desalojados[i]);
+            queue_clean_and_destroy_elements(colas_desalojos_compactacion[i],finalizar_proceso_por_bsod);
+            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
 
-        i++;
-    }
+            i++;
+        }
     
     }
-    
     
 }
 
