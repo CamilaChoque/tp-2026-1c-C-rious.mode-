@@ -1,6 +1,7 @@
-#ifndef MEMORIA_H
-#define MEMORIA_H
+#ifndef SEGMENTO_H
+#define SEGMENTO_H
 
+#include "memoria.h"
 #include "kernel_memory.h"
 
 
