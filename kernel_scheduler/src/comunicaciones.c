@@ -2,6 +2,7 @@
 #include "../include/planificacion.h"
 #include "../include/serializacion.h"
 
+
 int socket_cpu;
 int socket_io;
 uint32_t pid_a_buscar;
@@ -177,11 +178,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_IO_SLEEP:
             {
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-                if(cpu_a_cancelar != NULL)
-                {
-                    cancelar_quantum(cpu_a_cancelar->socket);
-                }
+                cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
                 t_cxt_sleep *contexto = recv_contexto_sleep(socket);
@@ -208,18 +205,14 @@ void *atender_cpu(void *arg)
                     enviar_IO(IO_SLEEP, proceso);
                 }
             
-            pasar_a_block(proceso, cpu_actual);
-            break;
+                pasar_a_block(proceso, cpu_actual);
+                break;
         }
 
             case SYSCALL_IO_STDIN:
             {
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-                if(cpu_a_cancelar != NULL)
-                {
-                    cancelar_quantum(cpu_a_cancelar->socket);
-                }
+                cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
 
@@ -253,11 +246,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_IO_STDOUT:
             {   
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-                if(cpu_a_cancelar != NULL)
-                {
-                    cancelar_quantum(cpu_a_cancelar->socket);
-                }
+                cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
                 t_cxt_std *contexto = recv_contexto_std(socket);
@@ -301,11 +290,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_EXIT:
             {
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_a_cancelar = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-                if(cpu_a_cancelar != NULL)
-                {
-                    cancelar_quantum(cpu_a_cancelar->socket);
-                }
+                cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
                 uint32_t pid_buscado = recv_pid(socket);
@@ -370,7 +355,7 @@ void *atender_cpu(void *arg)
 
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec,por_pid,&pid_buscado);
-                pthreadh_mutex_unlock(&mtx_exec);
+                pthread_mutex_unlock(&mtx_exec);
 
                 if(proceso != NULL)
                 {
@@ -385,6 +370,7 @@ void *atender_cpu(void *arg)
                 if(cpu_actual != NULL)
                 {
                     pthread_mutex_lock(&mtx_cpus);
+                    cancelar_quantum(cpu_actual);
                     cpu_actual->estado = LIBRE;
                     cpu_actual->proceso_actual = NULL;
                     pthread_mutex_unlock(&mtx_cpus);                    
@@ -419,6 +405,7 @@ void *atender_cpu(void *arg)
 
 
                 pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
                 cpu_actual->estado = LIBRE;
                 cpu_actual->proceso_actual = NULL;
                 bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
@@ -488,6 +475,8 @@ void *atender_io(void *arg)
                 pthread_mutex_lock(&mtx_block);
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
+
+
                 if(io_actual->proceso_actual->pid==pid_obtenido){
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
@@ -518,6 +507,13 @@ void *atender_io(void *arg)
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
                     pthread_mutex_unlock(&mtx_block);
+
+                    if(proceso_extraido != NULL && proceso_extraido->h_espera != 0)
+                    {
+                        pthread_cancel(proceso_extraido->h_espera);
+                        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                    }
+
                     if(proceso_extraido->contexto_io != NULL)
                     {
                         free(proceso_extraido->contexto_io);
@@ -598,15 +594,25 @@ void *atender_memoria(void *arg)
             {
                 uint32_t pid = recv_pid(socket);
                 t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
+
                 if (proceso != NULL)
                 {
-                    log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
-                    if(proceso->estado==BLOCK){
-                        pasar_a_ready(proceso);
-                    }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
-                        pasar_a_susp_ready(proceso);
+                    if(proceso->estado==BLOCK)
+                    {
+                        if(proceso->h_espera != 0)
+                        {
+                            pthread_cancel(proceso_encontrado->h_espera);
+                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                        }  
+                        pasar_a_ready(proceso);  
+                        log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
                     }
-                    
+                    else if(proceso->estado==SUSP_BLOCK)
+                    { //mediano-plazo
+                        pasar_a_susp_ready(proceso);
+                        log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
+                    }
+                
                     
                 }
                 else
@@ -748,7 +754,21 @@ void finalizar_procesos(){
         list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
         list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod); //falta implementar que al recibir PROCESO_DESALOJADO_CORRUPCION encolar las recibidas
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(colas_ready,finalizar_proceso_por_bsod);
+
+    int i = 0;
+    while(i < cantidad_de_colas)
+    {
+        pthread_mutex_lock(&mtx_colas_ready[i]);
+        queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
+        pthread_mutex_unlock(&mtx_colas_ready[i]);
+
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        queue_clean_and_destroy_elements(colas_desalojos_compactacion[i],finalizar_proceso_por_bsod);
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+
+        i++;
+    }
+    
     }
     
     

@@ -17,6 +17,9 @@ extern char* planification_algorithm;
 extern char** queue_algorithms;
 extern char* queue_preemption;
 extern int cantidad_de_colas;
+extern int rr_quantum;
+extern int suspension_timeout;
+
 extern uint32_t pid_global;
 
 //Esto no esta en el utils.h? Ysaac: no los encontre, esto igual esta desde el check1, creo que el unico que hay es el logger y en utils.c

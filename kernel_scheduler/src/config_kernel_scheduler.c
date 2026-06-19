@@ -16,6 +16,8 @@ int socket_servidor;
 char* planification_algorithm;
 char** queue_algorithms;
 char* queue_preemption;
+int rr_quantum;
+int suspension_timeout;
 
 
 int cantidad_de_colas = 1;
@@ -68,6 +70,9 @@ t_config *obtener_config()
     planification_algorithm = config_get_string_value(config,"PLANIFICATION_ALGORITHM");
     queue_algorithms = config_get_array_value(config,"QUEUE_ALGORITHMS");
     queue_preemption = config_get_string_value(config,"QUEUE_PREEMPTION");
+    rr_quantum = config_get_int_value(config,"RR_QUANTUM");
+    suspension_timeout = config_get_int_value(config,"SUSPENSION_TIMEOUT");
+
     printf("Config cargado correctamente.\n");
     return config;
 }
