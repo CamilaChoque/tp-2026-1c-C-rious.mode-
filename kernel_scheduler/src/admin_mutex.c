@@ -2,7 +2,7 @@
 #include "../include/planificacion.h"
 t_list* l_mutex_syscall;
 
-bool mutex_create(t_mutex* pedido){
+void mutex_create(t_mutex* pedido){
     log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", pedido->proceso_actual->pid, pedido->nombre);
     
     pthread_mutex_lock(&mtx_mutex);
@@ -18,11 +18,12 @@ bool mutex_create(t_mutex* pedido){
         pthread_mutex_lock(&mtx_mutex);
         list_add(lista_global_mutex, nuevo_mutex);
         pthread_mutex_unlock(&mtx_mutex);
-        return true;
+    }else{
+        log_warning(logger,"Nombre del mutex \"%s\" ya existe, cree otro",pedido->nombre);
     }
-    log_warning(logger,"Nombre del mutex \"%s\" ya existe, cree otro",pedido->nombre);
+    
+
     free(pedido);
-    return false;
 }
 void mutex_lock(t_mutex* pedido){
     
@@ -32,7 +33,7 @@ void mutex_lock(t_mutex* pedido){
     if(mutex_requerido==NULL){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueamos (1)
         log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
-        return false;
+        return;
     }
     if(!mutex_requerido->habilitado){ //bloqueamos el proceso -> ya no esta en ejecucion
         pthread_mutex_lock(&mtx_exec);
@@ -46,7 +47,7 @@ void mutex_lock(t_mutex* pedido){
         t_pcb *proceso_del_mutex = mutex_requerido->proceso_actual;
         if(proceso_solicitante->prioridad_actual < proceso_del_mutex->prioridad_actual){
             
-            uint8_t prioridad_anterior = proceso_del_mutex->prioridad_actual;
+            int prioridad_anterior = proceso_del_mutex->prioridad_actual;
             
             if(proceso_del_mutex->prioridad_original_reservada==-1){
                 proceso_del_mutex->prioridad_original_reservada = proceso_del_mutex->prioridad_actual; //para no perder su prioridad original
@@ -105,7 +106,7 @@ void mutex_unlock(t_mutex* pedido){
 
         if(proceso_actual_del_mutex->prioridad_original_reservada != -1){
 
-            uint8_t prioridad_heredada = proceso_actual_del_mutex->prioridad_actual;
+            int prioridad_heredada = proceso_actual_del_mutex->prioridad_actual;
 
             proceso_actual_del_mutex->prioridad_actual = proceso_actual_del_mutex->prioridad_original_reservada;
             proceso_actual_del_mutex->prioridad_original_reservada = -1;
@@ -117,10 +118,10 @@ void mutex_unlock(t_mutex* pedido){
         }
 
         t_pcb *proceso_obtenido = list_remove(mutex_requerido->bloqueados,0);
-        uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima(mutex_requerido);
+        int prioridad_maxima_de_lista = obtener_prioridad_maxima();
         
         if(proceso_obtenido->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
-            uint8_t prioridad_anterior = proceso_obtenido->prioridad_actual;
+            int prioridad_anterior = proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_original_reservada=proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_actual = prioridad_maxima_de_lista;
             log_info(logger, "## %d retomó su prioridad: %d - %d", 

@@ -1,14 +1,14 @@
 #include "../include/planificacion.h"
 #include "../include/serializacion.h"
-#include "../include/config_kernel_scheduler.h"
+
 
 void ejecutar_algoritmo(t_pcb* pcb);
 void ejecutar_FIFO(t_pcb* pcb);
 void ejecutar_RR(t_pcb* pcb);
 char* estado_a_string(estados_t estado);
 t_cpu* despachar_proceso(t_pcb* pcb);
-int peor_prioridad_vista = -1;
 t_cpu* cpu_candidata_desalojo = NULL;
+int peor_prioridad_vista = -1;
 
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
@@ -56,22 +56,37 @@ void planificador_corto_plazo()
                 sem_post(&sem_hay_proceso_ready); // Estos sem_post estan colocados para cuando pase otro proceso por planificador_corto_plazo, asi estan habilitados los sem_wait
         }
     }
-
-
+}
 
 /*void planificador_mediano_plazo(){
     
 }*/
-void ejecutar_algoritmo (t_pcb* pcb){
-    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
+void ejecutar_algoritmo (t_pcb* pcb)
+{
+    char* algoritmo_a_aplicar = planification_algorithm;
+
+    if(strcmp(planification_algorithm,"CMN") == 0)
+    {
+        algoritmo_a_aplicar = queue_algorithms[pcb->prioridad_actual];
+    }
+
+    if (strcmp(algoritmo_a_aplicar,"FIFO") == 0)
+    {
         ejecutar_FIFO(pcb);
-    else if (strcmp(algoritmo,"RR") == 0)
+    }
+    else if (strcmp(algoritmo_a_aplicar,"RR") == 0)
+    { 
         ejecutar_RR(pcb);    
+    }
 }
 
 void ejecutar_FIFO(t_pcb* pcb)
 {
     t_cpu* cpu = despachar_proceso(pcb);
+    if(cpu == NULL)
+    {
+        return;
+    }
     cpu->proceso_actual = pcb;
 }
 
@@ -108,13 +123,32 @@ void pasar_a_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
     pcb->estado = READY;
 
-    pthread_mutex_lock(&mtx_ready);
-    queue_push(cola_ready,pcb);
-    pthread_mutex_unlock(&mtx_ready);
+    int indice_cola = 0;
+
+    if(strcmp(planification_algorithm,"CMN") == 0) //Este seria el condicional que valida que la prioridad siempre este en el mismo rango de la cantidad de colas N-1
+    {
+        if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
+        {
+            log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
+            pasar_a_exit(pcb,NULL, "INVALID_PRIORITY");
+            return;
+        }
+        indice_cola = pcb->prioridad_actual;
+    }
+    
+    pthread_mutex_lock(&mtx_colas_ready[indice_cola]);
+    queue_push(colas_ready[indice_cola],pcb);
+    pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
 
     sem_post(&sem_hay_proceso_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
+
+    if(strcmp(planification_algorithm,"CMN") == 0)
+    {
+        evaluar_desalojo_por_prioridad(pcb);
+    }
+
 }
 
 void pasar_a_susp_ready(t_pcb* pcb){
@@ -181,12 +215,11 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
         cpu->estado = LIBRE;
         cpu->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
-
+        
         sem_post(&sem_hay_cpu_libre);
     }
     
     free(proceso);
-
 }
 
 
@@ -221,13 +254,20 @@ void* contador_espera(void *arg){
 void cancelar_quantum(t_cpu* cpu)
 {
     t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
-    if (cpu != NULL)
+    if (cpu != NULL && cpu->proceso_actual != NULL)
     {
-        if (strcmp(algoritmo, "RR") == 0)
+
+        char* algoritmo_actual = planification_algorithm;
+
+        if (strcmp(planification_algorithm, "CMN") == 0)
+        {
+            algoritmo_actual = queue_algorithms[cpu->proceso_actual->prioridad_actual];
+        }
+
+        if(strcmp(algoritmo_actual,"RR")==0)
         {
             pthread_cancel(cpu->h_quantum);
-            log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
-            pthread_mutex_unlock(&mtx_cpus);
+            log_info(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
         }
     }
 
