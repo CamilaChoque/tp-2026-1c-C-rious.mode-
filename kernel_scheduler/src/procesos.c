@@ -3,7 +3,7 @@
 #include "../include/procesos.h"
 #include "../include/planificacion.h"
 
-t_pcb *crear_proceso(uint32_t prioridad, char *path)
+t_pcb *crear_proceso(uint8_t prioridad, char *path)
 {
     /*no recibimos el pid por parametro xq estamos en un sistema donde hay mas de una cpu y si ambas crean proceso - */
     
@@ -55,12 +55,15 @@ t_cpu *despachar_proceso(t_pcb *pcb)
     if (cpu == NULL)
     {
         log_info(logger, "No hay CPUs disponibles, el proceso %u vuelve a Ready", pcb->pid);
-        pthread_mutex_lock(&mtx_ready);
-        queue_push(cola_ready, pcb);
-        pthread_mutex_unlock(&mtx_ready);
+        // pthread_mutex_lock(&mtx_ready);
+        // queue_push(cola_ready, pcb);
+        // pthread_mutex_unlock(&mtx_ready);  Esto lo comente porque ya no usamos una cola, entonces lo mejor es que regrese a pasar_a_ready donde 
+        
+        pasar_a_ready(pcb);
         return NULL;
     }
     cpu->estado = OCUPADO;
     pasar_a_exec(pcb, cpu);
     return cpu;
 }
+
