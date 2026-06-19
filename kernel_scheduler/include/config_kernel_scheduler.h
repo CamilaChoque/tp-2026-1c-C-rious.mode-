@@ -29,6 +29,7 @@ extern t_log_level log_level;
 extern t_queue* cola_new;
 extern t_queue** colas_ready;
 extern t_queue** colas_desalojos_compactacion;
+extern t_queue* cola_desalojados_corrupcion;
 
 extern t_list* l_susp_ready;
 extern t_list* l_block;
@@ -36,6 +37,7 @@ extern t_list* l_exec;
 
 extern t_list* cpus_conectadas;
 extern t_list* ios_conectadas;
+extern t_list* pid_susp_evaluados;
 
 extern pthread_mutex_t mtx_new;
 extern pthread_mutex_t mtx_ready;
@@ -43,6 +45,7 @@ extern pthread_mutex_t mtx_susp_ready;
 extern pthread_mutex_t mtx_block;
 extern pthread_mutex_t mtx_exec;
 extern pthread_mutex_t mtx_desalojados;
+extern pthread_mutex_t mtx_desalojados_corrupcion;
 extern pthread_mutex_t mtx_cpus;
 extern pthread_mutex_t mtx_ios;
 extern pthread_mutex_t mtx_interrupcion;
