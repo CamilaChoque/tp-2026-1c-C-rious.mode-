@@ -24,8 +24,8 @@ extern t_config *config;
 extern t_log_level log_level;
 
 extern t_queue* cola_new;
-extern t_queue* cola_desalojados_ready;
-extern t_queue* cola_ready;
+extern t_queue** colas_ready;
+extern t_queue** colas_desalojos_compactacion;
 
 extern t_list* l_susp_ready;
 extern t_list* l_block;
@@ -45,6 +45,8 @@ extern pthread_mutex_t mtx_ios;
 extern pthread_mutex_t mtx_interrupcion;
 extern pthread_mutex_t mtx_mutex; //preguntar si este es igual que interrupcion. por ahora solo lo uso para syscall_mutex_create, por eso
 extern pthread_mutex_t mtx_pid_nuevo;
+extern pthread_mutex_t* mtx_colas_ready;
+extern pthread_mutex_t* mtx_colas_desalojados;
 extern sem_t sem_hay_cpu_libre;
 extern sem_t sem_hay_proceso_ready;
 extern sem_t sem_hay_proceso_new;

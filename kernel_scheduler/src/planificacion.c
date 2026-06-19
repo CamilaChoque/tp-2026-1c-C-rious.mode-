@@ -39,30 +39,21 @@ void planificador_corto_plazo()
 
         sem_wait(&sem_hay_cpu_libre);
 
-        pthread_mutex_lock(&mtx_desalojados);
-        if(queue_is_empty(cola_desalojados_ready)){ //Aca ingresan los procesos NEW, los sacados por IO o un Mutex ocupado, y se bloquearon, 
-            pthread_mutex_unlock(&mtx_desalojados);
-        
-            sem_wait(&sem_hay_proceso_ready);
-        
-            pcb = buscar_siguiente_proceso_CMN();
+        sem_wait(&sem_hay_proceso_ready);
 
-            if(pcb != NULL)
-            {
-                ejecutar_algoritmo(pcb);        
-            /* 
-            Si llega uno nuevo, es para saber su algoritmo
-            Si llega por mutex, es para corroborar que no haya cambiado el algoritmo por la herencia de prioridades
-            Si llega por IO, es para resetear su quantum 
-            */
-            } else {
+        pcb = buscar_siguiente_proceso_CMN();
+ 
+        if(pcb != NULL)
+        {
+            ejecutar_algoritmo(pcb);        
+        /* 
+        Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
+        Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
+        Si llega por IO, creamos de nuevo el timer del quantum
+        */
+        } else {
                 sem_post(&sem_hay_cpu_libre);
-            }
-
-        }else{
-            pcb = (t_pcb*)queue_pop(cola_desalojados_ready); //Aca solo llegan los que salieron de CPU por fin de quantum o interrupcion de kernel(como compactacion), pero nunca se bloquearon por syscall
-            pthread_mutex_unlock(&mtx_desalojados);
-            pasar_a_exec(pcb);//duda : sera ejecutado por replanificacion?
+                sem_post(&sem_hay_proceso_ready); // Estos sem_post estan colocados para cuando pase otro proceso por planificador_corto_plazo, asi estan habilitados los sem_wait
         }
     }
 }
@@ -259,8 +250,6 @@ void* contador_espera(void *arg){
 
 void cancelar_quantum(int socket)
 {
-    pthread_mutex_lock(&mtx_cpus);
-    
     t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL && cpu->proceso_actual != NULL)
     {
@@ -278,7 +267,7 @@ void cancelar_quantum(int socket)
             log_info(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
         }
     }
-    pthread_mutex_unlock(&mtx_cpus);
+
 }
 
 uint64_t obtener_time_actual_ms(){
@@ -294,11 +283,21 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
 
     while(i < cantidad_de_colas && pcb_encontrado == NULL)
     {
-        pthread_mutex_lock(&mtx_colas_ready[i]);
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        if(!queue_is_empty(colas_desalojados_compactacion[i]))
+        {
+            pcb_encontrado = (t_pcb*)queue_pop(colas_desalojados_compactacion[i]);
+            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+            break;
+        }
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
 
+        pthread_mutex_lock(&mtx_colas_ready[i]);
         if (!queue_is_empty(colas_ready[i]))
         {
             pcb_encontrado = (t_pcb*)queue_pop(colas_ready[i]);
+            pthread_mutex_unlock(&mtx_colas_ready[i]);
+            break;
         }
         pthread_mutex_unlock(&mtx_colas_ready[i]);
         i++;
@@ -323,7 +322,7 @@ void buscar_peor_prioridad_CMN(void* elemento)
 
 void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
 {
-    if(!queue_preemption)
+    if(strcmp(queue_preemption,"TRUE") != 0)
     {
         return;
     }
@@ -345,6 +344,8 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
                 proceso_entrante->pid,
                 proceso_entrante->prioridad_actual);
         
+        cancelar_quantum(cpu_candidata_desalojo->socket);
+
         enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
     }
     pthread_mutex_unlock(&mtx_cpus);
