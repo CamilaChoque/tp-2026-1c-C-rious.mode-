@@ -22,6 +22,7 @@ extern memoria_t memoria_principal; //para que?
 //semaforos
 extern pthread_mutex_t mutex_procesos; 
 extern pthread_mutex_t mutex_cpus;
+extern pthread_mutex_t mutex_envio_ks;
 
 
 #endif

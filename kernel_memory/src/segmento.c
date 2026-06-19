@@ -70,8 +70,8 @@ segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32
     {
         return NULL;
     }
-    nuevo_segmento->id_segmento = id_segmento;
     nuevo_segmento->pid = pid;
+    nuevo_segmento->id_segmento = id_segmento;
     nuevo_segmento->base = base;
     nuevo_segmento->tamanio = tamanio;
     nuevo_segmento->esta_en_swap = false;
@@ -188,7 +188,7 @@ hueco_t* buscar_hueco_worst_fit(uint32_t tamanio)
     return peor_hueco;
 }
 
-
+//verificar si aun la necesito, la habia pensado para ectura y escritura
 /**
  * @brief Busca un segmento dentro de la tabla de segmentos de un proceso
  * @param proceso
@@ -249,6 +249,14 @@ void liberar_memoria(uint32_t tamanio)
 
 void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento,uint32_t tamanio)
 {
+    // Verifico si el tamaño que piden es mayor al tamaño máximo de segmento
+    if(tamanio > tamanio_maximo_segmento)
+    {
+        log_error(logger,"El segmento solicitado supera SEGMENT_MAX_SIZE");
+        enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+        return;
+    }
+    
     //verifico si el tamaño que piden es mayor al que tengo en memoria
     if(tamanio > memoria_sistema->tamanio_total)
     {
@@ -272,7 +280,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
             log_error(logger, "PID %u inexistente", pid);
             return;
         }
-        segmento_t* nuevo_segmento = crear_estructura_segmento(id_segmento, pid, base_segmento, tamanio);
+        segmento_t* nuevo_segmento = crear_estructura_segmento(pid, id_segmento, base_segmento, tamanio);
         agregar_segmento_a_tabla(proceso,nuevo_segmento);
         agregar_segmento_lista_global(nuevo_segmento);
         actualizar_memoria_libre(tamanio);
@@ -285,7 +293,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     if(memoria_sistema->tamanio_libre >= tamanio)
     {
         pthread_mutex_unlock(&memoria_sistema->mutex);
-        enviar_op_code(socket_kernel_scheduler,SOLICITAR_COMPACTACION);
+        enviar_op_code(socket_kernel_scheduler,SOLICITUD_COMPACTACION);
         return;
     }
     pthread_mutex_unlock(&memoria_sistema->mutex);

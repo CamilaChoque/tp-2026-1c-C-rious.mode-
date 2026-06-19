@@ -20,6 +20,7 @@ t_log *logger;
 //semaforos
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
+pthread_mutex_t mutex_envio_ks;
 //listas
 t_list *lista_procesos;
 t_list *lista_cpus;
@@ -54,6 +55,7 @@ int main(int argc, char *argv[])
 
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
+    pthread_mutex_init(&mutex_envio_ks, NULL);
 
     memoria_sistema = inicializar_memoria_del_sistema(0);
 
@@ -133,12 +135,9 @@ void *atender_cliente(void *arg)
 
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
         monitor_agregar_memory_stick_lista (ms);
+        enviar_op_code(socket_kernel_scheduler, HAY_MEMORIA);
 
         log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
-       /* atender_memory_stick(ms);
-        //si sale de atender cierra todo, y deberia mandar un BSOD a ks
-        pthread_mutex_destroy(&ms->mutex_ms);
-        free(ms); */
         break;
 
     case SWAP:
@@ -146,7 +145,7 @@ void *atender_cliente(void *arg)
         uint32_t tamanio_bloque = leer_uint32_de_buffer(buffer_swap);
         uint32_t tamanio_total_swap = leer_uint32_de_buffer(buffer_swap);
         liberar_buffer(buffer_swap);
-        inicializar_swap(tamanio_bloque, tamanio_total_swap);
+        inicializar_swap(socket_cliente, tamanio_bloque, tamanio_total_swap);
         log_info(logger, "Swap conectado");
         break;
 

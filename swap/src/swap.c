@@ -12,7 +12,8 @@ char* path_archivo;
 int tamanio_archivo;
 int tamanio_bloque;
 
-FILE* swap;
+int swap;
+void* memoria_mapeada;
 
 
 int main(int argc, char* argv[]) {
@@ -32,19 +33,27 @@ int main(int argc, char* argv[]) {
     saludar("swap");
     obtener_config(config_path);
     logger = iniciar_log();
+    inicializar_archivo();
 
     socket_kernel_memory = conectar_con_km_handshake(ip_kernel_memory, puerto_kernel_memory);
 
     if (socket_kernel_memory < 0) {
         log_error(logger, "Abortando ejecución del módulo SWAP por fallo de conexión.");
+        msync(memoria_mapeada, tamanio_archivo, MS_SYNC);
+        munmap(memoria_mapeada, tamanio_archivo);
+        close(swap);
         terminar_programa(socket_kernel_memory, logger, config);
         return EXIT_FAILURE;
     }
 
-    inicializar_archivo();
     atender_operaciones();
 
-    fclose(swap);
+    // fuerza el volcado a disco de cualquier página sucia remanente
+    msync(memoria_mapeada, tamanio_archivo, MS_SYNC);
+    // libera la tabla de páginas virtuales del proceso
+    munmap(memoria_mapeada, tamanio_archivo);
+    // cierra fd
+    close(swap);
     terminar_programa(socket_kernel_memory, logger, config);
     return EXIT_SUCCESS;
 }
@@ -152,15 +161,35 @@ int conectar_con_km_handshake(char* ip_kernel_memory, char* puerto_kernel_memory
 }
 
 /**
- * @brief Hace fopen con path_archivo y modo wb+
+ * @brief Hace open con path_archivo y permisos posix y lectura/escritura
  * 
  */
 void inicializar_archivo(){
-    swap = fopen(path_archivo, "wb+");
-    if(swap==NULL){
+    //esto es mas a nivel syscalls de posix, en lugar del wrapper de la stdio.h
+    // permisos de lectura/escritura, crear si no existe, 0666 determina los permisos POSIX del archivo.
+    swap = open(path_archivo, O_RDWR | O_CREAT, 0666);
+    if(swap==-1){
         log_error(logger, "Ha ocurrido un error al abrir el archivo");
         exit(1);
     }
+    //Extender el archivo al tamaño requerido ANTES de mapearlo (Evita SIGBUS).
+    if(ftruncate(swap, tamanio_archivo) == -1){
+        log_error(logger, "Error al truncar el archivo SWAP al tamaño especificado");
+        close(swap);
+        exit(EXIT_FAILURE);
+    }
+    //Mapear el archivo físico a la Memoria Virtual del proceso.
+    //null para que el SO elija la dir virtual, tamanio es la longitud del archivo, permite leer y escribir, permite modificaciones, el archivo, el desplazamiento inicial
+    memoria_mapeada = mmap(NULL, tamanio_archivo, PROT_READ | PROT_WRITE, MAP_SHARED, swap, 0);
+    
+    //mmap, si falla, devuelve MAP_FAILED
+    if(memoria_mapeada == MAP_FAILED){
+        log_error(logger, "Error en Syscall mmap al intentar mapear el SWAP");
+        close(swap);
+        exit(EXIT_FAILURE);
+    }
+    
+    log_info(logger, "Archivo SWAP mapeado correctamente en memoria.");
 }
 
 /**
@@ -211,8 +240,12 @@ void escritura_swap_handler(t_buffer *buffer_escritura_swap){
     if(tamanio_datos > (uint32_t) tamanio_bloque) tamanio_datos = (uint32_t) tamanio_bloque;
 
     long desplazamiento = (long) numero_bloque_a_escribir * tamanio_bloque;
-    fseek(swap, desplazamiento, SEEK_SET);
-    fwrite(datos, 1, tamanio_datos, swap);
+    void* direccion_destino = (char*) memoria_mapeada + desplazamiento;
+
+    // En lugar de fwrite, hace una copia en la Memoria Virtual
+    memcpy(direccion_destino, datos, tamanio_datos);
+    // MSYNC: Obliga a la MMU a marcar estas páginas como "sucias" y escribirlas al disco físico de inmediato.
+    if (msync(direccion_destino, tamanio_datos, MS_SYNC) == -1) log_error(logger, "Fallo al sincronizar msync en escritura del bloque %d", numero_bloque_a_escribir);
 
     log_info(logger, "## Escritura del bloque: %d", numero_bloque_a_escribir);
 
@@ -230,16 +263,22 @@ void lectura_swap_handler(t_buffer *buffer_lectura_swap){
     uint32_t numero_bloque_a_leer = leer_uint32_de_buffer(buffer_lectura_swap);
 
     char *bytes_leidos = malloc(tamanio_bloque);
+    if (bytes_leidos == NULL) {
+        log_error(logger, "Fallo de malloc en lectura_swap_handler");
+        return;
+    }
+
     long desplazamiento = (long) numero_bloque_a_leer * tamanio_bloque;
-    uint32_t tamanio_lectura = 0;
-    fseek(swap, desplazamiento, SEEK_SET);
-    tamanio_lectura = fread(bytes_leidos, 1, tamanio_bloque, swap);
+    void* direccion_origen = (char*) memoria_mapeada + desplazamiento;
+
+    // En lugar de fread, copia desde la memoria mapeada al heap del proceso.
+    memcpy(bytes_leidos, direccion_origen, tamanio_bloque);
 
     log_info(logger, "## Lectura del bloque: %d", numero_bloque_a_leer);
 
     t_paquete *paquete = crear_paquete(FINALIZACION_LECTURA_SWAP);
-    paquete->buffer = crear_buffer(tamanio_lectura + sizeof(uint32_t));
-    agregar_string_a_buffer(paquete->buffer, tamanio_lectura, bytes_leidos);
+    paquete->buffer = crear_buffer(tamanio_bloque + sizeof(uint32_t));
+    agregar_string_a_buffer(paquete->buffer, tamanio_bloque, bytes_leidos);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
     free(bytes_leidos);

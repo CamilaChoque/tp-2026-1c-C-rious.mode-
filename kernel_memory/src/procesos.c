@@ -122,9 +122,10 @@ t_pcb_memoria* crear_proceso(uint32_t pid, char* path, char* directorio, t_log* 
     auxiliar->pid = pid;
     memset(&(auxiliar->registros), 0, sizeof(t_registros));
     auxiliar->instrucciones = obtener_lista_de_instrucciones(path, directorio);
-    auxiliar->tabla_de_segmentos = NULL;
+    auxiliar->tabla_de_segmentos = list_create();
      if(auxiliar->instrucciones == NULL)
     {
+        list_destroy(auxiliar->tabla_de_segmentos);
         free(auxiliar);
         return NULL;
     }
@@ -175,8 +176,23 @@ t_contexto* armar_contexto_con_pcb (t_pcb_memoria* pcb){
 void destruir_proceso(t_pcb_memoria* pcb)
 {
     list_destroy_and_destroy_elements(pcb->instrucciones,free);
-   free(pcb);
+    if(pcb->tabla_de_segmentos != NULL)
+    {
+        int cantidad_segmentos = list_size(pcb->tabla_de_segmentos);
+        for(int i = 0; i < cantidad_segmentos; i++)
+        {
+            segmento_t* segmento = list_get(pcb->tabla_de_segmentos, i);
+            if(segmento->bloques_swap != NULL)
+            {
+                free(segmento->bloques_swap);
+            }
+        }
+        list_destroy_and_destroy_elements(pcb->tabla_de_segmentos, free);
+    }
+    free(pcb);
 }
+
+
 /**
  * @brief usa semaforos para agregar un cpuid a la lista de cpus
  * 

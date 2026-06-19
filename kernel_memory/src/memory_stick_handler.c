@@ -46,7 +46,7 @@ void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lec
  * @return void* 
  */
 void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t pid){
-    op_code respuesta = recibir_operacion(socket_cliente);
+    op_code respuesta = recibir_operacion_y_validar(socket_cliente);
     if(respuesta != DATOS_LEIDOS){
         log_error(logger, "El op_code de recibir lectura ms es incorrecto. BSOD.");
         //manejar error, queda interpretar si es que se desconecta
@@ -199,9 +199,9 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
     pthread_mutex_lock(&ms->mutex_ms);
     enviar_escritura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna, payload);
 
-    op_code confirmacion = recibir_operacion(ms->socket_ms);
+    op_code confirmacion = recibir_operacion_y_validar(ms->socket_ms);
     if (confirmacion != DATOS_ESCRITOS) exit(EXIT_FAILURE); 
-    t_buffer* buffer = crear_buffer (sizeof (uint32_t));
+    t_buffer* buffer = obtener_buffer (ms->socket_ms);
     uint32_t pid_recibido = leer_uint32_de_buffer(buffer); 
     if (pid_recibido != pid) {
         log_error(logger, "me mandaron confirmacion de un pid equivocado");
@@ -280,4 +280,25 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
         bytes_procesados += bytes_a_escribir;
     }
     log_info(logger, "## PID: %d - <Escritura> - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_inicial, tamanio_total);
+}
+
+
+op_code recibir_operacion_y_validar(int socket_ms)
+{
+    op_code op = recibir_operacion(socket_ms);
+    if(op == HANDSHAKE_ERROR)
+    {
+        log_error(logger, "Se desconecto un Memory Stick");
+        ejecutar_bsod();
+    }
+    return op;
+}
+
+
+
+void ejecutar_bsod()
+{
+    log_error(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
+    enviar_op_code(socket_kernel_scheduler, BLUE_SCREEN_OF_DEATH);
+    exit(EXIT_FAILURE);
 }
