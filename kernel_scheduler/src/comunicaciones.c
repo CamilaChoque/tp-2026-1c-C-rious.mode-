@@ -598,18 +598,9 @@ void *atender_memoria(void *arg)
                 break;
             }
 
-            case HAY_ESPACIO:{
-                t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(l_susp_ready,mayor_prioridad);
-                //evaluamos si la prioridad de este existe repetidos
-                t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
-
-                if(list_size(con_misma_prioridad)==1){ //ya que cuenta el proceso_obtenido a evaluar
-                    enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid));
-                    pasar_a_ready(proceso_obtenido); //podria susp-block a block, péro tengo dudas
-                    break;
-                }else{
-                    proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
-                }
+            case HAY_MEMORIA{
+                evaluar_el_siguiente_desuspendido();
+                break;
                 
             }
                 
@@ -619,6 +610,7 @@ void *atender_memoria(void *arg)
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
                 iniciar_detencion_cpu(enviar_desalojo_compactacion);
+                break;
             }
             case COMPACTACION_TERMINADA:{
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
@@ -631,6 +623,7 @@ void *atender_memoria(void *arg)
                 sem_post(&sem_permitir_planificacion_LP);
                 sem_post(&sem_permitir_planificacion_CP);
 
+                break;
                 
             }
 
@@ -639,6 +632,7 @@ void *atender_memoria(void *arg)
                 config_destroy(config);
                 log_destroy(logger);
                 exit(EXIT_FAILURE); //finalizamos KS
+                break;
             }
             
             case SEGMENTO_CREADO:
@@ -646,12 +640,33 @@ void *atender_memoria(void *arg)
                 uint32_t pid_recibido = recv_pid(socket);
                 t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
                 pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                break;
             }
 
+            case DES_SUSPENSION_NEGADA:{
+                uint32_t pid_recibido = recv_pid(socket);
+                list_add(pid_susp_evaluados, pid_recibido);
+                if(list_size(pid_susp_evaluados)<list_size(l_susp_ready){
+                    evaluar_el_siguiente_desuspendido(); //evalua hasta que haya alguno sino no pasa nada
+                }
+                break;
+            }
+            case DES_SUSPENSION_OK:{
+                uint32_t pid_recibido = recv_pid(socket);
+                pthread_mutex_lock(&mtx_susp_ready);
+                t_pcb *proceso = extraer_elemento(l_susp_ready, por_pid, &pid_recibido);
+                pthread_mutex_unlock(&mtx_susp_ready);
+                pasar_a_ready(proceso_obtenido); 
+                list_clean_and_destroy_elements(pid_susp_evaluados, free);
+                break;
+            }
+
+            case SEGMENTATION_FAULT:
             case MEMORIA_INSUFICIENTE:{
                 uint32_t pid_recibido = recv_pid(socket);
                 t_cpu *cpu_obtenido = list_find(cpus_conectadas,por_pid_en_cpu,pid_recibido);
                 pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"OUT_OF_MEMORY");
+                break;
             }
 
             default:{
@@ -894,10 +909,8 @@ void enviar_KM(op_code operacion, void *arg)
         }
             
         case SYSCALL_STDIN:{
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
-            log_info(logger,"Enviado a KM SYSCALL_STDin");
-            /*t_pedido_km *pedido = (t_pedido_km*) arg;
+            
+            t_pedido_km *pedido = (t_pedido_km*) arg;
             uint32_t longitud = strlen(pedido->caracteres_leidos);
 
             uint32_t tamanio_buffer = sizeof(uint32_t)*3+longitud; //pid,tamanio,direc + longitud
@@ -906,23 +919,20 @@ void enviar_KM(op_code operacion, void *arg)
             
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_string_a_buffer(paquete->buffer, longitud, pedido->caracteres_leidos);
-            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);*/
+            agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);
         break;
         }
 
         case SYSCALL_STDOUT:
         {
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
-            log_info(logger,"Enviado a KM SYSCALL_STDOUT");
-            //comentaod xq KM todavia no lo recibe
-            /*t_cxt_std *pedido = (t_cxt_std *)arg;
+            
+            t_cxt_std *pedido = (t_cxt_std *)arg;
             uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_fisica+tamanio
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_uint32_a_buffer(paquete->buffer, pedido->tamanio);
-            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);*/
+            agregar_uint32_a_buffer(paquete->buffer, pedido->direc_fisica);
             break;
         }
         case SUSPENDER_PROCESO:
