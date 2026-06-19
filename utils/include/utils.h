@@ -36,8 +36,8 @@ typedef struct
 typedef struct
 {
 	uint32_t pid;
-	int prioridad_actual;
-	int prioridad_original_reservada;
+	uint8_t prioridad_actual;
+	uint8_t prioridad_original_reservada;
 	char *path_instrucciones;
 	estados_t estado;
 	// cuando hace peticion IO

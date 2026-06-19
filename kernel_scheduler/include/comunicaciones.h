@@ -2,6 +2,7 @@
 #define COMUNICACIONES_H_
 
 #include "../../utils/include/utils.h"
+#include "../include/config_kernel_scheduler.h"
 #include "evaluaciones.h"
 #include "estructuras.h"
 #include "procesos.h"
@@ -32,7 +33,7 @@ typedef struct
 {
     uint32_t pid;
     char *path_intrucciones;
-    uint32_t prioridad;
+    u_int8_t prioridad;
 }t_cxt_init;
 
 typedef struct
@@ -70,12 +71,12 @@ t_mutex *recv_contexto_mutex(int socket_cliente);
 uint32_t recv_pid(int socket_cliente);
 char *recv_string(int socket_cliente);
 
+void enviar_interrupcion(t_cpu *cpu_trabajando, op_code operacion);
 void enviar_CPU(op_code operacion, void *arg);
 void enviar_KM(op_code operacion, void *arg);
 void enviar_IO(op_code operacion, t_pcb* proceso);
 void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete *paquete, void *arg);
-void enviar_interrupcion(t_cpu *cpu_trabajando, op_code operacion);
 void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso);
 
 void atender_siguiente_en_espera(op_code peticion);
