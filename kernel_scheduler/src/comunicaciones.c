@@ -594,21 +594,25 @@ void *atender_memoria(void *arg)
             {
                 uint32_t pid = recv_pid(socket);
                 t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
+
                 if (proceso != NULL)
                 {
-                    if(proceso->estado==BLOCK){
-                        pasar_a_ready(proceso);
+                    if(proceso->estado==BLOCK)
+                    {
+                        if(proceso->h_espera != 0)
+                        {
+                            pthread_cancel(proceso_encontrado->h_espera);
+                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                        }  
+                        pasar_a_ready(proceso);  
                         log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
-                    }else if(proceso->estado==SUSP_BLOCK){ //mediano-plazo
+                    }
+                    else if(proceso->estado==SUSP_BLOCK)
+                    { //mediano-plazo
                         pasar_a_susp_ready(proceso);
                         log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
                     }
                 
-                if(proceso != NULL && proceso->h_espera != 0)
-                {
-                    pthread_cancel(proceso_encontrado->h_espera);
-                    log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
-                }    
                     
                 }
                 else
