@@ -3,7 +3,7 @@
 #include "../include/procesos.h"
 #include "../include/planificacion.h"
 
-t_pcb *crear_proceso(uint32_t prioridad, char *path)
+t_pcb *crear_proceso(uint8_t prioridad, char *path)
 {
     
     

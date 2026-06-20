@@ -35,6 +35,7 @@ char* cod_op_a_string(op_code cod_op)
         case FIN_IO:            return "FIN_IO";
         case PROCESO_DESALOJADO_COMPACTACION: return "PROCESO_DESALOJADO_COMPACTACION";
         case PROCESO_DESALOJADO_FIN_QUANTUM: return "PROCESO_DESALOJADO_FIN_QUANTUM";
+        case PROCESO_DESALOJADO_CORRUPCION: return "PROCESO_DESALOJADO_CORRUPCION";
         default:                return "DESCONOCIDO";
     }
 }
@@ -94,7 +95,7 @@ bool por_pid(void* arg1,void* arg2){
 
 bool por_prioridad(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    int prioridad_buscado = *(int*)arg2;
+    uint8_t prioridad_buscado = *(uint8_t*)arg2;
     return proceso->prioridad_actual==prioridad_buscado;
 }
 bool por_cpu(void* arg1, void* arg2){
@@ -109,6 +110,11 @@ bool por_pid_en_cpu(void* arg1, void* arg2){
     return cpu->proceso_actual->pid==pid_buscado;
 }
 
+bool por_estado_en_cpu(void* arg1,void* arg2){
+    t_cpu* cpu = (t_cpu*)arg1;
+    disponibilidad state = *(disponibilidad*)arg2;
+    return cpu->estado==state;
+}
 
 bool por_io(void* arg1, void* arg2){
     t_io* io = (t_io*)arg1;
@@ -129,20 +135,32 @@ void* mayor_prioridad(void* a, void* b) {
     return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
 }
 
-t_list* filtrar_misma_prioridad(t_list* l_susp_ready, int prioridad) {
+t_list* filtrar_misma_prioridad(t_list* l_susp_ready, uint8_t prioridad) {
     t_list* resultado = list_create();
     t_list_iterator* lista = list_iterator_create(l_susp_ready);
 
     while (list_iterator_has_next(lista)) {
         t_pcb* proceso = (t_pcb*) list_iterator_next(lista);
         
-        // Acá comparás directo con tu variable local "prioridad_particular"
         if (proceso->prioridad_actual == prioridad) {
             list_add(resultado, proceso);
         }
     }
     list_iterator_destroy(lista);
     return resultado;
+}
+
+bool no_fue_evaluado(void* arg) {
+    t_pcb* proceso = (t_pcb*) arg;
+
+    for (int i = 0; i < list_size(pid_susp_evaluados); i++) {
+        uint32_t* pid_evaluado = *(uint32_t*) list_get(pid_susp_evaluados, i);
+        
+        if (pid_evaluado == proceso->pid) {
+            return false; 
+        }
+    }
+    return true;
 }
 
 void* min_time_suspension(void* a, void* b) {
@@ -191,7 +209,23 @@ void finalizar_proceso_por_bsod(void* arg){
     }
 }
 
-int obtener_prioridad_maxima(t_mutex *mutex_requerido){
+uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido){
     t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
     return proceso_prioritario->prioridad_actual;
+}
+
+void evaluar_el_siguiente_desuspendido(){
+    pthread_mutex_lock(&mtx_susp_ready);
+    t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
+    t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,mayor_prioridad);
+    pthread_mutex_lock(&mtx_susp_ready);
+    //evaluamos si la prioridad de este existe repetidos
+    t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
+
+    if(list_size(con_misma_prioridad)!=1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
+        proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
+        //el proceso no se extrae hasta confirmar que se puede
+    }
+
+    enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid)); 
 }

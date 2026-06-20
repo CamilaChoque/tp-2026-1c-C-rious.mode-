@@ -7,7 +7,7 @@
 
 extern sem_t sem_proceso_creado;
 
-t_pcb *crear_proceso(uint32_t prioridad, char *path);
+t_pcb *crear_proceso(uint8_t prioridad, char *path);
 op_code enviar_proceso_a_km(t_pcb *pcb, char *path_instrucciones);
 t_cpu *despachar_proceso(t_pcb *pcb);
 

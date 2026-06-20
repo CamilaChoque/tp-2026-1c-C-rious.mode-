@@ -47,7 +47,7 @@ void mutex_lock(t_mutex* pedido){
         t_pcb *proceso_del_mutex = mutex_requerido->proceso_actual;
         if(proceso_solicitante->prioridad_actual < proceso_del_mutex->prioridad_actual){
             
-            int prioridad_anterior = proceso_del_mutex->prioridad_actual;
+            uint8_t prioridad_anterior = proceso_del_mutex->prioridad_actual;
             
             if(proceso_del_mutex->prioridad_original_reservada==-1){
                 proceso_del_mutex->prioridad_original_reservada = proceso_del_mutex->prioridad_actual; //para no perder su prioridad original
@@ -106,7 +106,7 @@ void mutex_unlock(t_mutex* pedido){
 
         if(proceso_actual_del_mutex->prioridad_original_reservada != -1){
 
-            int prioridad_heredada = proceso_actual_del_mutex->prioridad_actual;
+            uint8_t prioridad_heredada = proceso_actual_del_mutex->prioridad_actual;
 
             proceso_actual_del_mutex->prioridad_actual = proceso_actual_del_mutex->prioridad_original_reservada;
             proceso_actual_del_mutex->prioridad_original_reservada = -1;
@@ -118,10 +118,10 @@ void mutex_unlock(t_mutex* pedido){
         }
 
         t_pcb *proceso_obtenido = list_remove(mutex_requerido->bloqueados,0);
-        int prioridad_maxima_de_lista = obtener_prioridad_maxima();
+        uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima();
         
         if(proceso_obtenido->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
-            int prioridad_anterior = proceso_obtenido->prioridad_actual;
+            uint8_t prioridad_anterior = proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_original_reservada=proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_actual = prioridad_maxima_de_lista;
             log_info(logger, "## %d retomó su prioridad: %d - %d", 
