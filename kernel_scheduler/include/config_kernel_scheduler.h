@@ -28,7 +28,7 @@ extern t_log_level log_level;
 
 extern t_queue* cola_new;
 extern t_queue** colas_ready;
-extern t_queue** colas_desalojos_compactacion;
+extern t_queue** colas_desalojados_compactacion;
 extern t_queue* cola_desalojados_corrupcion;
 
 extern t_list* l_susp_ready;

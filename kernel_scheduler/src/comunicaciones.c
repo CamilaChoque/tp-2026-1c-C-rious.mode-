@@ -394,7 +394,7 @@ void *atender_cpu(void *arg)
                     int i = proceso->prioridad_actual;
 
                     pthread_mutex_lock(&mtx_colas_desalojados[i]);
-                    queue_push(colas_desalojos_compactacion[i],proceso);
+                    queue_push(colas_desalojados_compactacion[i],proceso);
                     pthread_mutex_unlock(&mtx_colas_desalojados[i]);
                 
                     log_info(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
@@ -812,7 +812,7 @@ void finalizar_procesos(){
         pthread_mutex_unlock(&mtx_colas_ready[i]);
 
         pthread_mutex_lock(&mtx_colas_desalojados[i]);
-        queue_clean_and_destroy_elements(colas_desalojos_compactacion[i],finalizar_proceso_por_bsod);
+        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],finalizar_proceso_por_bsod);
         pthread_mutex_unlock(&mtx_colas_desalojados[i]);
 
         i++;
