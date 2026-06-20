@@ -70,7 +70,7 @@ t_config *obtener_config()
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
     planification_algorithm = config_get_string_value(config,"PLANIFICATION_ALGORITHM");
-    queue_algorithms = config_get_array_value(config,"QUEUE_ALGORITHMS");
+    queue_algorithms = config_get_array_value(config,"QUEUES_ALGORITHMS");
     queue_preemption = config_get_string_value(config,"QUEUE_PREEMPTION");
     rr_quantum = config_get_int_value(config,"RR_QUANTUM");
     suspension_timeout = config_get_int_value(config,"SUSPENSION_TIMEOUT");
@@ -171,7 +171,7 @@ void inicializar(char* path_proceso_inicial)
 
 
     mtx_colas_ready = malloc(sizeof(pthread_mutex_t) * cantidad_de_colas);
-    mtx_colas_desalojados = malloc(sizeof(t_queue*) * cantidad_de_colas);
+    mtx_colas_desalojados = malloc(sizeof(pthread_mutex_t*) * cantidad_de_colas);
 
     int i = 0;
     while (i < cantidad_de_colas)
