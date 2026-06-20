@@ -55,7 +55,6 @@ int conectar_con_ks_handshake(char* ip_kernel_scheduler, char* puerto_kernel_sch
     
     if (socket_kernel_scheduler ==-1){
         log_error(logger, "No se pudo establecer la conexion con el Kernel Scheduler. Abortando...");
-        terminar_programa(socket_kernel_scheduler, logger, config);
         return -1;
     }
     log_info(logger, "## Conectado a Kernel Scheduler");

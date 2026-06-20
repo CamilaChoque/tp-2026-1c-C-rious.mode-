@@ -38,6 +38,7 @@ int main(int argc, char* argv[]) {
     int socket_kernel_scheduler = conectar_con_ks_handshake (ip_kernel_scheduler, puerto_kernel_scheduler);
     if (socket_kernel_scheduler < 0) {
         log_error(logger, "Abortando ejecución del módulo IO por fallo de conexion.");
+        free(tipo_io);
         log_destroy(logger);
         config_destroy(config);
         return EXIT_FAILURE;
