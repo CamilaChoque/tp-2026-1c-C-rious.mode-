@@ -114,7 +114,10 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
         cpu_disponible->estado=OCUPADO;
 
         cpu_disponible->proceso_actual = proceso;
-        log_info(logger,"## (%d) Pasa del estado %s al estado EXECUTE",proceso->pid, estado_a_string(estado_anterior));
+        log_info(logger,"## (%d) Pasa del estado %s al estado %s",
+                proceso->pid,
+                estado_a_string(estado_anterior),
+                estado_a_string(proceso->estado));
 
         enviar_pid(cpu_disponible,proceso);
 }
@@ -140,14 +143,16 @@ void pasar_a_ready(t_pcb* pcb){
     queue_push(colas_ready[indice_cola],pcb);
     pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
 
-    sem_post(&sem_hay_proceso_ready);
-
-    log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
+    log_info(logger, "## (%d) Pasa del estado %s al estado %s", pcb->pid,
+            estado_a_string(estado_anterior),
+            estado_a_string(pcb->estado));
 
     if(strcmp(planification_algorithm,"CMN") == 0)
     {
         evaluar_desalojo_por_prioridad(pcb);
     }
+
+    sem_post(&sem_hay_proceso_ready);
 
 }
 
@@ -161,7 +166,10 @@ void pasar_a_susp_ready(t_pcb* pcb){
 
     //sem_post(&sem_hay_proceso_ready);
 
-    log_info(logger, "## (%d) Pasa del estado %s al estado SUSP-READY", pcb->pid, estado_a_string(estado_anterior));
+    log_info(logger, "## (%d) Pasa del estado %s al estado %s",
+            pcb->pid,
+            estado_a_string(estado_anterior),
+            estado_a_string(pcb->estado));
 }
 
 
@@ -182,7 +190,10 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     pthread_mutex_unlock(&mtx_cpus);
     sem_post(&sem_hay_cpu_libre);
     sem_post(&sem_hay_proceso_block);
-    log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
+    log_info(logger,"## (%d) Pasa del estado %s al estado %s",
+            proceso->pid,
+            estado_a_string(estado_anterior),
+            estado_a_string(proceso->estado));
 }
 
 void pasar_a_susp_block(t_pcb* proceso){
@@ -197,14 +208,11 @@ void pasar_a_susp_block(t_pcb* proceso){
 void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
     proceso->estado = EXIT;
 
-    log_info(logger, "## (%d) Pasa al estado de EXIT",proceso->pid);
+    log_info(logger, "## (%d) Pasa al estado de ",proceso->pid,estado_a_string(proceso->estado));
     log_info(logger,"## (%d) Finalizo su ejecucion con motivo de %s",proceso->pid,motivo);
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
-    paquete->buffer=crear_buffer(0);
-    
-    paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
-
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)proceso->pid);
 
     enviar_paquete(paquete, socket_kernel_memory);
@@ -218,6 +226,11 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
         
         sem_post(&sem_hay_cpu_libre);
     }
+
+    if(proceso->path_instrucciones != NULL)
+    {
+        free(proceso->path_instrucciones);
+    }
     
     free(proceso);
 }
@@ -230,7 +243,7 @@ void* contador_quantum(void* arg){
     
     pthread_mutex_lock(&mtx_cpus);
 
-    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->proceso_actual->pid)
+    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->proceso_actual->pid == pid_al_iniciar)
     {
     //interrupcion es solo para tiempo de ejeucion en CPU no IO
     enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);

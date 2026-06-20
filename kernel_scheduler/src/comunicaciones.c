@@ -323,7 +323,7 @@ void *atender_cpu(void *arg)
 
                 if (proceso != NULL)
                     {
-                        log_info(logger, "## (%d) Desalojado por fin de quamtum, vuelve a READY", proceso->pid);
+                        log_info(logger, "## (%d) - Desalojado por fin de quantum", proceso->pid);
                         pasar_a_ready(proceso);
                     }
                     else
@@ -521,7 +521,8 @@ void *atender_io(void *arg)
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
                 uint32_t pid_obtenido = recv_pid(socket);
-                if(io_actual->proceso_actual->pid==pid_obtenido){
+                if(io_actual->proceso_actual->pid==pid_obtenido)
+                {
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
                     pthread_mutex_unlock(&mtx_block);
@@ -538,8 +539,8 @@ void *atender_io(void *arg)
                         proceso_extraido->contexto_io = NULL;
                     }
                     
-                    if(proceso_extraido->estado==BLOCK){
                         log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
+                    if(proceso_extraido->estado==BLOCK){
                         pasar_a_ready(proceso_extraido);
                     }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
                         log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",io_actual->proceso_actual->pid);
@@ -635,7 +636,7 @@ void *atender_memoria(void *arg)
                 }
                 else
                 {
-                    log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", proceso->pid);
+                    log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", pid);
                 }
                 break;
             }
@@ -791,6 +792,7 @@ void iniciar_detencion_cpu(void (*operacion)(void*)){
     list_destroy(cpu_ocupadas);
     pthread_mutex_unlock(&mtx_cpus);
 }
+
 void finalizar_procesos(){
     
     iniciar_detencion_cpu(enviar_desalojo_corrupcion);
@@ -804,22 +806,21 @@ void finalizar_procesos(){
         queue_clean_and_destroy_elements(cola_desalojados_corrupcion,finalizar_proceso_por_bsod);
         queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
 
-    int i = 0;
-    while(i < cantidad_de_colas)
-    {
-        pthread_mutex_lock(&mtx_colas_ready[i]);
-        queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
-        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        int i = 0;
+        while(i < cantidad_de_colas)
+        {
+            pthread_mutex_lock(&mtx_colas_ready[i]);
+            queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
+            pthread_mutex_unlock(&mtx_colas_ready[i]);
 
         pthread_mutex_lock(&mtx_colas_desalojados[i]);
         queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],finalizar_proceso_por_bsod);
         pthread_mutex_unlock(&mtx_colas_desalojados[i]);
 
-        i++;
-    }
+            i++;
+        }
     
     }
-    
     
 }
 
@@ -1016,11 +1017,13 @@ void enviar_KM(op_code operacion, void *arg)
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer, pid);
+            break; //Puse este break porque sino ejecuta todos los cambios pero sigue leyendo y pasa a validar_compactacion
         }
         case VALIDAR_COMPACTACION:{
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(0);
             log_info(logger,"Enviado a KM VALIDAR_COMPACTACION");
+            break;
         }
         default: {
             log_warning(logger,"Operacion inexistente");

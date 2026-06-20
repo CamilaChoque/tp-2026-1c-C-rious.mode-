@@ -172,11 +172,18 @@ void* min_time_suspension(void* a, void* b) {
 
 void enviar_desalojo_compactacion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
-    enviar_CPU(DESALOJAR_POR_COMPACTACION,cpu->proceso_actual->pid);
+    if(cpu->proceso_actual != NULL)
+    {
+    enviar_interrupcion(cpu, DESALOJAR_POR_COMPACTACION);
+    }
 }
+
 void enviar_desalojo_corrupcion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
-    enviar_CPU(DESALOJAR_POR_CORRUPCION,cpu->proceso_actual->pid);
+    if(cpu->proceso_actual != NULL)
+    {
+    enviar_interrupcion(cpu, DESALOJAR_POR_CORRUPCION);
+    }
 }
 
 bool esta_ocupada_cpu(void* arg){
@@ -187,7 +194,18 @@ bool esta_ocupada_cpu(void* arg){
 void finalizar_proceso_por_bsod(void* arg){
     t_pcb *pcb = (t_pcb*) arg;
     if (pcb != NULL) {
-        pasar_a_exit(pcb, "BSOD");
+
+        log_info(logger, "## (%d) finalizó su ejecución con motivo de Blue Screen of Death",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
+
+        //al liberar el pcb, se libera todos los datos asociados al proceso, no necesitas llamar a pasar_a_exit
+        //EL path_instrucciones es lo ultimo que se crea a partir del proceso pero que no pertenecia al pcb y por lo que es necesario liberarlo especificamente
+        //Debido a la urgencia del BSOD, no podes usar pasar_a_exit porque realiza pasos innecesarios, como por ejemplo la preparacion del CPU.
+        
+        if(pcb->path_instrucciones != NULL)
+        {
+            free(pcb->path_instrucciones);
+        }
+        free(pcb);
     }
 }
 
