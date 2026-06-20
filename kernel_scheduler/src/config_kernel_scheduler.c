@@ -27,7 +27,6 @@ t_list* l_susp_ready;
 t_queue** colas_ready;
 t_queue** colas_desalojados_compactacion;
 t_queue* cola_desalojados_corrupcion;
-// t_queue* cola_desalojados_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
 t_list* pid_susp_evaluados;
@@ -41,6 +40,7 @@ pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
+
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
@@ -146,6 +146,7 @@ void inicializar(char* path_proceso_inicial)
     }
 
     cola_new       = queue_create();
+    cola_desalojados_corrupcion = queue_create();
     l_susp_ready   = list_create();
     l_block        = list_create();
     l_exec         = list_create();
@@ -166,7 +167,11 @@ void inicializar(char* path_proceso_inicial)
 
     //Aca generas las colas_ready segun lo extraido en la variable cantidad_de_colas de .config
     colas_ready = malloc(sizeof(t_queue*) * cantidad_de_colas);
+    colas_desalojados_compactacion = malloc(sizeof(t_queue*) * cantidad_de_colas);
+
+
     mtx_colas_ready = malloc(sizeof(pthread_mutex_t) * cantidad_de_colas);
+    mtx_colas_desalojados = malloc(sizeof(t_queue*) * cantidad_de_colas);
 
     int i = 0;
     while (i < cantidad_de_colas)

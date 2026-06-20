@@ -2,7 +2,7 @@
 #include "../include/planificacion.h"
 t_list* l_mutex_syscall;
 
-bool mutex_create(t_mutex* pedido){
+void mutex_create(t_mutex* pedido){
     log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", pedido->proceso_actual->pid, pedido->nombre);
     
     pthread_mutex_lock(&mtx_mutex);
@@ -18,11 +18,12 @@ bool mutex_create(t_mutex* pedido){
         pthread_mutex_lock(&mtx_mutex);
         list_add(lista_global_mutex, nuevo_mutex);
         pthread_mutex_unlock(&mtx_mutex);
-        return true;
+    }else{
+        log_warning(logger,"Nombre del mutex \"%s\" ya existe, cree otro",pedido->nombre);
     }
-    log_warning(logger,"Nombre del mutex \"%s\" ya existe, cree otro",pedido->nombre);
+    
+
     free(pedido);
-    return false;
 }
 void mutex_lock(t_mutex* pedido){
     
@@ -32,7 +33,7 @@ void mutex_lock(t_mutex* pedido){
     if(mutex_requerido==NULL){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueamos (1)
         log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
-        return false;
+        return;
     }
     if(!mutex_requerido->habilitado){ //bloqueamos el proceso -> ya no esta en ejecucion
         pthread_mutex_lock(&mtx_exec);
@@ -65,7 +66,7 @@ void mutex_lock(t_mutex* pedido){
         
         if(cpu_trabajando != NULL)
         {
-            cancelar_quantum(cpu_trabajando->socket);
+            cancelar_quantum(cpu_trabajando);
             // enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar - esta INTERRUPCION es para que suelte al proces
         }
         pthread_mutex_unlock(&mtx_cpus);
@@ -124,7 +125,7 @@ void mutex_unlock(t_mutex* pedido){
             proceso_obtenido->prioridad_original_reservada=proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_actual = prioridad_maxima_de_lista;
             log_info(logger, "## %d retomó su prioridad: %d - %d", 
-                proceso_obtenido,
+                proceso_obtenido->pid,
                 prioridad_anterior,
                 prioridad_maxima_de_lista);
         }
