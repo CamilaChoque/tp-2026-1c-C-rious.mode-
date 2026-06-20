@@ -8,7 +8,7 @@ void ejecutar_RR(t_pcb* pcb);
 char* estado_a_string(estados_t estado);
 t_cpu* despachar_proceso(t_pcb* pcb);
 t_cpu* cpu_candidata_desalojo = NULL;
-uint8_t peor_prioridad_vista = -1;
+int peor_prioridad_vista = -1;
 
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
