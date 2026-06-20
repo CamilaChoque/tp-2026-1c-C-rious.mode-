@@ -208,7 +208,7 @@ void pasar_a_susp_block(t_pcb* proceso){
 void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
     proceso->estado = EXIT;
 
-    log_info(logger, "## (%d) Pasa al estado de ",proceso->pid,estado_a_string(proceso->estado));
+    log_info(logger, "## (%d) Pasa al estado de %s ",proceso->pid,estado_a_string(proceso->estado));
     log_info(logger,"## (%d) Finalizo su ejecucion con motivo de %s",proceso->pid,motivo);
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
@@ -266,7 +266,6 @@ void* contador_espera(void *arg){
 
 void cancelar_quantum(t_cpu* cpu)
 {
-    t_cpu* cpu = obtener_elemento(cpus_conectadas,por_cpu,&socket);
     if (cpu != NULL && cpu->proceso_actual != NULL)
     {
 
@@ -286,11 +285,6 @@ void cancelar_quantum(t_cpu* cpu)
 
 }
 
-uint64_t obtener_time_actual_ms(){
-    struct timespec time;
-    clock_gettime(CLOCK_MONOTONIC,&time);
-    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
-}
 
 t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el mayor al de menor prioridad y extrae el pcb para retornarlo para su ejecucion
 {

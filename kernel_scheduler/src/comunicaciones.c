@@ -716,7 +716,11 @@ void *atender_memoria(void *arg)
             }
             case DES_SUSPENSION_NEGADA:{
                 uint32_t pid_recibido = recv_pid(socket);
-                list_add(pid_susp_evaluados, pid_recibido);
+
+                uint32_t *ptr_pid = malloc(sizeof(uint32_t));
+                
+                *ptr_pid = pid_recibido;
+                list_add(pid_susp_evaluados, ptr_pid);
                 if(list_size(pid_susp_evaluados)<list_size(l_susp_ready)){
                     evaluar_el_siguiente_desuspendido(); //evalua hasta que haya alguno sino no pasa nada
                 }
@@ -736,7 +740,7 @@ void *atender_memoria(void *arg)
             case MEMORIA_INSUFICIENTE:{
                 uint32_t pid_recibido = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,pid_recibido);
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
                 pthread_mutex_lock(&mtx_cpus);
                 pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"OUT_OF_MEMORY");
                 break;
@@ -767,22 +771,6 @@ void aceptar_conexion(int socket_cliente)
     }else{
         pthread_detach(hilo_cliente);
     }
-}
-
-void actualizar_times_total_procesos(){
-    uint64_t time_actual = obtener_time_actual_ms();       
-    //necesario xq modifica a la lista de bloqueos, lista global 
-    pthread_mutex_lock(&mtx_block);
-    t_list_iterator* bloqueados = list_iterator_create(l_block);
-    
-    while(list_iterator_has_next(bloqueados)) {
-        t_pcb* bloqueado = list_iterator_next(bloqueados);
-        if(bloqueado->estado==SUSP_BLOCK){
-            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
-        }
-    }
-    list_iterator_destroy(bloqueados);
-    pthread_mutex_unlock(&mtx_block);
 }
 
 void iniciar_detencion_cpu(void (*operacion)(void*)){
@@ -1106,6 +1094,7 @@ void enviar_desalojo_corrupcion(void* arg){
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
 }
 
+
 void enviar_interrupcion(t_cpu *cpu, op_code operacion)
 {
     t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
@@ -1157,4 +1146,20 @@ void atender_siguiente_en_espera(op_code operacion_liberada)
         io_actual->proceso_actual=NULL;
     }
     
+}
+
+void evaluar_el_siguiente_desuspendido(){
+    pthread_mutex_lock(&mtx_susp_ready);
+    t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
+    t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,mayor_prioridad);
+    pthread_mutex_lock(&mtx_susp_ready);
+    //evaluamos si la prioridad de este existe repetidos
+    t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
+
+    if(list_size(con_misma_prioridad)!=1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
+        proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
+        //el proceso no se extrae hasta confirmar que se puede
+    }
+
+    enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid)); 
 }

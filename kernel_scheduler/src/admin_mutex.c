@@ -66,7 +66,7 @@ void mutex_lock(t_mutex* pedido){
         
         if(cpu_trabajando != NULL)
         {
-            cancelar_quantum(cpu_trabajando->socket);
+            cancelar_quantum(cpu_trabajando);
             // enviar_interrupcion(cpu_trabajando,INTERRUPCION); //xq bloqueado significa dejar de trabajar - esta INTERRUPCION es para que suelte al proces
         }
         pthread_mutex_unlock(&mtx_cpus);
@@ -118,14 +118,14 @@ void mutex_unlock(t_mutex* pedido){
         }
 
         t_pcb *proceso_obtenido = list_remove(mutex_requerido->bloqueados,0);
-        uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima();
+        uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima(mutex_requerido);
         
         if(proceso_obtenido->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
             uint8_t prioridad_anterior = proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_original_reservada=proceso_obtenido->prioridad_actual;
             proceso_obtenido->prioridad_actual = prioridad_maxima_de_lista;
             log_info(logger, "## %d retomó su prioridad: %d - %d", 
-                proceso_obtenido,
+                proceso_obtenido->pid,
                 prioridad_anterior,
                 prioridad_maxima_de_lista);
         }

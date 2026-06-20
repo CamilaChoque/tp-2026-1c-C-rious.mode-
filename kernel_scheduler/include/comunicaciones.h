@@ -60,7 +60,6 @@ void *atender_memoria(void *arg);
 void aceptar_conexion(int socket_cliente);
 void iniciar_detencion_cpu(void (*operacion)(void*));
 void finalizar_procesos();
-void actualizar_times_total_procesos();
 
 t_cxt_std *recv_contexto_std(int socket_cliente);
 t_cxt_memoria *recv_cxt_mem_alloc(int socket_cliente);
@@ -71,14 +70,15 @@ t_mutex *recv_contexto_mutex(int socket_cliente);
 uint32_t recv_pid(int socket_cliente);
 char *recv_string(int socket_cliente);
 
-void enviar_CPU(op_code operacion, void *arg);
 void enviar_KM(op_code operacion, void *arg);
 void enviar_IO(op_code operacion, t_pcb* proceso);
 void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete *paquete, void *arg);
 void enviar_interrupcion(t_cpu *cpu_trabajando, op_code operacion);
+void enviar_desalojo_compactacion(void* arg);
+void enviar_desalojo_corrupcion(void* arg);
 void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso);
-
+void evaluar_el_siguiente_desuspendido();
 void atender_siguiente_en_espera(op_code peticion);
 
 #endif
