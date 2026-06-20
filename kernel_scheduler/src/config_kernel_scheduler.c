@@ -171,7 +171,7 @@ void inicializar(char* path_proceso_inicial)
 
 
     mtx_colas_ready = malloc(sizeof(pthread_mutex_t) * cantidad_de_colas);
-    mtx_colas_desalojados = malloc(sizeof(pthread_mutex_t*) * cantidad_de_colas);
+    mtx_colas_desalojados = malloc(sizeof(pthread_mutex_t) * cantidad_de_colas);
 
     int i = 0;
     while (i < cantidad_de_colas)
