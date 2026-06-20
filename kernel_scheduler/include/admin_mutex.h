@@ -7,7 +7,7 @@
 #include "evaluaciones.h"
 
 
-bool mutex_create(t_mutex* pedido);
+void mutex_create(t_mutex* pedido);
 void mutex_lock(t_mutex* pedido);
 void mutex_unlock(t_mutex* pedido);
 
