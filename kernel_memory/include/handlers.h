@@ -5,8 +5,10 @@
 
 // del KS handler
 void atender_kernel_scheduler(int socket_kernel_scheduler);
-void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, t_log *logger);
+void obtener_path_handler(int socket_cliente, t_buffer *buffer);
+void enviar_op_code_mutex (int socket_cliente, op_code codigo, pthread_mutex_t mutex);
 void enviar_op_code(int socket_cliente, op_code codigo);
+void enviar_paquete_con_pid_mutex (int socket_cliente, op_code codigo, uint32_t pid, pthread_mutex_t mutex);
 void enviar_paquete_con_pid (int socket_cliente, op_code codigo, uint32_t pid);
 void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_list *lista_procesos);
 void stdin_handler(int socket_cliente, t_buffer *buffer_stdin);

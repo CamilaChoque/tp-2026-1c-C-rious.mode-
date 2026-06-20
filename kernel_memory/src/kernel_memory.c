@@ -124,6 +124,7 @@ void *atender_cliente(void *arg)
     case KERNEL_SCHEDULER:
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
         log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d\n", socket_cliente);
+        socket_kernel_scheduler = socket_cliente;
         atender_kernel_scheduler(socket_cliente);
         break;
 
@@ -135,7 +136,7 @@ void *atender_cliente(void *arg)
 
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
         monitor_agregar_memory_stick_lista (ms);
-        enviar_op_code(socket_kernel_scheduler, HAY_MEMORIA);
+        enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
 
         log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
         break;

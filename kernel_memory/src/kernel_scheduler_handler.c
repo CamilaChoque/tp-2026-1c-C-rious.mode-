@@ -10,7 +10,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
         {
             case OBTENER_PATH:
 	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
-                obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path, basepath, logger);
+                obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path);
                 liberar_buffer(buffer_obtener_path);
                 break;
 
@@ -44,7 +44,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
 
             case VALIDAR_COMPACTACION:
                 ejecutar_rutina_compactacion();
-                enviar_op_code(socket_kernel_scheduler, COMPACTACION_TERMINADA);
+                enviar_op_code_mutex (socket_kernel_scheduler, COMPACTACION_TERMINADA, mutex_envio_ks);
                 break;
 
             case SUSPENDER_PROCESO:
@@ -82,7 +82,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
  * @param lista_procesos variable global
  * @param logger variable global
  */
-void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, t_log *logger)
+void obtener_path_handler(int socket_cliente, t_buffer *buffer)
 {
     uint32_t pid = leer_uint32_de_buffer(buffer);
     uint32_t len_path;
@@ -97,12 +97,12 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
         pthread_mutex_unlock(&mutex_procesos);
         log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
         //enviar_op_code(socket_cliente,  pid, PROCESO_CREADO);
-        enviar_paquete_con_pid (socket_cliente, PROCESO_CREADO, pid);
+        enviar_paquete_con_pid_mutex (socket_cliente, PROCESO_CREADO, pid, mutex_envio_ks);
     }
     else
     {
         log_info(logger, "algo fallo en la creacion del proceso");
-        enviar_paquete_con_pid (socket_cliente, HANDSHAKE_ERROR, pid);
+        enviar_paquete_con_pid_mutex (socket_cliente, HANDSHAKE_ERROR, pid, mutex_envio_ks);
         //enviar_op_code(socket_cliente, pid, HANDSHAKE_ERROR);
     }
     free(path);
@@ -114,12 +114,29 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer, char *basepath, 
  * @param socket_cliente a quien se lo envia
  * @param codigo el op_code
  */
+void enviar_op_code_mutex (int socket_cliente, op_code codigo, pthread_mutex_t mutex)
+{
+    int bytes_enviados;
+    pthread_mutex_lock(&mutex);
+    bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
+    pthread_mutex_unlock(&mutex);
+    if (bytes_enviados == -1)
+    {
+        perror("ERROR: No se pudo enviar el codigo de operación");
+        return;
+    }
+}
+
+/**
+ * @brief hace el envio de un op_code
+ *
+ * @param socket_cliente a quien se lo envia
+ * @param codigo el op_code
+ */
 void enviar_op_code(int socket_cliente, op_code codigo)
 {
     int bytes_enviados;
-    pthread_mutex_lock(&mutex_envio_ks);
     bytes_enviados = send(socket_cliente, &codigo, sizeof(op_code), 0);
-    pthread_mutex_lock(&mutex_envio_ks);
     if (bytes_enviados == -1)
     {
         perror("ERROR: No se pudo enviar el codigo de operación");
@@ -127,7 +144,25 @@ void enviar_op_code(int socket_cliente, op_code codigo)
     }
 }
 /**
- * @brief envia un paquete que tiene el pid que pasas, bloquea el mutex_envio_ks
+ * @brief envia un paquete que tiene el pid que pasas, bloquea el mutex
+ * 
+ * @param socket_cliente 
+ * @param codigo 
+ * @param pid 
+ */
+void enviar_paquete_con_pid_mutex (int socket_cliente, op_code codigo, uint32_t pid, pthread_mutex_t mutex){
+    t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(buffer_envio, pid);
+    t_paquete* paquete_envio = crear_paquete (codigo);
+    paquete_envio->buffer = buffer_envio;
+    pthread_mutex_lock(&mutex);
+    enviar_paquete(paquete_envio, socket_cliente);
+    pthread_mutex_unlock(&mutex);
+    eliminar_paquete(paquete_envio);
+}
+
+/**
+ * @brief envia un paquete que tiene el pid que pasas
  * 
  * @param socket_cliente 
  * @param codigo 
@@ -138,9 +173,7 @@ void enviar_paquete_con_pid (int socket_cliente, op_code codigo, uint32_t pid){
     agregar_uint32_a_buffer(buffer_envio, pid);
     t_paquete* paquete_envio = crear_paquete (codigo);
     paquete_envio->buffer = buffer_envio;
-    pthread_mutex_lock(&mutex_envio_ks);
     enviar_paquete(paquete_envio, socket_cliente);
-    pthread_mutex_unlock(&mutex_envio_ks);
     eliminar_paquete(paquete_envio);
 }
 
@@ -180,7 +213,7 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_
     pthread_mutex_unlock(&mutex_procesos);
     destruir_proceso(pcb);
     log_info(logger, "## PID: %d - Proceso Finalizado", pid);
-    enviar_op_code(socket_kernel_scheduler, PROCESO_FINALIZADO);
+    enviar_op_code_mutex(socket_kernel_scheduler, PROCESO_FINALIZADO, mutex_envio_ks);
 }
 
 void stdin_handler(int socket_cliente, t_buffer *buffer_stdin){
@@ -189,7 +222,7 @@ void stdin_handler(int socket_cliente, t_buffer *buffer_stdin){
     char* caracteres_leidos = leer_string_de_buffer(buffer_stdin, &longitud);
     uint32_t direccion_fisica = leer_uint32_de_buffer(buffer_stdin);
     escritura_memory_stick_general_mutex(pid, direccion_fisica, longitud, caracteres_leidos);
-    enviar_paquete_con_pid(socket_cliente, RESPUESTA_ESCRITURA_MEMORIA, pid);
+    enviar_paquete_con_pid_mutex(socket_cliente, RESPUESTA_ESCRITURA_MEMORIA, pid, mutex_envio_ks);
     free(caracteres_leidos);
 }
 
@@ -264,5 +297,5 @@ void desuspender_proceso_handler(uint32_t pid){
     }
     op_code codigo = DES_SUSPENSION_OK;
     if(!exito_total) codigo = DES_SUSPENSION_NEGADA;
-    enviar_paquete_con_pid(socket_kernel_scheduler, codigo, pid);
+    enviar_paquete_con_pid_mutex (socket_kernel_scheduler, codigo, pid, mutex_envio_ks);
 }
