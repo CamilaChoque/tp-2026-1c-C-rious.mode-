@@ -69,7 +69,6 @@ t_cpu *despachar_proceso(t_pcb *pcb)
         pasar_a_ready(pcb);
         return NULL;
     }
-    cpu->estado = OCUPADO;
     pasar_a_exec(pcb, cpu);
     return cpu;
 }
