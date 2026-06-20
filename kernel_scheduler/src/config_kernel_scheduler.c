@@ -25,7 +25,7 @@ uint32_t pid_global=0;
 t_queue* cola_new;
 t_list* l_susp_ready;
 t_queue** colas_ready;
-t_queue** colas_desalojos_compactacion;
+t_queue** colas_desalojados_compactacion;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
 //char* algoritmos;
