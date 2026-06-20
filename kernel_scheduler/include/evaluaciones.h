@@ -21,15 +21,19 @@ bool por_pid(void* arg1,void* arg2);
 bool por_io(void* arg1, void* arg2);
 bool por_cpu(void* arg1,void* arg2);
 bool por_pid_en_cpu(void* arg1, void* arg2);
+bool por_estado_en_cpu(void* arg1,void* arg2);
 bool por_io_id(void* arg1, void* arg2);
 
 t_list* filtrar_misma_prioridad(t_list* l_susp_ready, int prioridad);
 void* mayor_prioridad(void* a, void* b);
+bool no_fue_evaluado(void* arg);
 void* min_time_suspension(void* a, void* b);
-int obtener_prioridad_maxima(t_mutex *mutex_requerido);
+uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido);
 bool esta_ocupada_cpu(void* arg);
 void enviar_desalojo_compactacion(void* arg);
 void enviar_desalojo_corrupcion(void* arg);
 void finalizar_proceso_por_bsod(void* arg);
+uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido);
+void evaluar_el_siguiente_desuspendido();
 
 #endif

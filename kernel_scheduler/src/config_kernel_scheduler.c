@@ -25,11 +25,11 @@ uint32_t pid_global=0;
 t_queue* cola_new;
 t_list* l_susp_ready;
 t_queue** colas_ready;
-t_queue** colas_desalojos_compactacion;
+t_queue** colas_desalojados_compactacion;
 // t_queue* cola_desalojados_ready;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
-//char* algoritmos;
+t_list* pid_susp_evaluados;
 
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
@@ -39,6 +39,8 @@ pthread_mutex_t* mtx_colas_desalojados;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
+pthread_mutex_t mtx_desalojados_corrupcion;
+
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
@@ -213,6 +215,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_exec,NULL);
     pthread_mutex_init(&mtx_new,NULL);
     pthread_mutex_init(&mtx_desalojados,NULL);
+    pthread_mutex_init(&mtx_desalojados_corrupcion,NULL);
     pthread_mutex_init(&mtx_interrupcion,NULL);
     pthread_mutex_init(&mtx_mutex, NULL);
     pthread_mutex_init(&mtx_ios, NULL);
