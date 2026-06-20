@@ -3,6 +3,7 @@
 
 #include "../../utils/include/utils.h"
 #include "../../utils/include/serializacion.h"
+#include <commons/error.h>
 
 extern t_config* config;
 extern t_log* logger;

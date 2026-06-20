@@ -35,6 +35,7 @@ char* cod_op_a_string(op_code cod_op)
         case FIN_IO:            return "FIN_IO";
         case PROCESO_DESALOJADO_COMPACTACION: return "PROCESO_DESALOJADO_COMPACTACION";
         case PROCESO_DESALOJADO_FIN_QUANTUM: return "PROCESO_DESALOJADO_FIN_QUANTUM";
+        case PROCESO_DESALOJADO_CORRUPCION: return "PROCESO_DESALOJADO_CORRUPCION";
         default:                return "DESCONOCIDO";
     }
 }
@@ -94,7 +95,7 @@ bool por_pid(void* arg1,void* arg2){
 
 bool por_prioridad(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    int prioridad_buscado = *(int*)arg2;
+    uint8_t prioridad_buscado = *(uint8_t*)arg2;
     return proceso->prioridad_actual==prioridad_buscado;
 }
 bool por_cpu(void* arg1, void* arg2){
@@ -115,7 +116,6 @@ bool por_estado_en_cpu(void* arg1,void* arg2){
     return cpu->estado==state;
 }
 
-
 bool por_io(void* arg1, void* arg2){
     t_io* io = (t_io*)arg1;
     int socket_buscado = *(int*)arg2;
@@ -131,7 +131,7 @@ bool por_io_id(void* arg1, void* arg2){
 void* mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;
-       
+    
     return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
 }
 
@@ -154,7 +154,7 @@ bool no_fue_evaluado(void* arg) {
     t_pcb* proceso = (t_pcb*) arg;
 
     for (int i = 0; i < list_size(pid_susp_evaluados); i++) {
-        uint32_t* pid_evaluado = *(uint32_t*) list_get(pid_susp_evaluados, i);
+        uint32_t pid_evaluado = *(uint32_t*) list_get(pid_susp_evaluados, i);
         
         if (pid_evaluado == proceso->pid) {
             return false; 
@@ -163,12 +163,32 @@ bool no_fue_evaluado(void* arg) {
     return true;
 }
 
-
 void* min_time_suspension(void* a, void* b) {
     t_pcb* procesoA = (t_pcb*) a;
     t_pcb* procesoB = (t_pcb*) b;
     actualizar_times_total_procesos();
     return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
+}
+void actualizar_times_total_procesos(){
+    uint64_t time_actual = obtener_time_actual_ms();       
+    //necesario xq modifica a la lista de bloqueos, lista global 
+    pthread_mutex_lock(&mtx_block);
+    t_list_iterator* bloqueados = list_iterator_create(l_block);
+    
+    while(list_iterator_has_next(bloqueados)) {
+        t_pcb* bloqueado = list_iterator_next(bloqueados);
+        if(bloqueado->estado==SUSP_BLOCK){
+            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
+        }
+    }
+    list_iterator_destroy(bloqueados);
+    pthread_mutex_unlock(&mtx_block);
+}
+
+uint64_t obtener_time_actual_ms(){
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC,&time);
+    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
 }
 
 bool esta_ocupada_cpu(void* arg){
@@ -179,7 +199,18 @@ bool esta_ocupada_cpu(void* arg){
 void finalizar_proceso_por_bsod(void* arg){
     t_pcb *pcb = (t_pcb*) arg;
     if (pcb != NULL) {
-        pasar_a_exit(pcb, "BSOD");
+
+        log_info(logger, "## (%d) finalizó su ejecución con motivo de Blue Screen of Death",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
+
+        //al liberar el pcb, se libera todos los datos asociados al proceso, no necesitas llamar a pasar_a_exit
+        //EL path_instrucciones es lo ultimo que se crea a partir del proceso pero que no pertenecia al pcb y por lo que es necesario liberarlo especificamente
+        //Debido a la urgencia del BSOD, no podes usar pasar_a_exit porque realiza pasos innecesarios, como por ejemplo la preparacion del CPU.
+        
+        if(pcb->path_instrucciones != NULL)
+        {
+            free(pcb->path_instrucciones);
+        }
+        free(pcb);
     }
 }
 
@@ -188,18 +219,3 @@ uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido){
     return proceso_prioritario->prioridad_actual;
 }
 
-void evaluar_el_siguiente_desuspendido(){
-    pthread_mutex_lock(&mtx_susp_ready);
-    t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
-    t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,mayor_prioridad);
-    pthread_mutex_lock(&mtx_susp_ready);
-    //evaluamos si la prioridad de este existe repetidos
-    t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
-
-    if(list_size(con_misma_prioridad)!=1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
-        proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
-        //el proceso no se extrae hasta confirmar que se puede
-    }
-
-    enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid)); 
-}
