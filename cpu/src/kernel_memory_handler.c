@@ -21,10 +21,11 @@ void kernel_memory_handler()
             t_contexto *contexto = deserializar_contexto(buffer_contexto);
             liberar_buffer(buffer_contexto);
             pthread_mutex_lock(&g_mx_estado_cpu);
+            g_contexto = contexto;
             g_registros_cpu = contexto->registros;
             pthread_mutex_unlock(&g_mx_estado_cpu);
             sem_post(&sem_contexto);
-            free(contexto);
+            // free(contexto);
             break;
         }
         case ENVIAR_INSTRUCCION:
@@ -167,9 +168,9 @@ t_memory_stick *ts_obtener_struct_memory_stick(uint32_t memory_stick_id)
 
     // Bloqueamos la lista global para evitar lecturas sucias si justo se está desconectando un stick
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
-    
+
     t_memory_stick *memory_stick = list_find(lista_memory_sticks, _es_el_memory_stick);
-    
+
     // Desbloqueamos inmediatamente después de obtener la referencia
     pthread_mutex_unlock(&g_mx_lista_memory_sticks);
 

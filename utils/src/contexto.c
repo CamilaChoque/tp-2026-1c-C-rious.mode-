@@ -9,7 +9,13 @@
 t_buffer *serializar_contexto(t_contexto *contexto)
 {
     uint32_t size_buffer = sizeof(uint32_t) + sizeof(t_registros) + sizeof(uint32_t);
-    uint32_t cantidad_segmentos = list_size(contexto->tabla_segmentos->segmentos);
+    bool is_empty = list_is_empty(contexto->tabla_segmentos->segmentos);
+
+    uint32_t cantidad_segmentos = 0;
+    if (!is_empty)
+    {
+        cantidad_segmentos = list_size(contexto->tabla_segmentos->segmentos);
+    }
 
     size_buffer += cantidad_segmentos * (sizeof(uint32_t) * 3);
     t_buffer *buffer = crear_buffer(size_buffer);

@@ -79,6 +79,7 @@ void guardar_contexto()
     t_paquete *paquete = crear_paquete(ACTUALIZAR_CONTEXTO);
     contexto->pid = g_pid_en_ejecucion;
     contexto->registros = g_registros_cpu;
+    contexto->tabla_segmentos = g_contexto->tabla_segmentos;
     paquete->buffer = serializar_contexto(contexto);
     enviar_paquete(paquete, socket_kernel_memory);
     free(contexto);

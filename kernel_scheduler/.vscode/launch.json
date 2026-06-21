@@ -7,7 +7,7 @@
       "request": "launch",
       "program": "${workspaceFolder}/bin/${workspaceFolderBasename}",
       "args": [
-        "proceso0"
+        "PLANI_PRE_0.prc"
       ],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
