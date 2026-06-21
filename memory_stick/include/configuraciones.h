@@ -7,6 +7,9 @@
 #include <commons/config.h>
 #include "../../utils/include/utils.h"
 
+extern pthread_mutex_t mx_memoria;
+extern void *g_memory;
+
 typedef struct
 {
     char *ip_kernel_memory;

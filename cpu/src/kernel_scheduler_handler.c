@@ -1,28 +1,16 @@
 #include "../include/kernel_scheduler_handler.h"
 
-void kernel_scheduler_handler(void *argumento)
+void kernel_scheduler_handler()
 {
-    int socket_kernel_scheduler = *((int *)argumento);
-    uint32_t pid_recibido;
-    uint32_t size;
-    t_buffer *buffer;
-
     while (1)
     {
         op_code operacion = recibir_operacion(socket_kernel_scheduler);
         switch (operacion)
         {
         case EJECUTAR_PROCESO:
-            recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
-
-            if (size <= 0)
-            {
-                log_error(logger, "EJECUTAR_PROCESO: No se pudo recibir el PID");
-                // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
-                break;
-            }
-            buffer = recibir_buffer(size, socket_kernel_scheduler);
-            pid_recibido = leer_uint32_de_buffer(buffer);
+        {
+            t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
+            uint32_t pid_recibido = leer_uint32_de_buffer(buffer);
             liberar_buffer(buffer);
             pthread_mutex_lock(&g_mx_estado_cpu);
             if (g_cpu_ocupada)
@@ -30,7 +18,6 @@ void kernel_scheduler_handler(void *argumento)
                 pthread_mutex_unlock(&g_mx_estado_cpu);
                 log_warning(logger, "CPU ocupada, no se puede ejecutar el proceso");
                 // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
-                break;
             }
             else
             {
@@ -43,20 +30,34 @@ void kernel_scheduler_handler(void *argumento)
                 pthread_mutex_unlock(&g_mx_interrupciones);
 
                 pthread_t atender_ejecucion;
-                pthread_create(&atender_ejecucion, NULL, (void *)ejecutar_proceso, (void *)(uintptr_t)pid_recibido);
-                pthread_detach(atender_ejecucion);
+                pthread_create(&atender_ejecucion, NULL, (void *)ejecutar_proceso, NULL);
+                pthread_join(atender_ejecucion, NULL);
             }
             break;
-        case INTERRUPCION:
-            recv(socket_kernel_scheduler, &size, sizeof(uint32_t), MSG_WAITALL);
-            buffer = recibir_buffer(size, socket_kernel_scheduler);
-            pid_recibido = leer_uint32_de_buffer(buffer);
-            liberar_buffer(buffer);
-
-            pthread_mutex_lock(&g_mx_interrupciones);
-            g_interrupciones_pendientes = (g_pid_en_ejecucion == pid_recibido);
-            pthread_mutex_unlock(&g_mx_interrupciones);
+        }
+        case DESALOJAR_FIN_QUANTUM:
+        {
+            recibir_interrupcion(socket_kernel_scheduler);
             break;
+        }
+        case DESALOJAR_POR_COMPACTACION:
+        {
+            recibir_interrupcion(socket_kernel_scheduler);
+            break;
+        }
+        case DESALOJAR_POR_PRIORIDAD:
+        {
+            pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
+            g_respuesta_por_desalojo = PROCESO_DESALOJADO_COMPACTACION;
+            pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
+            recibir_interrupcion(socket_kernel_scheduler);
+            break;
+        }
+        case INTERRUPCION:
+        {
+            recibir_interrupcion(socket_kernel_scheduler);
+            break;
+        }
         case HANDSHAKE_OK:
             log_info(logger, "Recibido Handshake OK desde Kernel Scheduler: %d", operacion);
             break;
@@ -66,4 +67,27 @@ void kernel_scheduler_handler(void *argumento)
             return;
         }
     }
+}
+
+/**
+ * @brief Actualizada el flag de interrupciones
+ * @param pid_recibido pid recibido desde el kernel scheduler para interrumpir
+ */
+void ts_actualizar_flag_de_interrupciones(uint32_t pid_recibido)
+{
+    pthread_mutex_lock(&g_mx_interrupciones);
+    g_interrupciones_pendientes = (g_pid_en_ejecucion == pid_recibido);
+    pthread_mutex_unlock(&g_mx_interrupciones);
+}
+
+/**
+ * @brief Recibe pid y actualiza el flag de interrupciones
+ * @param socket socket desde donde se recibe la interupción
+ */
+void recibir_interrupcion(int socket)
+{
+    t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
+    uint32_t pid_recibido = leer_uint32_de_buffer(buffer);
+    liberar_buffer(buffer);
+    ts_actualizar_flag_de_interrupciones(pid_recibido);
 }

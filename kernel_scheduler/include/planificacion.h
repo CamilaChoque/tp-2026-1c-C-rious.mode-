@@ -10,20 +10,22 @@
 void resolver_bloqueo();
 void planificador_largo_plazo();
 void planificador_corto_plazo();
+void planificador_mediano_plazo();
 
 void pasar_a_ready(t_pcb* pcb);
-void pasar_a_exec();
-
+void pasar_a_susp_ready(t_pcb* pcb);
+void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible);
+void pasar_a_susp_block(t_pcb* proceso);
 void pasar_a_block(t_pcb* proceso,t_cpu* cpu);
 void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo);
 
 
-void* contador_tiempo(void* arg);
-void cancelar_quantum(int socket);
+void* contador_quantum(void* arg);
+void* contador_espera(void* arg);
+void cancelar_quantum(t_cpu* cpu);
 
-void planificador_corto_plazo();
-
-void enviar_pid(t_cpu* cpu_disponible, t_pcb* proceso);
-
+t_pcb* buscar_siguiente_proceso_CMN();
+void buscar_peor_prioridad_CMN(void* elemento);
+void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante);
 
 #endif

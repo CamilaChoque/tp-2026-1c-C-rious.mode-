@@ -1,15 +1,22 @@
 #include"../include/io.h"
 
 void inicio_tipo_de_io(int socket_kernel_scheduler, char* tipo_io){
+    string_to_upper(tipo_io);
     if(strcmp(tipo_io, "STDIN") == 0){
+        op_code stdin = IO_STDIN;
+        handshake_con_kernel_scheduler(socket_kernel_scheduler, stdin);
         log_info(logger, "Se conecto la io de STDIN");
         atencion_io_stdin(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "STDOUT") == 0){
+        op_code stdout = IO_STDOUT;
+        handshake_con_kernel_scheduler(socket_kernel_scheduler, stdout);
         log_info(logger, "Se conecto la io de STDOUT");
         atencion_io_stdout(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "SLEEP") == 0){
+        op_code sleep = IO_SLEEP;
+        handshake_con_kernel_scheduler(socket_kernel_scheduler, sleep);
         log_info(logger, "Se conecto la io de SLEEP");
         atencion_io_sleep(socket_kernel_scheduler);
     }
@@ -55,7 +62,8 @@ void atencion_io_stdout(int socket_kernel_scheduler){
         fflush(stdout);
         log_info(logger, "%s", string_a_escribir);
             log_info(logger, "## PID: %d - Fin de IO", pid);
-        enviar_pid_io(socket_kernel_scheduler, pid);
+        op_code codigo_operacion = FIN_IO_STDOUT;
+        enviar_pid_io(socket_kernel_scheduler, pid, codigo_operacion);
 
         free(string_a_escribir);
         eliminar_paquete(paquete);
@@ -75,7 +83,8 @@ void atencion_io_sleep(int socket_kernel_scheduler){
             log_info(logger, "## PID: %d - Haciendo sleep por %d milisegundos.", pid, tiempo_sleep);  
         usleep(tiempo_sleep * 1000);
             log_info(logger, "## PID: %d - Fin de IO", pid);
-        enviar_pid_io(socket_kernel_scheduler, pid);
+        op_code codigo_operacion = FIN_IO_SLEEP;
+        enviar_pid_io(socket_kernel_scheduler, pid, codigo_operacion);
         
         eliminar_paquete(paquete);
     }
@@ -89,7 +98,7 @@ void atencion_io_sleep(int socket_kernel_scheduler){
  * @return t_paquete* null si no pasa alguno de los chequeos
  */
 t_paquete* obtener_y_chequear_paquete_y_opcode(int socket_kernel_scheduler, op_code op){
-    t_paquete* paquete = llenar_paquete_para_deserializar(socket_kernel_scheduler);
+    t_paquete* paquete =  recibir_paquete (socket_kernel_scheduler);
             if (paquete == NULL)
             {
                 log_error(logger, "Kernel scheduler desconectado");
@@ -112,11 +121,11 @@ t_paquete* obtener_y_chequear_paquete_y_opcode(int socket_kernel_scheduler, op_c
  * @param socket_kernel_scheduler socket a donde lo manda
  * @param pid pid del proceso sobre el que se realizo la io
  */
-void enviar_pid_io(int socket_kernel_scheduler, uint32_t pid){
+void enviar_pid_io(int socket_kernel_scheduler, uint32_t pid, op_code codigo_operacion){
 
         t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t));
         agregar_uint32_a_buffer(buffer_envio, pid);
-        t_paquete* paquete_envio = crear_paquete(FIN_IO);
+        t_paquete* paquete_envio = crear_paquete(codigo_operacion);
         paquete_envio->buffer = buffer_envio;
         enviar_paquete(paquete_envio, socket_kernel_scheduler);
  
@@ -136,7 +145,8 @@ void enviar_pid_y_sting_io(int socket_kernel_scheduler, uint32_t pid, uint32_t c
         t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t)*2 + strlen(mensaje) + 1);
         agregar_uint32_a_buffer(buffer_envio, pid);
         agregar_string_a_buffer(buffer_envio, cantidad_caracteres, mensaje);
-        t_paquete* paquete_envio = crear_paquete(FIN_IO);
+        op_code codigo = FIN_IO_STDIN;
+        t_paquete* paquete_envio = crear_paquete(codigo);
         paquete_envio->buffer = buffer_envio;
         enviar_paquete(paquete_envio, socket_kernel_scheduler);
  

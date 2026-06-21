@@ -33,7 +33,9 @@ char* cod_op_a_string(op_code cod_op)
         case SYSCALL_EXIT:      return "SYSCALL_EXIT";
         case SYSCALL_INIT_PROC: return "SYSCALL_INIT_PROC";
         case FIN_IO:            return "FIN_IO";
-        case PROCESO_DESALOJADO: return "PROCESO_DESALOJADO";
+        case PROCESO_DESALOJADO_COMPACTACION: return "PROCESO_DESALOJADO_COMPACTACION";
+        case PROCESO_DESALOJADO_FIN_QUANTUM: return "PROCESO_DESALOJADO_FIN_QUANTUM";
+        case PROCESO_DESALOJADO_CORRUPCION: return "PROCESO_DESALOJADO_CORRUPCION";
         default:                return "DESCONOCIDO";
     }
 }
@@ -45,13 +47,30 @@ char* estado_a_string(estados_t estado)
 }
 
 void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
+    int indice = obtener_indice(lista,condicion,valor_buscado);
+    if(indice!=-1){
+        return list_remove(lista,indice);
+    }else{
+        return NULL;
+    }
+}
+void* obtener_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
+    int indice = obtener_indice(lista,condicion,valor_buscado);
+    if(indice!=-1){
+        return list_get(lista,indice);
+    }else{
+        return NULL;
+    }
+}
+
+int obtener_indice(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado){
     for(int i = 0; i < list_size(lista); i++) {
         void* elemento = list_get(lista, i);
         if(condicion(elemento,valor_buscado)) {
-            return list_remove(lista, i);
+            return i;
         }
     }
-    return NULL;
+    return -1;
 }
 
 bool por_operacion(void* arg1, void* arg2){
@@ -59,18 +78,144 @@ bool por_operacion(void* arg1, void* arg2){
     op_code operacion = *(op_code*)arg2;
     return proceso->peticion_externa==operacion;
 }
-bool por_mutex(void* arg1,void* arg2){
+bool por_mutex(void* arg1, void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    t_mutex mutex = *(t_mutex*)arg2;
-    return strcmp(proceso->uso_mutex,mutex.nombre)==0;
+    t_mutex* mutex = (t_mutex*)arg2;
+    
+    if (proceso->uso_mutex == NULL || mutex == NULL || mutex->nombre == NULL) {
+        return false;
+    }
+    return strcmp(proceso->uso_mutex, mutex->nombre) == 0;
 }
 bool por_pid(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
-    int pid_buscado = *(int*)arg2;
+    uint32_t pid_buscado = *(uint32_t*)arg2;
     return proceso->pid==pid_buscado;
+}
+
+bool por_prioridad(void* arg1,void* arg2){
+    t_pcb* proceso = (t_pcb*)arg1;
+    uint8_t prioridad_buscado = *(uint8_t*)arg2;
+    return proceso->prioridad_actual==prioridad_buscado;
 }
 bool por_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     int socket_buscado = *(int*)arg2;
     return cpu->socket==socket_buscado;
 }
+
+bool por_pid_en_cpu(void* arg1, void* arg2){
+    t_cpu* cpu = (t_cpu*)arg1;
+    uint32_t pid_buscado = *(uint32_t*)arg2;
+    return cpu->proceso_actual->pid==pid_buscado;
+}
+
+bool por_estado_en_cpu(void* arg1,void* arg2){
+    t_cpu* cpu = (t_cpu*)arg1;
+    disponibilidad state = *(disponibilidad*)arg2;
+    return cpu->estado==state;
+}
+
+bool por_io(void* arg1, void* arg2){
+    t_io* io = (t_io*)arg1;
+    int socket_buscado = *(int*)arg2;
+    return io->socket_fd==socket_buscado;
+}
+
+bool por_io_id(void* arg1, void* arg2){
+    t_io* io = (t_io*)arg1;
+    int id_buscado = *(int*)arg2;
+    return io->io_id == id_buscado;
+}
+
+void* mayor_prioridad(void* a, void* b) {
+    t_pcb *procesoA = (t_pcb*) a;
+    t_pcb *procesoB = (t_pcb*) b;
+    
+    return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
+}
+
+t_list* filtrar_misma_prioridad(t_list* l_susp_ready, uint8_t prioridad) {
+    t_list* resultado = list_create();
+    t_list_iterator* lista = list_iterator_create(l_susp_ready);
+
+    while (list_iterator_has_next(lista)) {
+        t_pcb* proceso = (t_pcb*) list_iterator_next(lista);
+        
+        if (proceso->prioridad_actual == prioridad) {
+            list_add(resultado, proceso);
+        }
+    }
+    list_iterator_destroy(lista);
+    return resultado;
+}
+
+bool no_fue_evaluado(void* arg) {
+    t_pcb* proceso = (t_pcb*) arg;
+
+    for (int i = 0; i < list_size(pid_susp_evaluados); i++) {
+        uint32_t pid_evaluado = *(uint32_t*) list_get(pid_susp_evaluados, i);
+        
+        if (pid_evaluado == proceso->pid) {
+            return false; 
+        }
+    }
+    return true;
+}
+
+void* min_time_suspension(void* a, void* b) {
+    t_pcb* procesoA = (t_pcb*) a;
+    t_pcb* procesoB = (t_pcb*) b;
+    actualizar_times_total_procesos();
+    return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
+}
+void actualizar_times_total_procesos(){
+    uint64_t time_actual = obtener_time_actual_ms();       
+    //necesario xq modifica a la lista de bloqueos, lista global 
+    pthread_mutex_lock(&mtx_block);
+    t_list_iterator* bloqueados = list_iterator_create(l_block);
+    
+    while(list_iterator_has_next(bloqueados)) {
+        t_pcb* bloqueado = list_iterator_next(bloqueados);
+        if(bloqueado->estado==SUSP_BLOCK){
+            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
+        }
+    }
+    list_iterator_destroy(bloqueados);
+    pthread_mutex_unlock(&mtx_block);
+}
+
+uint64_t obtener_time_actual_ms(){
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC,&time);
+    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
+}
+
+bool esta_ocupada_cpu(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    return cpu->estado==OCUPADO;
+}
+
+void finalizar_proceso_por_bsod(void* arg){
+    t_pcb *pcb = (t_pcb*) arg;
+    if (pcb != NULL) {
+
+        log_info(logger, "## (%d) finalizó su ejecución con motivo de Blue Screen of Death",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
+
+        //al liberar el pcb, se libera todos los datos asociados al proceso, no necesitas llamar a pasar_a_exit
+        //EL path_instrucciones es lo ultimo que se crea a partir del proceso pero que no pertenecia al pcb y por lo que es necesario liberarlo especificamente
+        //Debido a la urgencia del BSOD, no podes usar pasar_a_exit porque realiza pasos innecesarios, como por ejemplo la preparacion del CPU.
+        
+        if(pcb->path_instrucciones != NULL)
+        {
+            free(pcb->path_instrucciones);
+        }
+        free(pcb);
+    }
+}
+
+uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido){
+    t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
+    return proceso_prioritario->prioridad_actual;
+}
+

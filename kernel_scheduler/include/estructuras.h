@@ -17,15 +17,16 @@ typedef struct{
 } t_cpu;
 
 typedef struct {
+    t_pcb *proceso_actual;
     char* nombre;
-    bool valor; //Esto podria ser un boole?
-    t_pcb* proceso_asignado;
+    bool habilitado;
     t_list* bloqueados; // Procesos esperando este mutex
 } t_mutex;
 typedef struct{
     int io_id;
     disponibilidad estado;
     int socket_fd;
+    t_pcb* proceso_actual;
 } t_io;
 
 

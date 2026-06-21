@@ -3,64 +3,72 @@
 #include "../include/procesos.h"
 #include "../include/planificacion.h"
 
-t_pcb* crear_proceso(uint32_t pid,uint32_t prioridad,char* path){
-    t_pcb* pcb = malloc(sizeof(t_pcb));
-    memset(pcb, 0, sizeof(t_pcb));
-    pcb->pid = pid;
-    pcb->estado = NEW;
-    pcb->prioridad = prioridad;
-    pcb->path_instrucciones=path;
+t_pcb *crear_proceso(uint8_t prioridad, char *path)
+{
+    
+    
+    t_pcb *pcb = malloc(sizeof(t_pcb));
 
+    if(pcb == NULL)
+    {
+        log_error(logger, "No se pudo asignar memoria para el PCB");
+        return NULL;
+    }
+
+    memset(pcb, 0, sizeof(t_pcb));
+
+    pthread_mutex_lock(&mtx_pid_nuevo);
+    pcb->pid = pid_global++;
+    pthread_mutex_unlock(&mtx_pid_nuevo);
+    pcb->estado = NEW;
+    pcb->prioridad_actual = prioridad;
+    pcb->prioridad_original_reservada=-1;
+    pcb->path_instrucciones = string_duplicate(path); //duplico el valor del path por si la estructura donde esta el path se libera.
+    
     pthread_mutex_lock(&mtx_new);
-    queue_push(cola_new,pcb); 
+    queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mtx_new);
 
-
-    log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pid);
+    sem_post(&sem_hay_proceso_new);
+    log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pcb->pid);
 
     return pcb;
 }
 
-bool enviar_proceso_a_km(t_pcb* pcb, char* path_instrucciones){
+op_code enviar_proceso_a_km(t_pcb *pcb, char *path_instrucciones)
+{
+    t_paquete *paquete = crear_paquete(OBTENER_PATH);
+    uint32_t len_path = (uint32_t)(strlen(path_instrucciones) + 1);
+    paquete->buffer = crear_buffer((sizeof(uint32_t) * 2) + len_path);
 
-    t_paquete* paquete = crear_paquete(OBTENER_PATH);
-
-    uint32_t len_path = (uint32_t)(strlen(path_instrucciones)+1);
-    paquete->buffer = crear_buffer((sizeof(uint32_t)*2)+len_path);
-
-    agregar_uint32_a_buffer(paquete->buffer,(uint32_t)pcb->pid);
-    agregar_string_a_buffer(paquete->buffer,(uint32_t)len_path,path_instrucciones);
+    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pcb->pid);
+    agregar_string_a_buffer(paquete->buffer, len_path, path_instrucciones);
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
-    op_code respuesta = recibir_operacion(socket_kernel_memory);
-    if (respuesta == HANDSHAKE_OK){
-        log_info(logger, "Memoria confirmo proceso %u. Pasa a READY", pcb->pid);
-        return true;
-        //pasar_a_ready(pcb);
-    }
-    else {
-        log_error(logger, "KM no confirmo la creacion del proceso %d", pcb->pid);
-        return false;
-        //pasar_a_exit(pcb,NULL, "ERROR_CREACION"); // No me convence hardcodear el motivo 
-    }
+    // op_code respuesta_km = recibir_operacion(socket_kernel_memory);
+
+    sem_wait(&sem_proceso_creado);
+    op_code respuesta_km = PROCESO_CREADO;
+    return respuesta_km;
 }
 
-t_cpu* despachar_proceso(t_pcb* pcb) {
+t_cpu *despachar_proceso(t_pcb *pcb)
+{
     pthread_mutex_lock(&mtx_cpus);
-    t_cpu* cpu = list_find(cpus_conectadas, esta_disponible_cpu);
-    
-    if (cpu == NULL) {
+    t_cpu *cpu = (t_cpu *)list_find(cpus_conectadas, esta_disponible_cpu);
+    pthread_mutex_unlock(&mtx_cpus);
+    if (cpu == NULL)
+    {
         log_info(logger, "No hay CPUs disponibles, el proceso %u vuelve a Ready", pcb->pid);
-        queue_push(cola_ready, pcb);
-        pthread_mutex_unlock(&mtx_cpus);
+        // pthread_mutex_lock(&mtx_ready);
+        // queue_push(cola_ready, pcb);
+        // pthread_mutex_unlock(&mtx_ready);  Esto lo comente porque ya no usamos una cola, entonces lo mejor es que regrese a pasar_a_ready donde 
+        
+        pasar_a_ready(pcb);
         return NULL;
     }
-
-    cpu->estado = OCUPADO;
-    pthread_mutex_unlock(&mtx_cpus);
-
     pasar_a_exec(pcb, cpu);
     return cpu;
 }

@@ -19,7 +19,7 @@ t_log* iniciar_log(void){
     nuevo_log=log_create("io.log","IO",true,log_level);
     if(nuevo_log == NULL){
         error_show("No se pudo loggear\n");
-        abort;
+        exit(1);
     }
     return nuevo_log;
 }

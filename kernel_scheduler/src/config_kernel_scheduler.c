@@ -13,26 +13,46 @@ char *ip_kernel_memory;
 char *puerto_kernel_memory;
 int socket_kernel_memory;
 int socket_servidor;
-char* algoritmo;
+char* planification_algorithm;
+char** queue_algorithms;
+char* queue_preemption;
+int rr_quantum;
+int suspension_timeout;
 
+
+int cantidad_de_colas = 1;
+uint32_t pid_global=0;
 t_queue* cola_new;
-t_queue* cola_ready;
+t_list* l_susp_ready;
+t_queue** colas_ready;
+t_queue** colas_desalojados_compactacion;
+t_queue* cola_desalojados_corrupcion;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
-//char* algoritmos;
+t_list* pid_susp_evaluados;
 
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
+pthread_mutex_t mtx_susp_ready;
+pthread_mutex_t* mtx_colas_ready; //Tengo que revisar si esto es correcto, pero como no sabes la cantidad de colas que vas a crear, tambien el mtx tiene que ser dinamico para cada una generada (creo).
+pthread_mutex_t* mtx_colas_desalojados;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
+pthread_mutex_t mtx_desalojados;
+pthread_mutex_t mtx_desalojados_corrupcion;
+
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
+pthread_mutex_t mtx_pid_nuevo;
 
 sem_t sem_hay_cpu_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
+//sem_t sem_hay_proceso_bloqueado;
+sem_t sem_permitir_planificacion_LP;
+sem_t sem_permitir_planificacion_CP;
 
 t_config *obtener_config()
 {
@@ -49,7 +69,12 @@ t_config *obtener_config()
     log_level = log_level_from_string(config_get_string_value(config, "LOG_LEVEL"));
     ip_kernel_memory = config_get_string_value(config, "IP_KERNEL_MEMORY");
     puerto_kernel_memory = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-    algoritmo = config_get_string_value(config,"ALGORITHM");
+    planification_algorithm = config_get_string_value(config,"PLANIFICATION_ALGORITHM");
+    queue_algorithms = config_get_array_value(config,"QUEUES_ALGORITHMS");
+    queue_preemption = config_get_string_value(config,"QUEUE_PREEMPTION");
+    rr_quantum = config_get_int_value(config,"RR_QUANTUM");
+    suspension_timeout = config_get_int_value(config,"SUSPENSION_TIMEOUT");
+
     printf("Config cargado correctamente.\n");
     return config;
 }
@@ -109,18 +134,9 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     }
 }
 
+
 void inicializar(char* path_proceso_inicial)
 {
-    cola_new       = queue_create();
-    cola_ready     = queue_create();
-    l_block        = list_create();
-    cpus_conectadas = list_create();
-
-    lista_global_mutex = list_create();
-
-    inicializar_mutex();
-    inicializar_semaforos();
-
     obtener_config();
     logger = iniciar_logger();
     if (logger == NULL)
@@ -128,7 +144,50 @@ void inicializar(char* path_proceso_inicial)
         perror("No se puede crear el logger");
         exit(EXIT_FAILURE);
     }
-    socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory);
+
+    cola_new       = queue_create();
+    cola_desalojados_corrupcion = queue_create();
+    l_susp_ready   = list_create();
+    l_block        = list_create();
+    l_exec         = list_create();
+    cpus_conectadas = list_create();
+    ios_conectadas = list_create();
+    lista_global_mutex = list_create();
+
+    if(strcmp(planification_algorithm, "CMN") == 0) //Esto es para que verifique el .config y si es CMN, entonces empiece a crear la cantidad de colas requeridas.
+    {
+        cantidad_de_colas = 0;
+        while(queue_algorithms[cantidad_de_colas]!= NULL)
+        {
+            cantidad_de_colas ++;
+        }
+        log_info(logger, "Modo CMN detectado, instanciando %d niveles de prioridad",cantidad_de_colas);
+
+    }
+
+    //Aca generas las colas_ready segun lo extraido en la variable cantidad_de_colas de .config
+    colas_ready = malloc(sizeof(t_queue*) * cantidad_de_colas);
+    colas_desalojados_compactacion = malloc(sizeof(t_queue*) * cantidad_de_colas);
+
+
+    mtx_colas_ready = malloc(sizeof(pthread_mutex_t) * cantidad_de_colas);
+    mtx_colas_desalojados = malloc(sizeof(pthread_mutex_t) * cantidad_de_colas);
+
+    int i = 0;
+    while (i < cantidad_de_colas)
+    {
+        colas_ready[i] = queue_create();
+        pthread_mutex_init(&mtx_colas_ready[i], NULL);
+        
+        colas_desalojados_compactacion[i] = queue_create(); // Usarias la lectura del .config para tener el mismo i que crea las colas_multinivel y asi creas las colas_auxiliares de forma espejada.
+        pthread_mutex_init(&mtx_colas_desalojados[i], NULL);
+        i++;
+    }   
+
+    inicializar_mutex();
+    inicializar_semaforos();
+
+    socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
     if (socket_kernel_memory != -1)
     {
         pthread_t h_memory;
@@ -143,28 +202,34 @@ void inicializar(char* path_proceso_inicial)
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
 
-    t_pcb* proceso_inicial = crear_proceso(0, 0, path_proceso_inicial); 
-    enviar_proceso_a_km(proceso_inicial, path_proceso_inicial);
+    t_pcb* proceso_inicial = crear_proceso(0, path_proceso_inicial); 
+    
 
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
-    operaciones que se haga antes de que conectar con IO y CPU. Es el primer ready que nunca 
+    operaciones que se haga antes que conectar con IO y CPU. Es el primer ready que nunca 
     mas volvera a aparecer x eso aparte creamos un hilo que este pendiente en pasar a ready nuevos 
     procesos*/ 
 }
 
 void inicializar_mutex(){
-    pthread_mutex_init(&mtx_ready, NULL);
+    // pthread_mutex_init(&mtx_ready, NULL);
+    pthread_mutex_init(&mtx_susp_ready, NULL);
     pthread_mutex_init(&mtx_cpus, NULL);
     pthread_mutex_init(&mtx_block,NULL);
     pthread_mutex_init(&mtx_exec,NULL);
     pthread_mutex_init(&mtx_new,NULL);
+    pthread_mutex_init(&mtx_desalojados,NULL);
+    pthread_mutex_init(&mtx_desalojados_corrupcion,NULL);
     pthread_mutex_init(&mtx_interrupcion,NULL);
     pthread_mutex_init(&mtx_mutex, NULL);
     pthread_mutex_init(&mtx_ios, NULL);
+    pthread_mutex_init(&mtx_pid_nuevo, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpu_libre,      0, 0);
     sem_init(&sem_hay_proceso_ready,  0, 0);
     sem_init(&sem_hay_proceso_new,    0, 0);
     sem_init(&sem_hay_proceso_block,  0, 0);
+    sem_init(&sem_permitir_planificacion_LP,0,1);
+    sem_init(&sem_permitir_planificacion_CP,0,1);
 }

@@ -1,27 +1,32 @@
 #include "../include/planificacion.h"
+#include "../include/serializacion.h"
+
 
 void ejecutar_algoritmo(t_pcb* pcb);
 void ejecutar_FIFO(t_pcb* pcb);
 void ejecutar_RR(t_pcb* pcb);
 char* estado_a_string(estados_t estado);
 t_cpu* despachar_proceso(t_pcb* pcb);
-
+t_cpu* cpu_candidata_desalojo = NULL;
+uint8_t peor_prioridad_vista = -1;
 
 void planificador_largo_plazo(){ 
     t_pcb* pcb;
     while(1){
+        sem_wait(&sem_permitir_planificacion_LP);
+        sem_post(&sem_permitir_planificacion_LP);
+
         sem_wait(&sem_hay_proceso_new);
         pthread_mutex_lock(&mtx_new);
         pcb=(t_pcb*)queue_pop(cola_new);
         pthread_mutex_unlock(&mtx_new);
-        bool confirmacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
-        if(confirmacion){
+
+        op_code operacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
+        if(operacion==PROCESO_CREADO){
             pasar_a_ready(pcb);
-            
         }else{
             pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
         }
-        
     }
 }
 
@@ -29,51 +34,78 @@ void planificador_corto_plazo()
 {
     t_pcb* pcb;
     while(1) {
-        sem_wait(&sem_hay_proceso_ready);
+        sem_wait(&sem_permitir_planificacion_CP);
+        sem_post(&sem_permitir_planificacion_CP);
+
         sem_wait(&sem_hay_cpu_libre);
 
-        pthread_mutex_lock(&mtx_ready);
-        pcb = (t_pcb*)queue_pop(cola_ready);
-        pthread_mutex_unlock(&mtx_ready);
+        sem_wait(&sem_hay_proceso_ready);
 
-        ejecutar_algoritmo(pcb);
+        pcb = buscar_siguiente_proceso_CMN();
+ 
+        if(pcb != NULL)
+        {
+            ejecutar_algoritmo(pcb);        
+        /* 
+        Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
+        Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
+        Si llega por IO, creamos de nuevo el timer del quantum
+        */
+        } else {
+                sem_post(&sem_hay_cpu_libre);
+                sem_post(&sem_hay_proceso_ready); // Estos sem_post estan colocados para cuando pase otro proceso por planificador_corto_plazo, asi estan habilitados los sem_wait
+        }
     }
 }
 
-void ejecutar_algoritmo (t_pcb* pcb){
-    if (strcmp(algoritmo,"FIFO") == 0) // Usamos el algoritmo que ya esta ingresado desde el obtener_config
+/*void planificador_mediano_plazo(){
+    
+}*/
+void ejecutar_algoritmo (t_pcb* pcb)
+{
+    char* algoritmo_a_aplicar = planification_algorithm;
+
+    if(strcmp(planification_algorithm,"CMN") == 0)
+    {
+        algoritmo_a_aplicar = queue_algorithms[pcb->prioridad_actual];
+    }
+
+    if (strcmp(algoritmo_a_aplicar,"FIFO") == 0)
+    {
         ejecutar_FIFO(pcb);
-    else if (strcmp(algoritmo,"RR") == 0)
+    }
+    else if (strcmp(algoritmo_a_aplicar,"RR") == 0)
+    { 
         ejecutar_RR(pcb);    
+    }
 }
 
 void ejecutar_FIFO(t_pcb* pcb)
 {
     t_cpu* cpu = despachar_proceso(pcb);
-    if (cpu == NULL)
-    log_info(logger, "## (%d) No hay CPU disponible, vuelve a READY", pcb->pid);
+    if(cpu == NULL)
+    {
+        return;
+    }
+    cpu->proceso_actual = pcb;
 }
-
-
 
 void ejecutar_RR(t_pcb* pcb)
 {
-    t_cpu* cpu = despachar_proceso(pcb);
-    if (cpu == NULL)
-    {
-        log_info(logger, "## (%d) No hay CPU disponible, vuelve a READY", pcb->pid);
-        return;
-    }
+    t_cpu* cpu=despachar_proceso(pcb);
+
+    if(cpu == NULL) return;
 
     cpu->proceso_actual=pcb;
 
     // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
-    pthread_create(&(cpu->h_quantum), NULL, contador_tiempo, (void*)cpu);
+    pthread_create(&(cpu->h_quantum), NULL, contador_quantum, (void*)cpu);
     pthread_detach(cpu->h_quantum);
 }
 
 // se intenta imprimir un enum(estados_t) directamente con %s, esto imprime char, no numeros, me va a dar segment fault creo
 // falta una funcion aux char* estado_a_string(estados_t estado) por ejemplo, para que me devuelva los estados en texto., sucede lo mismo en pasar_a_ready
+//
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
         estados_t estado_anterior = proceso->estado;
@@ -82,7 +114,10 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
         cpu_disponible->estado=OCUPADO;
 
         cpu_disponible->proceso_actual = proceso;
-        log_info(logger,"## (%d) Pasa del estado %s al estado EXECUTE",proceso->pid, estado_a_string(estado_anterior));
+        log_info(logger,"## (%d) Pasa del estado %s al estado %s",
+                proceso->pid,
+                estado_a_string(estado_anterior),
+                estado_a_string(proceso->estado));
 
         enviar_pid(cpu_disponible,proceso);
 }
@@ -91,89 +126,240 @@ void pasar_a_ready(t_pcb* pcb){
     estados_t estado_anterior = pcb->estado;
     pcb->estado = READY;
 
-    pthread_mutex_lock(&mtx_ready);
-    queue_push(cola_ready,pcb);
-    pthread_mutex_unlock(&mtx_ready);
+    int indice_cola = 0;
 
-    sem_post(&sem_hay_proceso_ready); //y
+    if(strcmp(planification_algorithm,"CMN") == 0) //Este seria el condicional que valida que la prioridad siempre este en el mismo rango de la cantidad de colas N-1
+    {
+        if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
+        {
+            log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
+            pasar_a_exit(pcb,NULL, "INVALID_PRIORITY");
+            return;
+        }
+        indice_cola = pcb->prioridad_actual;
+    }
+    
+    pthread_mutex_lock(&mtx_colas_ready[indice_cola]);
+    queue_push(colas_ready[indice_cola],pcb);
+    pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
 
-    log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_a_string(estado_anterior));
+    log_info(logger, "## (%d) Pasa del estado %s al estado %s", pcb->pid,
+            estado_a_string(estado_anterior),
+            estado_a_string(pcb->estado));
+
+    if(strcmp(planification_algorithm,"CMN") == 0)
+    {
+        evaluar_desalojo_por_prioridad(pcb);
+    }
+
+    sem_post(&sem_hay_proceso_ready);
+
 }
+
+void pasar_a_susp_ready(t_pcb* pcb){
+    estados_t estado_anterior = pcb->estado;
+    pcb->estado = SUSP_READY;
+
+    pthread_mutex_lock(&mtx_susp_ready);
+    list_add(l_susp_ready,pcb);
+    pthread_mutex_unlock(&mtx_susp_ready);
+
+    //sem_post(&sem_hay_proceso_ready);
+
+    log_info(logger, "## (%d) Pasa del estado %s al estado %s",
+            pcb->pid,
+            estado_a_string(estado_anterior),
+            estado_a_string(pcb->estado));
+}
+
 
 void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=BLOCK;
-        
+    
     pthread_mutex_lock(&mtx_block);
     list_add(l_block,proceso);
     pthread_mutex_unlock(&mtx_block);
+
+    pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
+    pthread_detach(proceso->h_espera);
 
     pthread_mutex_lock(&mtx_cpus);
     cpu->estado = LIBRE;
     cpu->proceso_actual = NULL;
     pthread_mutex_unlock(&mtx_cpus);
-
-    sem_post(&sem_hay_proceso_block);
     sem_post(&sem_hay_cpu_libre);
+    sem_post(&sem_hay_proceso_block);
+    log_info(logger,"## (%d) Pasa del estado %s al estado %s",
+            proceso->pid,
+            estado_a_string(estado_anterior),
+            estado_a_string(proceso->estado));
+}
+
+void pasar_a_susp_block(t_pcb* proceso){
+    estados_t estado_anterior = proceso->estado;
+    proceso->estado=SUSP_BLOCK;
+
+    enviar_KM(SUSPENDER_PROCESO,&(proceso->pid));
+    proceso->tiempo_ingreso_suspension = obtener_time_actual_ms();
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
-    
 }
 
 void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
     proceso->estado = EXIT;
 
-    log_info(logger, "## (%d) Pasa al estado de EXIT",proceso->pid);
+    log_info(logger, "## (%d) Pasa al estado de %s ",proceso->pid,estado_a_string(proceso->estado));
     log_info(logger,"## (%d) Finalizo su ejecucion con motivo de %s",proceso->pid,motivo);
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
-    paquete->buffer=crear_buffer(0);
-        
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)proceso->pid);
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
+    if(cpu!=NULL){
+        pthread_mutex_lock(&mtx_cpus);
+        cpu->estado = LIBRE;
+        cpu->proceso_actual = NULL;
+        pthread_mutex_unlock(&mtx_cpus);
+        
+        sem_post(&sem_hay_cpu_libre);
+    }
 
+    if(proceso->path_instrucciones != NULL)
+    {
+        free(proceso->path_instrucciones);
+    }
+    
+    free(proceso);
+}
+
+
+void* contador_quantum(void* arg){
+    t_cpu* cpu_trabajando = (t_cpu*)arg;
     pthread_mutex_lock(&mtx_cpus);
-    cpu->estado = LIBRE;
-    cpu->proceso_actual = NULL;
+    uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
     pthread_mutex_unlock(&mtx_cpus);
 
-    sem_post(&sem_hay_cpu_libre);
-
-    free(proceso);
-
-}
-
-
-void* contador_tiempo(void* arg){
-    t_cpu* cpu_trabajando = (t_cpu*)arg;
-    int tiempo_quantum = config_get_int_value(config, "RR_QUANTUM");
-    usleep(tiempo_quantum*1000); //pregunta: microsegundos
-    //interrupcion es solo para tiempo de ejeucion en CPU no IO
-    enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
-    free(cpu_trabajando);
-
-    return NULL; //pd; como es un puntero que apunta a cualquier cosa debe retornar algo
-    //falta: que se cancele interrupcion cuando llega un opcode=solic_cpu
-}
-
-
-
-void cancelar_quantum(int socket)
-{
-    pthread_mutex_lock(&mtx_cpus);
+    usleep(rr_quantum*1000); //usleep: entiende microsegundos
     
-    t_cpu* cpu = extraer_elemento(cpus_conectadas,por_cpu,&socket);
-    if (cpu != NULL)
+    pthread_mutex_lock(&mtx_cpus);
+
+    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->proceso_actual->pid == pid_al_iniciar)
     {
-        if (strcmp(algoritmo, "RR") == 0)
-        {
-            pthread_cancel(cpu->h_quantum);
-            log_info(logger, "## Quantum cancelado para PID %d", cpu->proceso_actual->pid);
-        }
-        cpu->estado = LIBRE;
+        //interrupcion es solo para tiempo de ejeucion en CPU no IO
+        enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
     }
     pthread_mutex_unlock(&mtx_cpus);
-    sem_post(&sem_hay_cpu_libre);
+    //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
+    return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
+}
+
+void* contador_espera(void *arg){
+    t_pcb* proceso = (t_pcb*)arg;
+    
+    usleep(suspension_timeout*1000); //usleep: entiende microsegundos
+    
+    pasar_a_susp_block(proceso);
+    return NULL; 
+}
+
+
+
+void cancelar_quantum(t_cpu* cpu)
+{
+    if (cpu != NULL && cpu->proceso_actual != NULL)
+    {
+
+        char* algoritmo_actual = planification_algorithm;
+
+        if (strcmp(planification_algorithm, "CMN") == 0)
+        {
+            algoritmo_actual = queue_algorithms[cpu->proceso_actual->prioridad_actual];
+        }
+
+        if(strcmp(algoritmo_actual,"RR")==0)
+        {
+            pthread_cancel(cpu->h_quantum);
+            log_info(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
+        }
+    }
+
+}
+
+
+t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el mayor al de menor prioridad y extrae el pcb para retornarlo para su ejecucion
+{
+    t_pcb* pcb_encontrado = NULL;
+    int i = 0;
+
+    while(i < cantidad_de_colas && pcb_encontrado == NULL)
+    {
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        if(!queue_is_empty(colas_desalojados_compactacion[i]))
+        {
+            pcb_encontrado = (t_pcb*)queue_pop(colas_desalojados_compactacion[i]);
+            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+            break;
+        }
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+
+        pthread_mutex_lock(&mtx_colas_ready[i]);
+        if (!queue_is_empty(colas_ready[i]))
+        {
+            pcb_encontrado = (t_pcb*)queue_pop(colas_ready[i]);
+            pthread_mutex_unlock(&mtx_colas_ready[i]);
+            break;
+        }
+        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        i++;
+    }
+    return pcb_encontrado;
+}
+
+void buscar_peor_prioridad_CMN(void* elemento)
+{
+    t_cpu* cpu = (t_cpu*)elemento;
+
+    if(cpu->estado == OCUPADO && cpu->proceso_actual != NULL)
+    {
+        if(cpu->proceso_actual->prioridad_actual > peor_prioridad_vista)
+        {
+            peor_prioridad_vista = cpu->proceso_actual->prioridad_actual;
+            cpu_candidata_desalojo = cpu;
+        }
+    }
+}
+
+
+void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
+{
+    if(strcmp(queue_preemption,"TRUE") != 0)
+    {
+        return;
+    }
+
+    pthread_mutex_lock(&mtx_cpus);
+
+    cpu_candidata_desalojo = NULL;
+    peor_prioridad_vista = proceso_entrante->prioridad_actual;
+
+    list_iterate(cpus_conectadas, buscar_peor_prioridad_CMN);
+
+    if(cpu_candidata_desalojo != NULL)
+    {
+        t_pcb* proceso_desalojado = cpu_candidata_desalojo->proceso_actual;
+
+        log_info(logger,"## (%u) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %u con prioridad %d",
+                proceso_desalojado->pid,
+                proceso_desalojado->prioridad_actual,
+                proceso_entrante->pid,
+                proceso_entrante->prioridad_actual);
+        
+        cancelar_quantum(cpu_candidata_desalojo);
+
+        enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
+    }
+    pthread_mutex_unlock(&mtx_cpus);
 }

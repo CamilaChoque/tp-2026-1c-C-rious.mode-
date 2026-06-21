@@ -1,19 +1,19 @@
 #ifndef UTILS_H_
 #define UTILS_H_
 
-#include<stdio.h>
-#include<stdlib.h>
-#include<sys/types.h>
-#include<sys/socket.h>
-#include<unistd.h>
-#include<netdb.h>
-#include<commons/log.h>
-#include<commons/config.h>
-#include<commons/collections/list.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <netdb.h>
+#include <commons/log.h>
+#include <commons/config.h>
+#include <commons/collections/list.h>
 #include <commons/collections/queue.h>
-#include<commons/string.h>
-#include<string.h>
-#include<assert.h>
+#include <commons/string.h>
+#include <string.h>
+#include <assert.h>
 #include <pthread.h>
 #include "protocolo.h"
 #include <commons/config.h>
@@ -33,18 +33,23 @@ typedef struct
 	t_buffer *buffer;
 } t_paquete;
 
-typedef struct{
-	int pid;
-	int prioridad;
-	char* path_instrucciones;
+typedef struct
+{
+	uint32_t pid;
+	uint8_t prioridad_actual;
+	uint8_t prioridad_original_reservada;
+	char *path_instrucciones;
 	estados_t estado;
-	//cuando hace peticion IO
+	// cuando hace peticion IO
 	op_code peticion_externa;
-	void* contexto_io;
-
-	//uso de mutex
-	char* uso_mutex;
-}t_pcb;
+	void *contexto_io;
+	// uso de mutex
+	char *uso_mutex; //aplicado asi el mutex sabe que mutex esta esperando este proceso en procesos_lista_espera 
+	// contador suspension
+	pthread_t h_espera;
+	uint64_t tiempo_ingreso_suspension;
+	uint64_t tiempo_total_suspension;
+} t_pcb;
 
 extern t_log *logger;
 
@@ -58,14 +63,11 @@ void agregar_a_paquete(t_paquete *paquete, void *valor, int tamanio);
 void enviar_paquete(t_paquete *paquete, int socket_cliente);
 void eliminar_paquete(t_paquete *paquete);
 op_code recibir_operacion(int socket_cliente);
-void recibir_mensaje(int socket_cliente);
-// void crear_buffer(t_paquete *paquete);
 void *serializar_paquete(t_paquete *paquete, int bytes);
-void *recibir_buffer(uint32_t *size, int socket_cliente);
 op_code recibir_operacion(int socket);
 uint32_t recibir_uint32(int socket_cliente);
-t_paquete *llenar_paquete_para_deserializar (int socket_cliente);
+t_paquete *recibir_paquete(int socket_cliente);
+t_buffer* obtener_buffer (int socket_cliente);
 void terminar_programa(int conexion, t_log *logger, t_config *config);
-
 
 #endif

@@ -5,36 +5,30 @@ void atender_cpu(int socket_cpu)
 
     while (1)
     {
-        /* t_paquete *paquete = llenar_paquete_para_deserializar(socket_cpu);
-
-        if (paquete == NULL)
-        {
-            log_error(logger, "CPU desconectada");
-            close(socket_cpu);
-            return;
-        } */
-
         op_code codigo_operacion = recibir_operacion(socket_cpu);
         switch (codigo_operacion)
         {
         case OBTENER_CONTEXTO:
-            t_buffer * buffer_obtener_contexto = obtener_buffer (socket_cpu);
+            t_buffer *buffer_obtener_contexto = obtener_buffer(socket_cpu);
             obtener_contexto_handler(socket_cpu, buffer_obtener_contexto, lista_procesos);
+            liberar_buffer(buffer_obtener_contexto);
             break;
 
         case ACTUALIZAR_CONTEXTO:
-            t_buffer * buffer_actualizar_contexto = obtener_buffer (socket_cpu);
+            t_buffer *buffer_actualizar_contexto = obtener_buffer(socket_cpu);
             actualizar_contexto_handler(buffer_actualizar_contexto, lista_procesos);
+            liberar_buffer(buffer_actualizar_contexto);
             break;
 
         case OBTENER_INSTRUCCION:
-            t_buffer * buffer_obtener_instruccion = obtener_buffer (socket_cpu);            
+            t_buffer *buffer_obtener_instruccion = obtener_buffer(socket_cpu);
+            usleep(delay_instruccion * 1000); //nos pasan en milisegundos y la funcion recibe en microsegundos
             enviar_instruccion_handler(socket_cpu, buffer_obtener_instruccion, lista_procesos);
+            liberar_buffer(buffer_obtener_instruccion);
             break;
 
         case HANDSHAKE_ERROR:
             log_error(logger, "Se desconectó la CPU");
-            // eliminar_paquete(paquete);
             close(socket_cpu);
             return;
 
@@ -42,8 +36,6 @@ void atender_cpu(int socket_cpu)
             log_error(logger, "Operacion desconocida CPU");
             break;
         }
-
-        // eliminar_paquete(paquete);
     }
 }
 
@@ -90,20 +82,25 @@ void enviar_instruccion_handler(int socket_cpu, t_buffer *buffer, t_list *lista_
         log_error(logger, "PID no encontrado");
         return;
     }
-    uint32_t pc = pcb->registros.pc;
-    if (pc >= list_size(pcb->instrucciones))
+    uint32_t pc = leer_uint32_de_buffer(buffer); // pcb->registros.pc;
+
+    if (pc > list_size(pcb->instrucciones))
     {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PC fuera de rango - PID: %d", pid);
+        enviar_op_code(socket_cpu, INSTRUCCION_FUERA_DE_RANGO);
         return;
     }
+
     char *instruccion = list_get(pcb->instrucciones, pc);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
     uint32_t len = strlen(instruccion);
     t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t) + len);
     agregar_string_a_buffer(buffer_envio, len, instruccion);
-    t_paquete *paquete = crear_paquete(ENVIAR_INSTRUCCION);
+    op_code envio = ENVIAR_INSTRUCCION;
+    if (pc == list_size(pcb->instrucciones)){envio = ULTIMA_INSTRUCCION;}
+    t_paquete *paquete = crear_paquete(envio);
     paquete->buffer = buffer_envio;
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);

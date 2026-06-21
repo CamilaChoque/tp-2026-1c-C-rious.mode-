@@ -1,43 +1,73 @@
 #include "../include/ciclo_instruccion.h"
 
-void ejecutar_proceso(void *args)
+void ejecutar_proceso()
 {
-    uint32_t pid = (uint32_t)(uintptr_t)args;
-
-    t_contexto *contexto = obtener_contexto_de_ejecucion(pid);
+    int pid = g_pid_en_ejecucion;
+    obtener_contexto_de_ejecucion(pid);
 
     // g_registros_cpu = contexto->registros;
 
     sem_wait(&sem_contexto);
     bool continuar_ejecutando = true;
     uint32_t pc;
-    char *instruccion;
 
     while (continuar_ejecutando)
     {
         // Fase Fetch: obtengo la proxima instruccion
         pc = g_registros_cpu->pc;
-        instruccion = fetch(pid, pc);
+        fetch(pid, pc);
+
+        sem_wait(&sem_instruccion_obtenida);
 
         // Fase Decode: Deserializo la instrucción en codigo de instruccion y parámetros.
-        t_instruccion_deserializada *instruccion_a_ejecutar = decode(instruccion);
-        free(instruccion);
+        pthread_mutex_lock(&g_mx_instruccion_a_ejecutar);
+        t_instruccion_deserializada *instruccion_a_ejecutar = decode(g_instruccion_a_ejecutar);
+        free(g_instruccion_a_ejecutar);
+        pthread_mutex_unlock(&g_mx_instruccion_a_ejecutar);
 
         // Fase Execute: Ejecuto la instrucción correspondiente y actualizo el PC
-        execute(instruccion_a_ejecutar);
+        t_paquete *paquete_syscall = execute(instruccion_a_ejecutar);
 
         // Fase Check Interrupt: Verifico interrupciones y actúo en consecuencia.
-        continuar_ejecutando = chequear_interrupciones();
-
-        if (!continuar_ejecutando)
+        if (paquete_syscall != NULL)
         {
+            // Aumento PC y desalojo por syscall
+            (g_registros_cpu->pc)++;
             guardar_contexto();
+            enviar_paquete(paquete_syscall, socket_kernel_scheduler);
+            eliminar_paquete(paquete_syscall);
+            continuar_ejecutando = false;
+            g_pid_en_ejecucion = -1;
+        }
+        else
+        {
+            bool hay_interrupciones = chequear_interrupciones();
+            continuar_ejecutando = !hay_interrupciones;
+            if (!continuar_ejecutando)
+            {
+                desalojar_proceso();
+                pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
+                if (g_respuesta_por_desalojo != HANDSHAKE_ERROR)
+                {
+                    op_code oc_desalojo = g_respuesta_por_desalojo;
+                    pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
+                    t_paquete *respuesta_desalojo = crear_paquete(oc_desalojo);
+                    agregar_uint32_a_buffer(respuesta_desalojo->buffer, pid);
+                    enviar_paquete(respuesta_desalojo, socket_kernel_scheduler);
+                    eliminar_paquete(respuesta_desalojo);
+                    pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
+                    g_respuesta_por_desalojo = HANDSHAKE_ERROR;
+                    pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
+                }
+            }
         }
 
         string_array_destroy(instruccion_a_ejecutar->args);
     }
 
+    pthread_mutex_lock(&g_mx_estado_cpu);
     g_cpu_ocupada = false;
+    pthread_mutex_unlock(&g_mx_estado_cpu);
     pthread_mutex_lock(&g_mx_interrupciones);
     g_interrupciones_pendientes = false;
     pthread_mutex_unlock(&g_mx_interrupciones);
@@ -46,47 +76,25 @@ void ejecutar_proceso(void *args)
 void guardar_contexto()
 {
     t_contexto *contexto = malloc(sizeof(t_contexto));
-    t_paquete *paquete = crear_paquete(ENVIAR_CONTEXTO);
+    t_paquete *paquete = crear_paquete(ACTUALIZAR_CONTEXTO);
     contexto->pid = g_pid_en_ejecucion;
     contexto->registros = g_registros_cpu;
+    contexto->tabla_segmentos = g_contexto->tabla_segmentos;
     paquete->buffer = serializar_contexto(contexto);
     enviar_paquete(paquete, socket_kernel_memory);
     free(contexto);
     eliminar_paquete(paquete);
 }
 
-char *fetch(uint32_t pid, uint32_t pc)
+void fetch(uint32_t pid, uint32_t pc)
 {
     // Aramo el buffer con el PID y el PC
-    t_paquete *paquete = crear_paquete(PROXIMA_INSTRUCCION);
+    t_paquete *paquete = crear_paquete(OBTENER_INSTRUCCION);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
     agregar_uint32_a_buffer(paquete->buffer, pid);
     agregar_uint32_a_buffer(paquete->buffer, pc);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-
-    // Recibo la proxima instrucción
-    op_code operacion = recibir_operacion(socket_kernel_memory);
-    switch (operacion)
-    {
-    case HANDSHAKE_ERROR:
-        log_error(logger, "Error al recibir la proxima instrucción");
-        return NULL;
-    case ENVIAR_CONTEXTO:
-        uint32_t payload_size;
-        recv(socket_kernel_memory, &payload_size, sizeof(uint32_t), MSG_WAITALL);
-        t_buffer *buffer_instruccion = crear_buffer(payload_size);
-        recv(socket_kernel_memory, buffer_instruccion->stream, payload_size, MSG_WAITALL);
-
-        uint32_t len_instruccion = leer_uint32_de_buffer(buffer_instruccion);
-        char *instruccion = leer_string_de_buffer(buffer_instruccion, &len_instruccion);
-        liberar_buffer(buffer_instruccion);
-        log_info(logger, "## PID: %i - FETCH - Program Counter: %i", pid, pc);
-        return instruccion;
-    default:
-        log_error(logger, "Mensaje recibi del KM no reconocido");
-        return NULL;
-    }
 }
 
 /**
@@ -107,84 +115,86 @@ t_instruccion_deserializada *decode(char *instruccion_string)
 /**
  * @brief Fase de ejecucion de la instruccion obtenida
  * @param instruccion_a_ejecutar Instrucción deserializada en código de isntrucción y parámetros
+ * @return devuelve si la instruccion es syscall
  */
-void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
+t_paquete *execute(t_instruccion_deserializada *instruccion_a_ejecutar)
 {
     char *instruccion_log = string_duplicate(instruccion_a_ejecutar->args[0]);
     char *parametros_log;
+    t_paquete *paquete = NULL;
 
     switch (instruccion_a_ejecutar->cod_instruccion)
     {
     case NOOP:
-        ejecutar_noop();
+        paquete = ejecutar_noop();
         parametros_log = string_from_format("");
         break;
     case SET:
-        ejecutar_set(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        paquete = ejecutar_set(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case MOV_IN:
-        ejecutar_mov_in(instruccion_a_ejecutar->args[1]);
+        paquete = ejecutar_mov_in(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case MOV_OUT:
-        ejecutar_mov_out(instruccion_a_ejecutar->args[1]);
+        paquete = ejecutar_mov_out(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case SUM:
-        ejecutar_sum(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        paquete = ejecutar_sum(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case SUB:
-        ejecutar_sub(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        paquete = ejecutar_sub(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case JNZ:
-        ejecutar_jnz(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        paquete = ejecutar_jnz(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case COPY_MEM:
-        ejecutar_copy_mem(instruccion_a_ejecutar->args[1]);
+        paquete = ejecutar_copy_mem(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case I_MUTEX_CREATE:
-        ejecutar_mutex_create(instruccion_a_ejecutar->args[1]);
+        paquete = ejecutar_mutex_create(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case I_MUTEX_LOCK:
-        ejecutar_mutex_lock(instruccion_a_ejecutar->args[1]);
+        paquete = ejecutar_mutex_lock(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case I_MUTEX_UNLOCK:
-        ejecutar_mutex_unlock(instruccion_a_ejecutar->args[1]);
+        paquete = ejecutar_mutex_unlock(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case I_MEM_ALLOC:
-        ejecutar_mem_alloc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        paquete = ejecutar_mem_alloc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case I_MEM_FREE:
-        ejecutar_mem_free(instruccion_a_ejecutar->args[1]);
+        paquete = ejecutar_mem_free(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case SLEEP:
-        ejecutar_sleep(instruccion_a_ejecutar->args[1]);
+        paquete = ejecutar_sleep(instruccion_a_ejecutar->args[1]);
         parametros_log = string_from_format("%s", instruccion_a_ejecutar->args[1]);
         break;
     case STDOUT:
-        ejecutar_stdout(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        paquete = ejecutar_stdout(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case STDIN:
-        ejecutar_stdin(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        paquete = ejecutar_stdin(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case INIT_PROC:
-        ejecutar_init_proc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
+        paquete = ejecutar_init_proc(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         parametros_log = string_from_format("%s %s", instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
         break;
     case I_EXIT:
-        ejecutar_exit();
+        paquete = ejecutar_exit();
         parametros_log = string_from_format("");
         break;
     default:
@@ -194,6 +204,7 @@ void execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     log_info(logger, "## PID: %d - Ejecutando: %s - %s", g_pid_en_ejecucion, instruccion_log, parametros_log);
     free(instruccion_log);
     free(parametros_log);
+    return paquete;
 }
 
 bool chequear_interrupciones()
@@ -210,12 +221,20 @@ bool chequear_interrupciones()
     return hay_interrupciones;
 }
 
-t_contexto *obtener_contexto_de_ejecucion(uint32_t pid)
+void obtener_contexto_de_ejecucion(uint32_t pid)
 {
     t_paquete *paquete = crear_paquete(OBTENER_CONTEXTO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer, pid);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-    return NULL;
+}
+
+void desalojar_proceso()
+{
+    guardar_contexto();
+    pthread_mutex_lock(&g_mx_estado_cpu);
+    g_cpu_ocupada = false;
+    pthread_mutex_unlock(&g_mx_estado_cpu);
+    g_pid_en_ejecucion = -1;
 }
