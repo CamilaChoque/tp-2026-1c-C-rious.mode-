@@ -164,6 +164,7 @@ t_contexto* armar_contexto_con_pcb (t_pcb_memoria* pcb){
     t_contexto* auxiliar = malloc (sizeof(t_contexto));
     auxiliar->pid = pcb->pid;
     auxiliar->registros = &(pcb->registros);
+    auxiliar->tabla_segmentos = crear_lista_segmentos_para_cpu(pcb->tabla_de_segmentos);
     return auxiliar;
 }
 
