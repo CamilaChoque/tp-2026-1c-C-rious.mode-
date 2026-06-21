@@ -135,6 +135,8 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
     {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PID no encontrado al actualizar contexto");
+        list_destroy_and_destroy_elementS(contexto_recibido->tabla_segmentos->segmentos, free);
+        free(contexto_recibido->tabla_segmentos);
         free(contexto_recibido->registros);
         free(contexto_recibido);
         return;
@@ -142,6 +144,8 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
     pcb->registros = *(contexto_recibido->registros);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
+    list_destroy_and_destroy_elements(contexto_recibido->tabla_segmentos->segmentos, free);
+    free(contexto_recibido->tabla_segmentos);
     free(contexto_recibido->registros);
     free(contexto_recibido);
 }
@@ -165,3 +169,7 @@ t_list* crear_lista_segmentos_para_cpu (t_list* tabla_de_segmentos){
     t_list* nueva_lista = list_map(nueva_lista, transformar_segmento_para_cpu);
     return nueva_lista;
 }
+
+/*void actualizar_tabla_segmentos_de_contexto(t_list* tabla_cpu, t_list* tabla_km){
+
+}*/
