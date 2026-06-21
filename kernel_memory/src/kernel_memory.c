@@ -1,10 +1,10 @@
 #include "../include/kernel_memory.h"
 
-//sockets
+//sockets, los cpu, ms y swap los podriamos sacar
 int socket_servidor;
 int socket_cpu;
 int socket_memory_stick;
-int socket_kernel_scheduler;
+int socket_kernel_scheduler = -1;
 int socket_swap;
 //config 
 t_config *config;
@@ -124,6 +124,7 @@ void *atender_cliente(void *arg)
     case KERNEL_SCHEDULER:
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
         log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d\n", socket_cliente);
+        socket_kernel_scheduler = socket_cliente;
         atender_kernel_scheduler(socket_cliente);
         break;
 
@@ -135,8 +136,8 @@ void *atender_cliente(void *arg)
 
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
         monitor_agregar_memory_stick_lista (ms);
-        enviar_op_code(socket_kernel_scheduler, HAY_MEMORIA);
-
+        if(socket_kernel_scheduler != -1) enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
+        else log_debug(logger, "no se envia info al kernel scheduler, dado que no se conecto.");
         log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
         break;
 

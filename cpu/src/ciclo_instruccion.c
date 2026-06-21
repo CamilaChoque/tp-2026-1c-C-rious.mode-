@@ -26,7 +26,7 @@ void ejecutar_proceso()
         pthread_mutex_unlock(&g_mx_instruccion_a_ejecutar);
 
         // Fase Execute: Ejecuto la instrucción correspondiente y actualizo el PC
-        t_paquete *paquete_syscall  = execute(instruccion_a_ejecutar);
+        t_paquete *paquete_syscall = execute(instruccion_a_ejecutar);
 
         // Fase Check Interrupt: Verifico interrupciones y actúo en consecuencia.
         if (paquete_syscall != NULL)
@@ -41,18 +41,33 @@ void ejecutar_proceso()
         }
         else
         {
-            bool hay_interrupciones = chequear_interrupciones(); 
+            bool hay_interrupciones = chequear_interrupciones();
             continuar_ejecutando = !hay_interrupciones;
             if (!continuar_ejecutando)
             {
                 desalojar_proceso();
+                pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
+                if (g_respuesta_por_desalojo != HANDSHAKE_ERROR)
+                {
+                    op_code oc_desalojo = g_respuesta_por_desalojo;
+                    pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
+                    t_paquete *respuesta_desalojo = crear_paquete(oc_desalojo);
+                    agregar_uint32_a_buffer(respuesta_desalojo->buffer, pid);
+                    enviar_paquete(respuesta_desalojo, socket_kernel_scheduler);
+                    eliminar_paquete(respuesta_desalojo);
+                    pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
+                    g_respuesta_por_desalojo = HANDSHAKE_ERROR;
+                    pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
+                }
             }
         }
 
         string_array_destroy(instruccion_a_ejecutar->args);
     }
 
+    pthread_mutex_lock(&g_mx_estado_cpu);
     g_cpu_ocupada = false;
+    pthread_mutex_unlock(&g_mx_estado_cpu);
     pthread_mutex_lock(&g_mx_interrupciones);
     g_interrupciones_pendientes = false;
     pthread_mutex_unlock(&g_mx_interrupciones);
@@ -217,6 +232,8 @@ void obtener_contexto_de_ejecucion(uint32_t pid)
 void desalojar_proceso()
 {
     guardar_contexto();
+    pthread_mutex_lock(&g_mx_estado_cpu);
     g_cpu_ocupada = false;
+    pthread_mutex_unlock(&g_mx_estado_cpu);
     g_pid_en_ejecucion = -1;
 }

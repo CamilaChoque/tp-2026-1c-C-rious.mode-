@@ -38,6 +38,10 @@ uint32_t g_tam_max_segmento;
 sem_t sem_operacion_memoria;
 void *g_buffer_consolidado_mmu;
 
+op_code g_respuesta_por_desalojo;
+sem_t g_sem_proceso_desalojado;
+pthread_mutex_t g_mx_respuesta_por_desalojo;
+
 int main(int argc, char *argv[])
 {
     // Verificar que se hayan proporcionado los argumentos necesarios
@@ -84,9 +88,13 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&g_mx_estado_cpu, NULL);
     pthread_mutex_init(&g_mx_interrupciones, NULL);
     pthread_mutex_init(&g_mx_instruccion_a_ejecutar, NULL);
+    pthread_mutex_init(&g_mx_respuesta_por_desalojo, NULL);
     sem_init(&sem_contexto, 0, 0);
     sem_init(&sem_instruccion_obtenida, 0, 0);
     sem_init(&sem_operacion_memoria, 0, 0);
+    sem_init(&g_sem_proceso_desalojado, 0, 0);
+
+    g_respuesta_por_desalojo = HANDSHAKE_ERROR;
 
     g_cpu_ocupada = false;
     g_interrupciones_pendientes = false;
