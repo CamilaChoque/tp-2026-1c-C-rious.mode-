@@ -665,6 +665,16 @@ void *atender_memoria(void *arg)
             case PROCESO_CREADO:
             {
                 sem_post(&sem_proceso_creado);
+                uint32_t pid_recibido = recv_pid(socket);
+                log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pid_recibido);
+
+                pthread_mutex_lock(&mtx_exec);
+                bool no_hay_exec = list_is_empty(l_exec);
+                if(!no_hay_exec){
+                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,pid_recibido);
+                    pasar_a_ready(proceso_obtenido);
+                }
+                pthread_mutex_unlock(&mtx_exec);
                 break;
             }
 
