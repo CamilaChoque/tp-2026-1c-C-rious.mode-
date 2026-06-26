@@ -119,6 +119,13 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_MUTEX_CREATE:
             {
+                if(cpu_actual!=NULL){
+                    pthread_mutex_lock(&mtx_cpus);
+                    cpu_actual->estado = LIBRE;
+                    cpu_actual->proceso_actual = NULL;
+                    pthread_mutex_unlock(&mtx_cpus);
+                    sem_post(&sem_hay_cpu_libre);
+                }
 
                 t_mutex *contexto = recv_contexto_mutex(socket);
 
@@ -127,12 +134,27 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
+                pthread_mutex_unlock(&mtx_exec);
+
                 mutex_create(contexto);
+                pasar_a_ready(proceso);
+
+                
                 break;
                 
             }
             case SYSCALL_MUTEX_UNLOCK:
             {
+                if(cpu_actual!=NULL){
+                    pthread_mutex_lock(&mtx_cpus);
+                    cpu_actual->estado = LIBRE;
+                    cpu_actual->proceso_actual = NULL;
+                    pthread_mutex_unlock(&mtx_cpus);
+                    sem_post(&sem_hay_cpu_libre);
+                }
+                
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -143,6 +165,13 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_MUTEX_LOCK:
             {
+                if(cpu_actual!=NULL){
+                    pthread_mutex_lock(&mtx_cpus);
+                    cpu_actual->estado = LIBRE;
+                    cpu_actual->proceso_actual = NULL;
+                    pthread_mutex_unlock(&mtx_cpus);
+                    sem_post(&sem_hay_cpu_libre);
+                }
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -277,11 +306,19 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine
             {
+                if(cpu_actual!=NULL){
+                    pthread_mutex_lock(&mtx_cpus);
+                    cpu_actual->estado = LIBRE;
+                    cpu_actual->proceso_actual = NULL;
+                    pthread_mutex_unlock(&mtx_cpus);
+                    sem_post(&sem_hay_cpu_libre);
+                }
                 t_cxt_init *contexto = recv_contexto_init(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                
                 crear_proceso(contexto->prioridad, contexto->path_intrucciones);
                 break;
             }
