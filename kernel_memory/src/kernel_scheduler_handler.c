@@ -8,7 +8,15 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
         op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
         switch (codigo_operacion)
         {
-            case OBTENER_PATH:
+            case CREAR_SEGMENTO:{
+                t_buffer * buffer = obtener_buffer(socket_kernel_scheduler);
+                uint32_t pid = leer_uint32_de_buffer(buffer);
+                uint32_t id = leer_uint32_de_buffer(buffer);
+                uint32_t tamanio = leer_uint32_de_buffer(buffer);
+                crear_segmento(socket_kernel_scheduler,pid,id,tamanio);
+                break;
+            }
+            case CREAR_PROCESO:
 	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
                 obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path);
                 liberar_buffer(buffer_obtener_path);

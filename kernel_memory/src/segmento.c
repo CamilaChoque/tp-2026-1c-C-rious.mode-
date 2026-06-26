@@ -258,6 +258,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     }
     
     //verifico si el tamaño que piden es mayor al que tengo en memoria
+    log_info(logger,"aqui memoria tamanio: %d",memoria_sistema->tamanio_total); //borrar
     if(tamanio > memoria_sistema->tamanio_total)
     {
         log_error(logger, "Segmento mayor al tamaño total de memoria");

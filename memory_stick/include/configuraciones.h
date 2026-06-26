@@ -6,9 +6,13 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include "../../utils/include/utils.h"
+#include "../../utils/include/serializacion.h"
 
 extern pthread_mutex_t mx_memoria;
+
 extern void *g_memory;
+extern uint32_t g_memory_size;
+
 
 typedef struct
 {
