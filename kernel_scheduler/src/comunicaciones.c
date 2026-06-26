@@ -154,7 +154,7 @@ void *atender_cpu(void *arg)
                     pthread_mutex_unlock(&mtx_cpus);
                     sem_post(&sem_hay_cpu_libre);
                 }
-                
+
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -708,7 +708,7 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_exec);
                 bool no_hay_exec = list_is_empty(l_exec);
                 if(!no_hay_exec){
-                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,pid_recibido);
+                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&pid_recibido);
                     pasar_a_ready(proceso_obtenido);
                 }
                 pthread_mutex_unlock(&mtx_exec);
