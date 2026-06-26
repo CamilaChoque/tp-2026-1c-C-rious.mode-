@@ -21,12 +21,15 @@ void planificador_largo_plazo(){
         pcb=(t_pcb*)queue_pop(cola_new);
         pthread_mutex_unlock(&mtx_new);
 
-        op_code operacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
-        if(operacion==PROCESO_CREADO){
-            pasar_a_ready(pcb);
+        //op_code operacion = enviar_proceso_a_km(pcb, pcb->path_instrucciones);
+        enviar_proceso_a_km(pcb, pcb->path_instrucciones);
+        sem_wait(&sem_proceso_creado);
+        pasar_a_ready(pcb);
+        /*if(operacion==PROCESO_CREADO){
+            
         }else{
             pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
-        }
+        }*/
     }
 }
 

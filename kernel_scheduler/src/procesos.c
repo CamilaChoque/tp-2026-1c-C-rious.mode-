@@ -30,14 +30,13 @@ t_pcb *crear_proceso(uint8_t prioridad, char *path)
     pthread_mutex_unlock(&mtx_new);
 
     sem_post(&sem_hay_proceso_new);
-    log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pcb->pid);
-
+    enviar_proceso_a_km(pcb,pcb->path_instrucciones);
     return pcb;
 }
 
-op_code enviar_proceso_a_km(t_pcb *pcb, char *path_instrucciones)
+void enviar_proceso_a_km(t_pcb *pcb, char *path_instrucciones)
 {
-    t_paquete *paquete = crear_paquete(OBTENER_PATH);
+    t_paquete *paquete = crear_paquete(CREAR_PROCESO);
     uint32_t len_path = (uint32_t)(strlen(path_instrucciones) + 1);
     paquete->buffer = crear_buffer((sizeof(uint32_t) * 2) + len_path);
 
@@ -46,12 +45,6 @@ op_code enviar_proceso_a_km(t_pcb *pcb, char *path_instrucciones)
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-
-    // op_code respuesta_km = recibir_operacion(socket_kernel_memory);
-
-    sem_wait(&sem_proceso_creado);
-    op_code respuesta_km = PROCESO_CREADO;
-    return respuesta_km;
 }
 
 t_cpu *despachar_proceso(t_pcb *pcb)
