@@ -158,6 +158,7 @@ t_pcb_memoria *buscar_en_lista_por_pid(t_list *lista_procesos, uint32_t pid_busc
 t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
 {
     t_contexto *auxiliar = malloc(sizeof(t_contexto));
+    auxiliar->registros = = malloc(sizeof(t_registros));
     auxiliar->pid = pcb->pid;
     auxiliar->registros = &(pcb->registros);
     auxiliar->tabla_segmentos = malloc(sizeof(auxiliar->tabla_segmentos));
