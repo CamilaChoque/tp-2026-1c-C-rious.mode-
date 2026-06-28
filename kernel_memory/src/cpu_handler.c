@@ -137,7 +137,7 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
         liberar_contexto(contexto_recibido);
         return;
     }
-    pcb->registros = *(contexto_recibido->registros);
+    pcb->registros = contexto_recibido->registros;
     actualizar_segmentos_con_contexto(contexto_recibido->tabla_segmentos->segmentos, pcb);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
