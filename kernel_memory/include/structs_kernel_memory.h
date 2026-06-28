@@ -7,7 +7,7 @@
 typedef struct
 {
     uint32_t pid;
-    t_registros registros;
+    t_registros* registros;
     t_list *instrucciones;
     t_list *tabla_de_segmentos; //lista de segmentos
 
