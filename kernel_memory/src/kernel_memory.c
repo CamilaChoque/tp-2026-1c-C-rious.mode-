@@ -132,6 +132,7 @@ void *atender_cliente(void *arg)
         log_info(logger, "Memory Stick conectado");
         t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
         uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
+        log_info("recv tamanio: %d",tamanio_ms); //a borrar
         liberar_buffer(buffer_memory_stick);
 
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);

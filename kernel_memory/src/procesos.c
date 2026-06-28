@@ -10,6 +10,7 @@
 t_list *obtener_lista_de_instrucciones(char *path_relativo, char *basepath)
 {
     char *path_completo = concatenar_paths(path_relativo, basepath);
+    log_info(logger, "Path completo: %s", path_completo);
     if (path_completo == NULL)
     {
         return NULL;

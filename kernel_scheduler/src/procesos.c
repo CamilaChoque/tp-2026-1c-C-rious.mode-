@@ -30,17 +30,16 @@ t_pcb *crear_proceso(uint8_t prioridad, char *path)
     pthread_mutex_unlock(&mtx_new);
 
     sem_post(&sem_hay_proceso_new);
-    enviar_proceso_a_km(pcb,pcb->path_instrucciones);
     return pcb;
 }
 
-void enviar_proceso_a_km(t_pcb *pcb, char *path_instrucciones)
+void enviar_proceso_a_km(t_pcb *pcb_nuevo, char *path_instrucciones)
 {
     t_paquete *paquete = crear_paquete(CREAR_PROCESO);
     uint32_t len_path = (uint32_t)(strlen(path_instrucciones) + 1);
     paquete->buffer = crear_buffer((sizeof(uint32_t) * 2) + len_path);
 
-    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pcb->pid);
+    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pcb_nuevo->pid);
     agregar_string_a_buffer(paquete->buffer, len_path, path_instrucciones);
 
     enviar_paquete(paquete, socket_kernel_memory);

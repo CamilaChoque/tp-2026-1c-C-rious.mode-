@@ -101,12 +101,12 @@ void *atender_cpu(void *arg)
     int socket = *(int *)arg;
     free(arg);
 
-    log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
-
     pthread_mutex_lock(&mtx_cpus);
     t_cpu *cpu_actual = (t_cpu *)obtener_elemento(cpus_conectadas, por_cpu, &socket);
     pthread_mutex_unlock(&mtx_cpus);
     
+    log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
+
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
@@ -320,6 +320,14 @@ void *atender_cpu(void *arg)
                 }
                 
                 crear_proceso(contexto->prioridad, contexto->path_intrucciones);
+
+                pthread_mutex_lock(&mtx_exec);
+                bool no_hay_exec = list_is_empty(l_exec);
+                if(!no_hay_exec){
+                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&(contexto->pid));
+                    pasar_a_ready(proceso_obtenido);
+                }
+                pthread_mutex_unlock(&mtx_exec);
                 break;
             }
             case SYSCALL_EXIT:
@@ -705,13 +713,7 @@ void *atender_memoria(void *arg)
                 uint32_t pid_recibido = recv_pid(socket);
                 log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pid_recibido);
 
-                pthread_mutex_lock(&mtx_exec);
-                bool no_hay_exec = list_is_empty(l_exec);
-                if(!no_hay_exec){
-                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&pid_recibido);
-                    pasar_a_ready(proceso_obtenido);
-                }
-                pthread_mutex_unlock(&mtx_exec);
+                
                 break;
             }
 
@@ -795,7 +797,7 @@ void *atender_memoria(void *arg)
             default:
             {
                 log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
-                break;
+                return NULL;
             }
                 
         }
