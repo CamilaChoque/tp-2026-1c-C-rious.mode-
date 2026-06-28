@@ -138,7 +138,7 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
         return;
     }
     pcb->registros = *(contexto_recibido->registros);
-    actualizar_segmentos_con_contexto(contexto_recibido->tabla_segmentos->segmentos, pcb->tabla_de_segmentos);
+    actualizar_segmentos_con_contexto(contexto_recibido->tabla_segmentos->segmentos, pcb);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
     liberar_contexto(contexto_recibido);
@@ -160,7 +160,7 @@ void* transformar_segmento_para_cpu (void* segmento_original){
 }
 
 t_list* crear_lista_segmentos_para_cpu (t_list* tabla_de_segmentos){
-    t_list* nueva_lista = list_map(nueva_lista, transformar_segmento_para_cpu);
+    t_list* nueva_lista = list_map(tabla_de_segmentos, transformar_segmento_para_cpu);
     return nueva_lista;
 }
 
@@ -171,6 +171,19 @@ void liberar_contexto(t_contexto* contexto){
     free(contexto);
 }
 
-void actualizar_segmentos_con_contexto(t_list* lista_seg_cpu, t_list* lista_seg_km){
-//logica, para cada segmento de la lista de cpu, 
+void actualizar_segmentos_con_contexto(t_list* lista_seg_cpu, t_pcb_memoria* pcb){
+
+    if (lista_seg_cpu == NULL || pcb == NULL) return;
+
+    int tamanio_lista = list_size(lista_seg_cpu);
+
+    for(int i = 0; i<tamanio_lista; i++){
+        t_segmento* seg_cpu = list_get(lista_seg_cpu, i);
+        segmento_t* seg_km = buscar_segmento_por_id(pcb, seg_cpu->id);
+
+        if (seg_km == NULL) continue;
+
+        seg_km->base = seg_cpu->base;
+        seg_km->tamanio = seg_cpu->limite - seg_cpu->base + 1 ;
+    }
 }
