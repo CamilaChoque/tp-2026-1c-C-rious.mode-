@@ -47,7 +47,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 uint32_t pid = leer_uint32_de_buffer(buffer);
                 uint32_t id_segmento = leer_uint32_de_buffer(buffer);
                 uint32_t tamanio = leer_uint32_de_buffer(buffer);
-                destruir_buffer(buffer);
+                liberar_buffer(buffer);
                 crear_segmento(socket_kernel_scheduler, pid, id_segmento, tamanio);
                 break;
             
