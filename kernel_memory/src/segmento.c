@@ -287,7 +287,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
         actualizar_memoria_libre(tamanio);
         pthread_mutex_unlock(&memoria_sistema->mutex);
         log_info(logger, "## PID: %u - Segmento Creado %u - Tamaño: %u", pid, id_segmento, tamanio);
-        enviar_op_code(socket_kernel_scheduler, SEGMENTO_CREADO);
+        enviar_paquete_con_pid_mutex (socket_kernel_scheduler, SEGMENTO_CREADO, pid, mutex_envio_ks);
         return;
     }
     // si no hay hueco contiguo disponible 
@@ -341,7 +341,7 @@ void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_se
             consolidar_huecos();
             pthread_mutex_unlock(&memoria_sistema->mutex);
             log_info(logger, "## PID: %u - Segmento Eliminado %u", pid, id_segmento);
-            enviar_op_code(socket_kernel_scheduler, SEGMENTO_ELIMINADO);
+            enviar_paquete_con_pid_mutex (socket_kernel_scheduler, SEGMENTO_ELIMINADO, pid, mutex_envio_ks);
             return;
         }
     }
