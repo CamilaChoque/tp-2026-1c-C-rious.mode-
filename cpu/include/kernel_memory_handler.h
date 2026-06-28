@@ -19,6 +19,8 @@ extern int socket_kernel_memory;
 extern t_list *lista_memory_sticks;
 extern pthread_mutex_t g_mx_lista_memory_sticks;
 
+extern t_contexto *g_contexto;
+
 /**
  * @brief Estructura del memory stick.
  */
