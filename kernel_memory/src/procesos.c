@@ -46,18 +46,6 @@ FILE *validar_y_abrir_archivo(char *path_completo)
     }
     return archivo;
 }
-/*struct stat info_archivo;
-//comprueba existencia de la ruta
-if (stat(path_completo, &info_archivo) == -1) {
-    perror("Error: La ruta no existe o es inválida");
-    return NULL;
-}
-//comprueba si es un archivo
-if (!S_ISREG(info_archivo.st_mode)) {
-    printf("Error: La ruta existe, pero no es un archivo (es un directorio u otro tipo).\n");
-    return NULL;
-}
-*/
 
 /**
  * @brief agarra dos paths y los une
@@ -172,7 +160,8 @@ t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
     t_contexto *auxiliar = malloc(sizeof(t_contexto));
     auxiliar->pid = pcb->pid;
     auxiliar->registros = &(pcb->registros);
-    auxiliar->tabla_segmentos = crear_lista_segmentos_para_cpu(pcb->tabla_de_segmentos);
+    auxiliar->tabla_segmentos = malloc(sizeof(auxiliar->tabla_segmentos));
+    auxiliar->tabla_segmentos->segmentos = crear_lista_segmentos_para_cpu(pcb->tabla_de_segmentos);
     return auxiliar;
 }
 

@@ -61,7 +61,8 @@ void obtener_contexto_handler(int socket_cliente, t_buffer *buffer, t_list *list
     t_contexto *contexto = armar_contexto_con_pcb(auxiliar);
     pthread_mutex_unlock(&mutex_procesos);
     enviar_contexto(socket_cliente, contexto);
-    list_destroy_and_destroy_elements(contexto->tabla_segmentos, free);
+    list_destroy_and_destroy_elements(contexto->tabla_segmentos->segmentos, free);
+    free(contexto->tabla_segmentos);
     free(contexto);
 }
 
@@ -142,6 +143,7 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
         return;
     }
     pcb->registros = *(contexto_recibido->registros);
+    actualizar_segmentos_con_contexto(contexto_recibido->tabla_segmentos->segmentos, pcb->tabla_de_segmentos);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
     list_destroy_and_destroy_elements(contexto_recibido->tabla_segmentos->segmentos, free);
@@ -170,6 +172,6 @@ t_list* crear_lista_segmentos_para_cpu (t_list* tabla_de_segmentos){
     return nueva_lista;
 }
 
-/*void actualizar_tabla_segmentos_de_contexto(t_list* tabla_cpu, t_list* tabla_km){
+void actualizar_segmentos_con_contexto(t_list* lista_seg_cpu, t_list* lista_seg_km){
 
-}*/
+}
