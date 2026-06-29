@@ -1,7 +1,7 @@
 #define CPU_HANDLER_H_
 #define CPU_HANDLER_H_
 
-#include "handlers.h"
+#include "admin_mutex.h"
 
 typedef struct
 {

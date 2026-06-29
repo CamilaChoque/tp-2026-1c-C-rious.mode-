@@ -1,5 +1,9 @@
 #include "../include/admin_mutex.h"
 #include "../include/planificacion.h"
+#include "../../utils/include/utils.h"
+#include "estructuras.h"
+#include "evaluaciones.h"
+
 t_list* l_mutex_syscall;
 
 void mutex_create(t_mutex* pedido){

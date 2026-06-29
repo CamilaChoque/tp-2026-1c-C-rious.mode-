@@ -1,10 +1,6 @@
-#ifndef SEMAFOROS_H
-#define SEMAFOROS_H
+#ifndef ADMIN_MUTEX_H
+#define ADMIN_MUTEX_H
 
-
-#include "../../utils/include/utils.h"
-#include "estructuras.h"
-#include "evaluaciones.h"
 
 
 void mutex_create(t_mutex* pedido);

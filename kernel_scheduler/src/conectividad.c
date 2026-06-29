@@ -1,4 +1,4 @@
-#include "../include/comunicaciones.h"
+#include "../include/conectividad.h"
 #include "../include/serializacion.h"
 #include "../include/kernel_memory_handler.h
 #include "../include/cpu_handler.h"

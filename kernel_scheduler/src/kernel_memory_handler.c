@@ -1,5 +1,6 @@
 
 #include "../include/kernel_memory_handler.h"
+#include "../include/handlers.h"
 
 void *atender_memoria(void *arg)
 {

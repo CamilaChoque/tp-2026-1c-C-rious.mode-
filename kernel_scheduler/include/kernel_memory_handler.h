@@ -1,8 +1,6 @@
 #ifndef KERNEL_MEMORY_HANDLER_H_
 #define KERNEL_MEMORY_HANDLER_H_
 
-#include "handlers.h"
-
 typedef struct
 {
     u_int32_t pid;
