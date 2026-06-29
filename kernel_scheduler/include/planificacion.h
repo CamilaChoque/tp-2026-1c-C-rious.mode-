@@ -3,8 +3,8 @@
 
 #include "../../utils/include/utils.h"
 #include "config_kernel_scheduler.h"
-#include "comunicaciones.h"
-#include "evaluaciones.h"
+//#include "comunicaciones.h" //revisar
+#include "evaluaciones.h" //revisar
 
 
 void resolver_bloqueo();
