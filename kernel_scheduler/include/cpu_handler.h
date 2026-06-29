@@ -3,8 +3,8 @@
 
 #include "admin_mutex.h"
 #include "../include/comunicaciones.h"
-#include "../include/estructuras.h"
 #include "../include/config_kernel_scheduler.h" 
+#include "../include/estructuras.h"
 
 void *atender_cpu(void *arg);
 t_mutex *recv_contexto_mutex(int socket_cliente);

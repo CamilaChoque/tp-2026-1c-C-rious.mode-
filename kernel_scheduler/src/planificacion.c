@@ -1,6 +1,7 @@
 #include "../include/planificacion.h"
 #include "../include/serializacion.h"
 #include "../include/evaluaciones.h"
+#include "../include/procesos.h"
 
 
 void ejecutar_algoritmo(t_pcb* pcb);
