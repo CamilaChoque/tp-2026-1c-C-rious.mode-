@@ -1,0 +1,154 @@
+#include "../include/io_handler.h"
+
+void *atender_io(void *arg)
+{
+    t_io *io = (t_io *)arg;
+    int socket = io->socket_fd;
+
+    log_info(logger, "Se conecto io %d al kernel en socket %d",io->io_id, socket);
+    pthread_mutex_lock(&mtx_ios);
+    t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io, &socket);
+    pthread_mutex_unlock(&mtx_ios);
+
+    while (1)
+    {
+        op_code cod_op = recibir_operacion(socket);
+        /*
+        no se usa mas adelante asi que no es necesario
+        uint32_t pid = recv_pid(socket);
+        pthread_mutex_lock(&mtx_block);
+        t_pcb* proceso = (t_pcb*) obtener_elemento(l_block,por_pid,&pid);
+        pthread_mutex_unlock(&mtx_block);
+        */
+
+        if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break; 
+
+        switch (cod_op)
+        {
+            case FIN_IO_STDIN:
+            {
+                uint32_t pid_obtenido = recv_pid(socket);
+                pthread_mutex_lock(&mtx_block);
+                t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
+                pthread_mutex_unlock(&mtx_block);
+
+
+                if(io_actual->proceso_actual->pid==pid_obtenido){
+                    t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
+
+                    t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
+                    pedido->pid = pid_obtenido;
+                    pedido->caracteres_leidos = recv_string(socket);
+                    pedido->direc_fisica = contexto_del_proceso->direc_fisica;
+
+                    log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
+                    enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
+                }else{
+                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                    pthread_mutex_lock(&mtx_block);
+                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
+                    pthread_mutex_unlock(&mtx_block);
+                    if(proceso_obtenido!=NULL){
+                        pasar_a_exit(proceso_obtenido,NULL,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                    }
+                    
+                }
+                
+                break;
+            }
+            case FIN_IO_SLEEP:
+            case FIN_IO_STDOUT:{
+                uint32_t pid_obtenido = recv_pid(socket);
+                if(io_actual->proceso_actual->pid==pid_obtenido)
+                {
+                    pthread_mutex_lock(&mtx_block);
+                    t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
+                    pthread_mutex_unlock(&mtx_block);
+
+                    if(proceso_extraido != NULL && proceso_extraido->h_espera != 0)
+                    {
+                        pthread_cancel(proceso_extraido->h_espera);
+                        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                    }
+
+                    if(proceso_extraido->contexto_io != NULL)
+                    {
+                        free(proceso_extraido->contexto_io);
+                        proceso_extraido->contexto_io = NULL;
+                    }
+                    
+                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
+                    if(proceso_extraido->estado==BLOCK){
+                        pasar_a_ready(proceso_extraido);
+                    }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
+                        log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",io_actual->proceso_actual->pid);
+                        pasar_a_susp_ready(proceso_extraido);
+                    }
+
+                }else{
+                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                    pthread_mutex_lock(&mtx_block);
+                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
+                    pthread_mutex_unlock(&mtx_block);
+                    if(proceso_obtenido!=NULL){
+                        pasar_a_exit(proceso_obtenido,NULL,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                    }
+                    
+                }
+                break;
+            }
+            default:
+            {
+                log_error(logger, "Operacion desconocida desde IO socket %d", socket);
+                break;
+            }
+        }
+
+        if(cod_op == FIN_IO_STDIN || cod_op == FIN_IO_SLEEP || cod_op == FIN_IO_STDOUT)
+        {
+            io_actual->proceso_actual = NULL;
+            io_actual->estado = LIBRE;
+
+            atender_siguiente_en_espera(io_actual->io_id);
+        }
+
+    }
+        
+        log_info(logger, "IO desconectada, socket %d", socket);
+        
+        //preparamos datos para liberarlo
+        t_pcb *proceso_afectado=NULL;
+        if(io_actual->proceso_actual != NULL){ //por si se descontecto sin tener un proceso asignaod
+            uint32_t pid_afectado = io_actual->proceso_actual->pid;
+            pthread_mutex_lock(&mtx_block);
+            proceso_afectado= extraer_elemento(l_block,por_pid,&pid_afectado);
+            pthread_mutex_unlock(&mtx_block);
+        }
+        pthread_mutex_lock(&mtx_ios);
+        t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,io_actual);
+        pthread_mutex_unlock(&mtx_ios);
+
+        free(io_desconectada);
+        pasar_a_exit(proceso_afectado,NULL,"desconexión de io");
+        close(socket);
+        return NULL;
+}
+
+void atender_siguiente_en_espera(op_code operacion_liberada)
+{
+
+    // buscamos al 1er proceso que este esperando esa peticion
+    pthread_mutex_lock(&mtx_block);
+    t_pcb *proceso = extraer_elemento(l_block, por_operacion, &operacion_liberada);
+    pthread_mutex_unlock(&mtx_block);
+    if(proceso!=NULL){
+        enviar_IO(operacion_liberada, proceso->contexto_io);
+    }else{
+        pthread_mutex_lock(&mtx_ios);
+        t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io_id, &operacion_liberada);
+        pthread_mutex_unlock(&mtx_ios);
+        io_actual->estado=LIBRE;
+        io_actual->proceso_actual=NULL;
+    }
+    
+}

@@ -17,7 +17,7 @@ extern uint32_t pid_a_buscar;
 extern int socket_a_buscar;
 
 void *atender_cliente(void *arg);
-void *atender_io(void *arg);
+
 
 void aceptar_conexion(int socket_cliente);
 void iniciar_detencion_cpu(void (*operacion)(void*));
@@ -37,6 +37,6 @@ void enviar_desalojo_compactacion(void* arg);
 void enviar_desalojo_corrupcion(void* arg);
 void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso);
 
-void atender_siguiente_en_espera(op_code peticion);
+
 
 #endif
