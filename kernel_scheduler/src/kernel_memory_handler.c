@@ -1,0 +1,182 @@
+
+#include "../include/kernel_memory_handler.h"
+
+void *atender_memoria(void *arg)
+{
+    int socket = *(int *)arg;
+    socket_kernel_memory = socket;
+    free(arg);
+
+    while (1)
+    {
+        op_code cod_op = recibir_operacion(socket);
+
+        switch (cod_op)
+        {
+
+            case RESPUESTA_LECTURA_MEMORIA: // STDIN
+            {
+                uint32_t pid = recv_pid(socket);
+                t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
+
+                if (proceso != NULL)
+                {
+                    if(proceso->estado==BLOCK)
+                    {
+                        if(proceso->h_espera != 0)
+                        {
+                            pthread_cancel(proceso->h_espera);
+                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
+                        }  
+                        pasar_a_ready(proceso);  
+                        log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
+                    }
+                    else if(proceso->estado==SUSP_BLOCK)
+                    { //mediano-plazo
+                        pasar_a_susp_ready(proceso);
+                        log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
+                    }
+                
+                    
+                }
+                else
+                {
+                    log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", pid);
+                }
+                break;
+            }
+
+            case RESPUESTA_ESCRITURA_MEMORIA: // del STDOUT
+            {
+                t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
+                pedido->pid=recv_pid(socket);
+                pedido->bytes=recv_string(socket);
+                
+                pthread_mutex_lock(&mtx_block);
+                t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pedido->pid);
+                pthread_mutex_unlock(&mtx_block);
+                if(proceso != NULL)
+                {
+                    proceso->contexto_io = (t_pedido_io_stdout*)pedido;
+                    enviar_IO(IO_STDOUT,proceso);
+                } else {
+                    free(pedido);
+                }
+                
+
+                break;
+            }
+
+            case PROCESO_CREADO:
+            {
+                sem_post(&sem_proceso_creado);
+                uint32_t pid_recibido = recv_pid(socket);
+                log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pid_recibido);
+
+                
+                break;
+            }
+
+            case HAY_MEMORIA:{
+                evaluar_el_siguiente_desuspendido();
+                break;   
+            }
+            
+            case SOLICITUD_COMPACTACION:
+            {
+                //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
+                sem_wait(&sem_permitir_planificacion_LP);
+                sem_wait(&sem_permitir_planificacion_CP);
+                iniciar_detencion_cpu(enviar_desalojo_compactacion);
+            }
+            case COMPACTACION_TERMINADA:
+            {
+                //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
+                pthread_mutex_lock(&mtx_cpus);
+                disponibilidad estado_buscado = OCUPADO;
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_estado_en_cpu,&estado_buscado);
+                pthread_mutex_lock(&mtx_cpus);
+                if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
+                    pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                }else{
+                    log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
+                }
+                sem_post(&sem_permitir_planificacion_LP);
+                sem_post(&sem_permitir_planificacion_CP);
+
+                break;
+                    
+            }
+
+            case BLUE_SCREEN_OF_DEATH:{
+                finalizar_procesos();
+                config_destroy(config);
+                log_destroy(logger);
+                exit(EXIT_FAILURE); //finalizamos KS
+            }
+            case SEGMENTO_CREADO:
+            case SEGMENTO_ELIMINADO:{
+                uint32_t pid_recibido = recv_pid(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
+                pthread_mutex_lock(&mtx_cpus);
+                pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                break;
+            }
+            case DES_SUSPENSION_NEGADA:{
+                uint32_t pid_recibido = recv_pid(socket);
+
+                uint32_t *ptr_pid = malloc(sizeof(uint32_t));
+                
+                *ptr_pid = pid_recibido;
+                list_add(pid_susp_evaluados, ptr_pid);
+                if(list_size(pid_susp_evaluados)<list_size(l_susp_ready)){
+                    evaluar_el_siguiente_desuspendido(); //evalua hasta que haya alguno sino no pasa nada
+                }
+                break;
+            }
+            case DES_SUSPENSION_OK:{
+                uint32_t pid_recibido = recv_pid(socket);
+                pthread_mutex_lock(&mtx_susp_ready);
+                t_pcb *proceso = extraer_elemento(l_susp_ready, por_pid, &pid_recibido);
+                pthread_mutex_unlock(&mtx_susp_ready);
+                pasar_a_ready(proceso); 
+                list_clean_and_destroy_elements(pid_susp_evaluados, free);
+                break;
+            }
+
+            case SEGMENTATION_FAULT:
+            case MEMORIA_INSUFICIENTE:{
+                uint32_t pid_recibido = recv_pid(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
+                pthread_mutex_lock(&mtx_cpus);
+                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"OUT_OF_MEMORY");
+                break;
+            }
+            default:
+            {
+                log_warning(logger, "Kernel Memory ha enviado algo erroneo %d.", cod_op);
+                return NULL;
+            }
+                
+        }
+    }
+    return NULL;
+}
+
+void evaluar_el_siguiente_desuspendido(){
+    pthread_mutex_lock(&mtx_susp_ready);
+    t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
+    t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,mayor_prioridad);
+    pthread_mutex_lock(&mtx_susp_ready);
+    //evaluamos si la prioridad de este existe repetidos
+    t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
+
+    if(list_size(con_misma_prioridad)!=1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
+        proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
+        //el proceso no se extrae hasta confirmar que se puede
+    }
+
+    enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid)); 
+}
