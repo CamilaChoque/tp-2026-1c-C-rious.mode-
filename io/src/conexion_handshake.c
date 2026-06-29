@@ -34,20 +34,20 @@ void handshake_con_kernel_scheduler(int socket_kernel_scheduler, op_code io){
     enviar_paquete(paquete,socket_kernel_scheduler);
     eliminar_paquete(paquete);
 
-    respuesta = recibir_operacion(socket_kernel_scheduler);
+    // respuesta = recibir_operacion(socket_kernel_scheduler);
 
-    switch(respuesta){
-        case HANDSHAKE_OK:
-        log_info(logger, "¡Handshake exitoso!");
-        break;
+    // switch(respuesta){
+    //     case HANDSHAKE_OK:
+    //     log_info(logger, "¡Handshake exitoso!");
+    //     break;
 
-        case HANDSHAKE_ERROR:
-        log_error(logger, "El Kernel scheduler rechazó el Handshake.");
-        break;
+    //     case HANDSHAKE_ERROR:
+    //     log_error(logger, "El Kernel scheduler rechazó el Handshake.");
+    //     break;
 
-        default:
-        log_error(logger, "Recibí un código inesperado");
-    }
+    //     default:
+    //     log_error(logger, "Recibí un código inesperado");
+    // }
 }
 
 int conectar_con_ks_handshake(char* ip_kernel_scheduler, char* puerto_kernel_scheduler){
