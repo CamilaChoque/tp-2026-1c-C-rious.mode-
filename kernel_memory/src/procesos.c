@@ -115,7 +115,8 @@ t_pcb_memoria *crear_proceso(uint32_t pid, char *path, char *directorio, t_log *
         return NULL;
     }
     auxiliar->pid = pid;
-    memset(&(auxiliar->registros), 0, sizeof(t_registros));
+    auxiliar->registros = malloc(sizeof(t_registros));
+    memset(auxiliar->registros, 0, sizeof(t_registros));
     auxiliar->instrucciones = obtener_lista_de_instrucciones(path, directorio);
     auxiliar->tabla_de_segmentos = list_create();
     if (auxiliar->instrucciones == NULL)
@@ -161,7 +162,7 @@ t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
     t_contexto *auxiliar = malloc(sizeof(t_contexto));
     auxiliar->registros = malloc(sizeof(t_registros));
     auxiliar->pid = pcb->pid;
-    auxiliar->registros = &(pcb->registros);
+    memcpy(auxiliar->registros, pcb->registros, sizeof(t_registros));
     auxiliar->tabla_segmentos = malloc(sizeof(auxiliar->tabla_segmentos));
     auxiliar->tabla_segmentos->segmentos = crear_lista_segmentos_para_cpu(pcb->tabla_de_segmentos);
     return auxiliar;
