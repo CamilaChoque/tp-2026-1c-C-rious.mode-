@@ -165,6 +165,54 @@ void *atender_memoria(void *arg)
     return NULL;
 }
 
+void enviar_desalojo_compactacion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_interrupcion(cpu,DESALOJAR_POR_COMPACTACION);
+}
+void enviar_desalojo_corrupcion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
+}
+
+void finalizar_procesos(){
+    
+    iniciar_detencion_cpu(enviar_desalojo_corrupcion);
+    
+    pthread_mutex_lock(&mtx_cpus);
+    bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
+    pthread_mutex_unlock(&mtx_cpus);
+    if(estan_libres){
+        list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
+        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod);
+        queue_clean_and_destroy_elements(cola_desalojados_corrupcion,finalizar_proceso_por_bsod);
+        queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
+
+        int i = 0;
+        while(i < cantidad_de_colas)
+        {
+            pthread_mutex_lock(&mtx_colas_ready[i]);
+            queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
+            pthread_mutex_unlock(&mtx_colas_ready[i]);
+
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],finalizar_proceso_por_bsod);
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+
+            i++;
+        }
+    
+    }
+    
+}
+
+void iniciar_detencion_cpu(void (*operacion)(void*)){
+    pthread_mutex_lock(&mtx_cpus);
+    t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
+    list_iterate(cpu_ocupadas,operacion);
+    list_destroy(cpu_ocupadas);
+    pthread_mutex_unlock(&mtx_cpus);
+}
+
 void evaluar_el_siguiente_desuspendido(){
     pthread_mutex_lock(&mtx_susp_ready);
     t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);

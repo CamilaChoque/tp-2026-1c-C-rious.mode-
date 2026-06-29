@@ -1,6 +1,8 @@
 #include "../include/comunicaciones.h"
 #include "../include/serializacion.h"
-
+#include "../include/kernel_memory_handler.h
+#include "../include/cpu_handler.h"
+#include "../include/io_handler.h"
 
 int socket_cpu;
 int socket_io;
@@ -112,48 +114,9 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
-void iniciar_detencion_cpu(void (*operacion)(void*)){
-    pthread_mutex_lock(&mtx_cpus);
-    t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
-    list_iterate(cpu_ocupadas,operacion);
-    list_destroy(cpu_ocupadas);
-    pthread_mutex_unlock(&mtx_cpus);
-}
 
-void finalizar_procesos(){
-    
-    iniciar_detencion_cpu(enviar_desalojo_corrupcion);
-    
-    pthread_mutex_lock(&mtx_cpus);
-    bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
-    pthread_mutex_unlock(&mtx_cpus);
-    if(estan_libres){
-        list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
-        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(cola_desalojados_corrupcion,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
 
-        int i = 0;
-        while(i < cantidad_de_colas)
-        {
-            pthread_mutex_lock(&mtx_colas_ready[i]);
-            queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
-            pthread_mutex_unlock(&mtx_colas_ready[i]);
-
-        pthread_mutex_lock(&mtx_colas_desalojados[i]);
-        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],finalizar_proceso_por_bsod);
-        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
-
-            i++;
-        }
-    
-    }
-    
-}
-
-/*RECEPCIONES*/
-
-uint32_t recv_pid(int socket)
+/*uint32_t recv_pid(int socket)
 {
     t_buffer *buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
     u_int32_t pid;
@@ -165,11 +128,9 @@ uint32_t recv_pid(int socket)
 
     liberar_buffer(buffer);
     return pid;
-}
+}*/
 
-
-
-char* recv_string(int socket){ //generico para reutilizarlo
+/*char* recv_string(int socket){ //generico para reutilizarlo
     t_buffer* buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
     if(buffer->size==0){
         liberar_buffer(buffer);
@@ -184,52 +145,11 @@ char* recv_string(int socket){ //generico para reutilizarlo
     caracteres_leidos[longitud]='\0';
     liberar_buffer(buffer);
     return caracteres_leidos;
-}
-/*ENVIOS*/
-
-void enviar_desalojo_compactacion(void* arg){
-    t_cpu *cpu = (t_cpu*)arg;
-    enviar_interrupcion(cpu,DESALOJAR_POR_COMPACTACION);
-}
-void enviar_desalojo_corrupcion(void* arg){
-    t_cpu *cpu = (t_cpu*)arg;
-    enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
-}
+}*/
 
 
-void enviar_interrupcion(t_cpu *cpu, op_code operacion)
-{
-    t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
-    agregar_uint32_a_buffer(paquete->buffer, cpu->proceso_actual->pid);
 
-    enviar_paquete(paquete, cpu->socket);
-    eliminar_paquete(paquete);
-}
 
-void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso)
-{
-    t_paquete *paquete = crear_paquete(EJECUTAR_PROCESO);
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
-    uint32_t pid_enviar = proceso->pid;
-
-    agregar_uint32_a_buffer(paquete->buffer, pid_enviar);
-    enviar_paquete(paquete, cpu_disponible->socket);
-    eliminar_paquete(paquete);
-}
-
-void cargar_paquete_sleep(t_paquete *paquete, void *arg)
-{
-    t_cxt_sleep *contexto = (t_cxt_sleep *)arg;
-    agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
-    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tiempo);
-}
-void cargar_paquete_stdin(t_paquete *paquete, void *arg)
-{
-    t_cxt_std *contexto = (t_cxt_std *)arg;
-    agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
-    agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
-}
 
 
 

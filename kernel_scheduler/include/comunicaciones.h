@@ -10,7 +10,6 @@
 extern t_list *l_mutex_syscall;
 extern sem_t sem_proceso_creado;
 
-
 extern int socket_cpu;
 extern int socket_io;
 extern uint32_t pid_a_buscar;
@@ -18,10 +17,7 @@ extern int socket_a_buscar;
 
 void *atender_cliente(void *arg);
 
-
 void aceptar_conexion(int socket_cliente);
-void iniciar_detencion_cpu(void (*operacion)(void*));
-void finalizar_procesos();
 
 
 
@@ -30,12 +26,6 @@ void finalizar_procesos();
 
 
 
-void cargar_paquete_stdin(t_paquete *paquete, void *arg);
-void cargar_paquete_sleep(t_paquete *paquete, void *arg);
-void enviar_interrupcion(t_cpu *cpu_trabajando, op_code operacion);
-void enviar_desalojo_compactacion(void* arg);
-void enviar_desalojo_corrupcion(void* arg);
-void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso);
 
 
 
