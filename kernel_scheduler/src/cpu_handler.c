@@ -1,6 +1,8 @@
 #include "../include/cpu_handler.h"
-
+#include "../include/planificacion.h"
 #include "../include/evaluaciones.h"
+#include "../include/procesos.h"
+#include "../include/serializacion.h"
 
 void *atender_cpu(void *arg)
 {

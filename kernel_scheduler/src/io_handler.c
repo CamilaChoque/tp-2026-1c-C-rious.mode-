@@ -1,6 +1,6 @@
 #include "../include/io_handler.h"
 #include "../include/comunicaciones.h"
-
+#include "../include/planificacion.h"
 #include "../include/evaluaciones.h"
 void *atender_io(void *arg)
 {

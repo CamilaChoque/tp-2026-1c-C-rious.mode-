@@ -3,6 +3,7 @@
 #include "../include/comunicaciones.h"
 #include "../include/config_kernel_scheduler.h" 
 #include "../include/evaluaciones.h"
+#include "../include/planificacion.h"
 
 void *atender_memoria(void *arg)
 {

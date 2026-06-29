@@ -3,6 +3,7 @@
 
 #include "../include/estructuras.h"
 #include "../include/config_kernel_scheduler.h"
+#include "../include/comunicaciones.h"
 
 //sector donde estos metodos son usado por mas de un handler
 

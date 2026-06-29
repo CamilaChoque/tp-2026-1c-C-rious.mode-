@@ -1,5 +1,6 @@
 
 #include "../include/comunicaciones.h"
+#include "../include/serializacion.h"
 #include "../include/evaluaciones.h"
 #include "../include/procesos.h"
 
