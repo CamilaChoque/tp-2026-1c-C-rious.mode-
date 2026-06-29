@@ -1,7 +1,8 @@
 #ifndef PROCESOS_H_
 #define PROCESOS_H_
 
-extern sem_t sem_proceso_creado;
+#include "../include/config_kernel_scheduler.h"
+#include "../include/estructuras.h"
 
 t_pcb *crear_proceso(uint8_t prioridad, char *path);
 void enviar_proceso_a_km(t_pcb *pcb_nuevo, char *path_instrucciones);

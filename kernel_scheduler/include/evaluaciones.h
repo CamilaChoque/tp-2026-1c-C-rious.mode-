@@ -1,6 +1,8 @@
 #ifndef EVALUACIONES_H_
 #define EVALUACIONES_H_
 
+#include "../include/estructuras.h"
+
 bool en_io_sleep(void* arg);
 bool en_io_stdin(void* arg);
 bool en_io_stdout(void* arg);

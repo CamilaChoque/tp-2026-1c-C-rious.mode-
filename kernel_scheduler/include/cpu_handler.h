@@ -1,31 +1,10 @@
-#define CPU_HANDLER_H_
+#ifndef CPU_HANDLER_H_
 #define CPU_HANDLER_H_
 
 #include "admin_mutex.h"
-
-typedef struct
-{
-    uint32_t pid;
-    uint32_t id_segmento;
-    uint32_t tamanio;
-} t_cxt_memoria;
-typedef struct
-{
-    uint32_t pid;
-    uint32_t direc_fisica;
-    uint32_t tamanio;
-}t_cxt_std;
-
-typedef struct{
-    uint32_t pid;
-    uint8_t tiempo;
-}t_cxt_sleep;
-typedef struct
-{
-    uint32_t pid;
-    char *path_intrucciones;
-    uint32_t prioridad;
-}t_cxt_init;
+#include "../include/comunicaciones.h"
+#include "../include/estructuras.h"
+#include "../include/config_kernel_scheduler.h" 
 
 void *atender_cpu(void *arg);
 t_mutex *recv_contexto_mutex(int socket_cliente);

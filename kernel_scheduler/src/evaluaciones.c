@@ -1,5 +1,5 @@
 #include "../include/evaluaciones.h"
-#include "../include/estructuras.h"
+
 #include "../include/config_kernel_scheduler.h" 
 
 bool en_io_sleep(void* arg){

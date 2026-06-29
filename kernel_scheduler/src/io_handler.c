@@ -1,6 +1,7 @@
 #include "../include/io_handler.h"
 #include "../include/comunicaciones.h"
 
+#include "../include/evaluaciones.h"
 void *atender_io(void *arg)
 {
     t_io *io = (t_io *)arg;

@@ -1,8 +1,10 @@
 #include "../include/conectividad.h"
 #include "../include/serializacion.h"
-#include "../include/kernel_memory_handler.h
+#include "../include/estructuras.h"
+#include "../include/kernel_memory_handler.h"
 #include "../include/cpu_handler.h"
 #include "../include/io_handler.h"
+
 
 int socket_cpu;
 int socket_io;
@@ -114,38 +116,6 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
-
-
-/*uint32_t recv_pid(int socket)
-{
-    t_buffer *buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
-    u_int32_t pid;
-    if(buffer->size==0){
-        liberar_buffer(buffer);
-        return -1;
-    }
-    leer_buffer(buffer, &(pid), sizeof(u_int32_t));
-
-    liberar_buffer(buffer);
-    return pid;
-}*/
-
-/*char* recv_string(int socket){ //generico para reutilizarlo
-    t_buffer* buffer = obtener_buffer(socket); // bytes del sockets: me tiene que pasar texto y longitud
-    if(buffer->size==0){
-        liberar_buffer(buffer);
-        return NULL;
-    }
-    u_int32_t longitud;
-    leer_buffer(buffer, &longitud, sizeof(u_int32_t));
-
-    char *caracteres_leidos = malloc(longitud + 1);
-
-    leer_buffer(buffer,caracteres_leidos,longitud);
-    caracteres_leidos[longitud]='\0';
-    liberar_buffer(buffer);
-    return caracteres_leidos;
-}*/
 
 
 

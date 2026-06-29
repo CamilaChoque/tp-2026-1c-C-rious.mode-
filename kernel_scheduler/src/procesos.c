@@ -2,8 +2,8 @@
 #include "../include/procesos.h"
 #include "../../utils/include/serializacion.h"
 #include "../include/planificacion.h"
-#include "config_kernel_scheduler.h"
-#include "comunicaciones.h"
+#include "../include/comunicaciones.h"
+#include "../include/evaluaciones.h"
 
 t_pcb *crear_proceso(uint8_t prioridad, char *path)
 {

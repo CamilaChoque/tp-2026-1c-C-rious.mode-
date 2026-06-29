@@ -1,5 +1,6 @@
 #include "../include/cpu_handler.h"
-#include "../include/comunicaciones.h"
+
+#include "../include/evaluaciones.h"
 
 void *atender_cpu(void *arg)
 {

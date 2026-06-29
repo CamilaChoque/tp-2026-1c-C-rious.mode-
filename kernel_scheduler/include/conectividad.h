@@ -4,7 +4,6 @@
 #include "../include/config_kernel_scheduler.h"
 
 extern t_list *l_mutex_syscall;
-extern sem_t sem_proceso_creado;
 
 extern int socket_cpu;
 extern int socket_io;
@@ -15,10 +14,6 @@ void *atender_cliente(void *arg);
 
 void aceptar_conexion(int socket_cliente);
 
-
-
-//uint32_t recv_pid(int socket_cliente);
-//char *recv_string(int socket_cliente);
 
 
 
