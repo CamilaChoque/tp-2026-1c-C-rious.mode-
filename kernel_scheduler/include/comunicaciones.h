@@ -1,10 +1,7 @@
-#ifndef HANDLERS_H_
-#define HANDLERS_H_
+#ifndef COMUNICACIONES_H_
+#define COMUNICACIONES_H_
 
-#include "../../utils/include/utils.h"
-#include "../include/config_kernel_scheduler.h"
-#include "evaluaciones.h"
-#include "../include/planificacion.h"
+
 
 //sector donde estos metodos son usado por mas de un handler
 void enviar_IO(op_code operacion, t_pcb* proceso);

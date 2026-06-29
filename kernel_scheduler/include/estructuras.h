@@ -1,7 +1,6 @@
 #ifndef ESTRUCTURAS_H
 #define ESTRUCTURAS_H
 
-#include "../../utils/include/utils.h"
 
 typedef enum{
     LIBRE,

@@ -1,11 +1,7 @@
 #ifndef CONECTIVIDAD_H_
 #define CONECTIVIDAD_H_
 
-#include "../../utils/include/utils.h"
 #include "../include/config_kernel_scheduler.h"
-#include "estructuras.h"
-#include "procesos.h"
-
 
 extern t_list *l_mutex_syscall;
 extern sem_t sem_proceso_creado;

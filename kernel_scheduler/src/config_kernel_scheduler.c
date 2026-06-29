@@ -110,7 +110,7 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     send(fd_kernel_memory, &presentacion, sizeof(op_code), 0);
 
     op_code respuesta;
-    ssize_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
+    size_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
     if (bytes_recibidos <= 0)
     {
         log_error(logger, "Kernel Memory no respondio o se desconecto.");

@@ -1,5 +1,8 @@
-#include "../include/handlers.h"
-
+#include "../include/config_kernel_scheduler.h"
+#include "../include/comunicaciones.h"
+#include "../include/evaluaciones.h"
+#include "../include/estructuras.h"
+#include "../include/procesos.h"
 
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {

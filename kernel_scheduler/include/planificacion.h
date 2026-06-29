@@ -1,10 +1,9 @@
 #ifndef PLANIFICACION_H_
 #define PLANIFICACION_H_
 
-#include "../../utils/include/utils.h"
 #include "config_kernel_scheduler.h"
-//#include "comunicaciones.h" //revisar
-#include "evaluaciones.h" //revisar
+#include "comunicaciones.h"
+//#include "evaluaciones.h" //revisar
 
 
 void resolver_bloqueo();
