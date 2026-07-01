@@ -24,6 +24,12 @@ typedef struct
     uint32_t* bloques_swap; //para arreglo dinamico si es que ocupa mas de un bloque de swap
 } segmento_t;
 
+typedef struct
+{
+    int socket_cpu;
+    pthread_mutex_t mutex_cpu;
+    uint32_t cpuID;
+} cpu_t;
 
 typedef struct
 {
