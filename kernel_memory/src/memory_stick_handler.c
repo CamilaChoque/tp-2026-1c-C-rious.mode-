@@ -125,7 +125,7 @@ void lectura_memory_stick_general(uint32_t pid, uint32_t direccion_fisica_inicia
         direccion_fisica_actual += bytes_a_leer;
         bytes_leidos += bytes_a_leer; //modifica valores previo a iterar
     }
-    log_info(logger, "## PID: %d - <Lectura> - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica_inicial, tamanio);
+    log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica_inicial, tamanio);
 }
 
 /**
@@ -162,7 +162,7 @@ void lectura_memory_stick_general_mutex(uint32_t pid, uint32_t direccion_fisica_
         direccion_fisica_actual += bytes_a_leer;
         bytes_leidos += bytes_a_leer; //modifica valores previo a iterar
     }
-    log_info(logger, "## PID: %d - <Lectura> - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica_inicial, tamanio);
+    log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica_inicial, tamanio);
 }
 
 /**
@@ -243,7 +243,7 @@ void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, u
         direccion_fisica_actual += bytes_a_escribir;
         bytes_procesados += bytes_a_escribir;
     }
-    log_info(logger, "## PID: %d - <Escritura> - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_inicial, tamanio_total);
+    log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_inicial, tamanio_total);
 }
 
 /**
@@ -280,7 +280,7 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
         direccion_fisica_actual += bytes_a_escribir;
         bytes_procesados += bytes_a_escribir;
     }
-    log_info(logger, "## PID: %d - <Escritura> - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_inicial, tamanio_total);
+    log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_inicial, tamanio_total);
 }
 
 

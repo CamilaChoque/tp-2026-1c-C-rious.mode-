@@ -1,9 +1,7 @@
 #ifndef EVALUACIONES_H_
 #define EVALUACIONES_H_
 
-#include "../../utils/include/utils.h"
-#include "estructuras.h"
-#include "config_kernel_scheduler.h" 
+#include "../include/estructuras.h"
 
 bool en_io_sleep(void* arg);
 bool en_io_stdin(void* arg);

@@ -97,7 +97,7 @@ int chequeo_respuesta_recv(ssize_t bytes_recibidos){
         log_error(logger, "El Kernel memory no respondio o se desconecto");
         return -1;
     }
-    log_info(logger, "recibi el mensaje");
+    log_debug(logger, "recibi el mensaje");
     return 0;
 }
 
@@ -123,7 +123,7 @@ int handshake_con_kernel_memory(int socket_kernel_memory){
     }
     switch(respuesta){
         case HANDSHAKE_OK:
-        log_info(logger, "¡Handshake exitoso!");
+        log_debug(logger, "¡Handshake exitoso!");
         return EXIT_SUCCESS;
         break;
 
@@ -189,7 +189,7 @@ void inicializar_archivo(){
         exit(EXIT_FAILURE);
     }
     
-    log_info(logger, "Archivo SWAP mapeado correctamente en memoria.");
+    log_debug(logger, "Archivo SWAP mapeado correctamente en memoria.");
 }
 
 /**

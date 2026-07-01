@@ -42,6 +42,11 @@ void kernel_memory_handler()
         case HANDSHAKE_OK:
             log_info(logger, "Recibido Handshake OK: %d", operacion);
             break;
+        case INSTRUCCION_FUERA_DE_RANGO:
+        {
+            log_info(logger, "No se pudo recibir el PC: %d", g_contexto->registros->pc);
+            break;
+        }
         default:
             log_error(logger, "Operacion no reconocida: %d", operacion);
             close(socket_kernel_memory);

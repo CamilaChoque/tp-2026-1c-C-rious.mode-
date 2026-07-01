@@ -258,6 +258,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     }
     
     //verifico si el tamaño que piden es mayor al que tengo en memoria
+    log_debug(logger,"aqui memoria tamanio: %d",memoria_sistema->tamanio_total); //borrar
     if(tamanio > memoria_sistema->tamanio_total)
     {
         log_error(logger, "Segmento mayor al tamaño total de memoria");
@@ -339,7 +340,7 @@ void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_se
             free(segmento_removido);
             consolidar_huecos();
             pthread_mutex_unlock(&memoria_sistema->mutex);
-            log_info(logger, "## PID: %u - Segmento Eliminado %u", pid, id_segmento);
+            log_debug(logger, "## PID: %u - Segmento Eliminado %u", pid, id_segmento);
             enviar_paquete_con_pid_mutex (socket_kernel_scheduler, SEGMENTO_ELIMINADO, pid, mutex_envio_ks);
             return;
         }

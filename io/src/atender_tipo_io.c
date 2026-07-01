@@ -5,19 +5,19 @@ void inicio_tipo_de_io(int socket_kernel_scheduler, char* tipo_io){
     if(strcmp(tipo_io, "STDIN") == 0){
         op_code stdin = IO_STDIN;
         handshake_con_kernel_scheduler(socket_kernel_scheduler, stdin);
-        log_info(logger, "Se conecto la io de STDIN");
+        log_debug(logger, "Se conecto la io de STDIN");
         atencion_io_stdin(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "STDOUT") == 0){
         op_code stdout = IO_STDOUT;
         handshake_con_kernel_scheduler(socket_kernel_scheduler, stdout);
-        log_info(logger, "Se conecto la io de STDOUT");
+        log_debug(logger, "Se conecto la io de STDOUT");
         atencion_io_stdout(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "SLEEP") == 0){
         op_code sleep = IO_SLEEP;
         handshake_con_kernel_scheduler(socket_kernel_scheduler, sleep);
-        log_info(logger, "Se conecto la io de SLEEP");
+        log_debug(logger, "Se conecto la io de SLEEP");
         atencion_io_sleep(socket_kernel_scheduler);
     }
     else{
@@ -29,11 +29,11 @@ void inicio_tipo_de_io(int socket_kernel_scheduler, char* tipo_io){
 void atencion_io_stdin(int socket_kernel_scheduler){
     while (1)
     {
-        t_paquete* paquete = obtener_y_chequear_paquete_y_opcode(socket_kernel_scheduler, IO_STDIN);
-        if (paquete == NULL){break;}
+        t_buffer* buffer = obtener_buffer_y_chequear_opcode(socket_kernel_scheduler, IO_STDIN);
+        if (buffer != NULL){
 
-        uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
-        uint32_t cantidad_caracteres = leer_uint32_de_buffer(paquete->buffer);
+        uint32_t pid = leer_uint32_de_buffer(buffer);
+        uint32_t cantidad_caracteres = leer_uint32_de_buffer(buffer);
         
             log_info(logger, "## PID: %d - Inicio de IO", pid);
             log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cantidad_caracteres);
@@ -42,51 +42,52 @@ void atencion_io_stdin(int socket_kernel_scheduler){
         enviar_pid_y_sting_io(socket_kernel_scheduler, pid, cantidad_caracteres, mensaje);
         
         free(mensaje);
-        eliminar_paquete(paquete);
+        liberar_buffer(buffer);
+        }
     }
 }
 
 void atencion_io_stdout(int socket_kernel_scheduler){
     while (1)
     {
-        t_paquete* paquete = obtener_y_chequear_paquete_y_opcode(socket_kernel_scheduler, IO_STDOUT);
-        if (paquete == NULL){break;}
+        t_buffer* buffer = obtener_buffer_y_chequear_opcode(socket_kernel_scheduler, IO_STDOUT);
+        if (buffer != NULL){
 
-        uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
+        uint32_t pid = leer_uint32_de_buffer(buffer);
         uint32_t longitud_string;
-        char* string_a_escribir = leer_string_de_buffer(paquete->buffer, &longitud_string);
+        char* string_a_escribir = leer_string_de_buffer(buffer, &longitud_string);
         
             log_info(logger, "## PID: %d - Inicio de IO", pid);
             log_info(logger, "## PID: %d - %s", pid, string_a_escribir);
-        printf("%s", string_a_escribir);
-        fflush(stdout);
-        log_info(logger, "%s", string_a_escribir);
             log_info(logger, "## PID: %d - Fin de IO", pid);
         op_code codigo_operacion = FIN_IO_STDOUT;
         enviar_pid_io(socket_kernel_scheduler, pid, codigo_operacion);
 
         free(string_a_escribir);
-        eliminar_paquete(paquete);
+        liberar_buffer(buffer);
+        }
     }
 }
 
 void atencion_io_sleep(int socket_kernel_scheduler){
     while (1)
     {
-        t_paquete* paquete = obtener_y_chequear_paquete_y_opcode(socket_kernel_scheduler, IO_SLEEP);
-        if (paquete == NULL){break;}
-
-        uint32_t pid = leer_uint32_de_buffer(paquete->buffer);
-        uint32_t tiempo_sleep = leer_uint32_de_buffer(paquete->buffer);
-        
+        op_code operacion = IO_SLEEP;
+        t_buffer* buffer = obtener_buffer_y_chequear_opcode(socket_kernel_scheduler, operacion);
+        if (buffer != NULL)
+        {
+            uint32_t pid = leer_uint32_de_buffer(buffer);
+            uint32_t tiempo_sleep = leer_uint32_de_buffer(buffer);
+            
             log_info(logger, "## PID: %d - Inicio de IO", pid);
             log_info(logger, "## PID: %d - Haciendo sleep por %d milisegundos.", pid, tiempo_sleep);  
-        usleep(tiempo_sleep * 1000);
+            usleep(tiempo_sleep * 1000);
             log_info(logger, "## PID: %d - Fin de IO", pid);
-        op_code codigo_operacion = FIN_IO_SLEEP;
-        enviar_pid_io(socket_kernel_scheduler, pid, codigo_operacion);
-        
-        eliminar_paquete(paquete);
+            op_code codigo_operacion = FIN_IO_SLEEP;
+            enviar_pid_io(socket_kernel_scheduler, pid, codigo_operacion);
+            
+            liberar_buffer(buffer);
+        }
     }
 }
 
@@ -97,22 +98,73 @@ void atencion_io_sleep(int socket_kernel_scheduler){
  * @param op tipo de opcode a comparar
  * @return t_paquete* null si no pasa alguno de los chequeos
  */
-t_paquete* obtener_y_chequear_paquete_y_opcode(int socket_kernel_scheduler, op_code op){
-    t_paquete* paquete =  recibir_paquete (socket_kernel_scheduler);
-            if (paquete == NULL)
-            {
-                log_error(logger, "Kernel scheduler desconectado");
-                close(socket_kernel_scheduler);
-                return NULL;
-            }
-            else if (paquete->codigo_operacion != op)
+t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code op){
+    op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
+    if (codigo_operacion == HANDSHAKE_ERROR || codigo_operacion==-1) {exit(1);}
+    log_debug(logger,"Op. Recibida: %d", codigo_operacion);
+
+    t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
+    if (buffer == NULL)
+    {
+        log_error(logger, "Kernel scheduler desconectado");
+        close(socket_kernel_scheduler);
+        exit(1);
+    }
+
+    switch (codigo_operacion)
+    {
+        case HANDSHAKE_OK:
+        {
+            liberar_buffer(buffer);
+
+            log_debug(logger,"Handshake Exitoso");
+            return NULL;
+        }
+
+        case IO_SLEEP:
+        {
+            if (codigo_operacion != op)
             {
                 log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
                 close(socket_kernel_scheduler);
-                eliminar_paquete(paquete);
+                liberar_buffer(buffer);
                 return NULL;
             }
-    return paquete;
+            return buffer;
+        }
+
+        case IO_STDIN:
+        {
+            if (codigo_operacion != op)
+            {
+                log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
+                close(socket_kernel_scheduler);
+                liberar_buffer(buffer);
+                return NULL;
+            }
+            return buffer;
+        }
+
+        case IO_STDOUT:
+        {
+            if (codigo_operacion != op)
+            {
+                log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
+                close(socket_kernel_scheduler);
+                liberar_buffer(buffer);
+                return NULL;
+            }
+            return buffer;
+        }
+        
+        default:
+        {
+            liberar_buffer(buffer);
+            log_error(logger,"Operacion desconocida %d", codigo_operacion);
+            return NULL;
+        }
+    }
+    
 }
 
 /**

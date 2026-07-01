@@ -7,6 +7,7 @@
 memoria_t* inicializar_memoria_del_sistema (uint32_t tamanio_inicial);
 memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket, char* ip, uint32_t puerto);
 void monitor_agregar_memory_stick_lista (memory_stick_t* ms);
+void enviar_ms_a_cpu(uint32_t tamanio, int cantidad_sticks);
 hueco_t* crear_hueco(uint32_t base, uint32_t tamanio);
 void destruir_hueco(void* hueco); 
 void consolidar_huecos();
