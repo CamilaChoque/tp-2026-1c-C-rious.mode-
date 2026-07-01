@@ -113,14 +113,8 @@ void *atender_cpu(void *arg)
 
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-                bool esta_libre = (io_sleep != NULL && io_sleep->estado == LIBRE);
-
-                if (esta_libre)
-                { 
-                    enviar_IO(IO_SLEEP, proceso);
-                }
-            
-                pasar_a_block(proceso, cpu_actual);
+                enviar_IO(IO_SLEEP, proceso);
+                pasar_a_block(proceso);
                 break;
             }
 
@@ -142,19 +136,9 @@ void *atender_cpu(void *arg)
                 proceso->contexto_io = contexto;
 
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-
-                pthread_mutex_lock(&mtx_ios);
-                op_code op_buscada = IO_STDIN;
-                t_io *io_stdin = (t_io*)obtener_elemento(ios_conectadas,por_io_id,&op_buscada);
-                pthread_mutex_unlock(&mtx_ios);
-
-                bool esta_libre = (io_stdin != NULL && io_stdin->estado == LIBRE);
-
-                if(esta_libre)
-                {
-                    enviar_IO(IO_STDIN,proceso);
-                }
-                pasar_a_block(proceso, cpu_actual);
+                
+                enviar_IO(IO_STDIN,proceso);
+                pasar_a_block(proceso);
                 break;
         }
 
@@ -176,20 +160,10 @@ void *atender_cpu(void *arg)
 
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
  
-                pthread_mutex_lock(&mtx_ios);
-                op_code op_buscada = IO_STDOUT;
-                t_io *io_stdin = (t_io*)obtener_elemento(ios_conectadas,por_io_id,&op_buscada);
-                pthread_mutex_unlock(&mtx_ios);
+            
+                enviar_KM(SYSCALL_IO_STDOUT,contexto);
 
-                bool esta_libre = (io_stdin != NULL && io_stdin->estado == LIBRE);
-
-                if(esta_libre)
-                {
-                    enviar_KM(SYSCALL_IO_STDOUT,contexto);
-                }
-                
-
-                pasar_a_block(proceso, cpu_actual);
+                pasar_a_block(proceso);
                 break;
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine

@@ -178,7 +178,7 @@ void pasar_a_susp_ready(t_pcb* pcb){
 }
 
 
-void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
+void pasar_a_block(t_pcb* proceso){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=BLOCK;
     
@@ -188,7 +188,7 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
 
     pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
     pthread_detach(proceso->h_espera);
-    
+
     sem_post(&sem_hay_proceso_block);
     log_info(logger,"## (%d) Pasa del estado %s al estado %s",
             proceso->pid,
