@@ -113,18 +113,26 @@ void ejecutar_RR(t_pcb* pcb)
 //
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
-        estados_t estado_anterior = proceso->estado;
+        if(proceso!=NULL){
+            estados_t estado_anterior = proceso->estado;
 
-        proceso->estado=EXECUTE;
-        cpu_disponible->estado=OCUPADO;
+            proceso->estado=EXECUTE;
+            cpu_disponible->estado=OCUPADO;
 
-        cpu_disponible->proceso_actual = proceso;
-        log_info(logger,"## (%d) Pasa del estado %s al estado %s",
-                proceso->pid,
-                estado_a_string(estado_anterior),
-                estado_a_string(proceso->estado));
+            cpu_disponible->proceso_actual = proceso;
+            pthread_mutex_lock(&mtx_exec);
+            list_add(l_exec,proceso);
+            pthread_mutex_unlock(&mtx_exec);
+            log_info(logger,"## (%d) Pasa del estado %s al estado %s",
+                    proceso->pid,
+                    estado_a_string(estado_anterior),
+                    estado_a_string(proceso->estado));
 
-        enviar_pid(cpu_disponible,proceso);
+            enviar_pid(cpu_disponible,proceso);
+        }else{
+            log_warning(logger,"El proceso a finalizar no existe");
+        }
+        
 }
 
 void pasar_a_ready(t_pcb* pcb){

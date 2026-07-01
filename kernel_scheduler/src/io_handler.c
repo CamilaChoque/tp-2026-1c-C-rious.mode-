@@ -79,8 +79,9 @@ void *atender_io(void *arg)
                         proceso_extraido->contexto_io = NULL;
                     }
                     
-                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
+                    
                     if(proceso_extraido->estado==BLOCK){
+                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
                         pasar_a_ready(proceso_extraido);
                     }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
                         log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",io_actual->proceso_actual->pid);

@@ -198,6 +198,7 @@ void *atender_cpu(void *arg)
                     t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&(contexto->pid));
                     if(proceso_obtenido!=NULL){
                         pasar_a_ready(proceso_obtenido);
+                        log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid);
                     }else{
                         log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
                     }
@@ -208,10 +209,10 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_EXIT:
             {
-                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
+                liberar_cpu(cpu_actual);
 
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -220,21 +221,18 @@ void *atender_cpu(void *arg)
                 }
                 log_info(logger, "##(%d) - Solicitó syscall: %s", pid_buscado, cod_op_a_string(cod_op));
 
+                //debe estar en exec porque se supone que trabaja con la CPU
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
-                if (proceso == NULL) //si es NULL es porque no está en l_exec
+                if (proceso != NULL) 
                 {
                     pthread_mutex_lock(&mtx_block);
                     t_pcb *proceso = (t_pcb*)extraer_elemento(l_block, por_pid, &pid_buscado);
                     pthread_mutex_unlock(&mtx_block);
-                }
-                
-                //preguntamos otra vez
-                if(proceso==NULL){
-                    log_warning(logger, "No se encontro el PID %d en l_blockS", pid_buscado);
-                }else{
                     pasar_a_exit(proceso, cpu_actual, "SUCCESS");
+                }else{
+                    log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
                 }
                 
                 break;
