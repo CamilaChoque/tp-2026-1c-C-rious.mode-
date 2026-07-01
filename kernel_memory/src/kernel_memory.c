@@ -131,12 +131,20 @@ void *atender_cliente(void *arg)
     case MEMORY_STICK:
         log_info(logger, "Memory Stick conectado");
         t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
+        uint32_t longitud_ip;
+        char* ip_ms = leer_string_de_buffer(buffer_memory_stick, &longitud_ip);
+        uint32_t puerto_ms = leer_uint32_de_buffer(buffer_memory_stick);
         uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
         liberar_buffer(buffer_memory_stick);
 
-        memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
+        memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente, ip_ms, puerto_ms);
+        free(ip_ms);
         monitor_agregar_memory_stick_lista (ms);
-        if(socket_kernel_scheduler != -1) enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
+        if(socket_kernel_scheduler != -1)
+        {
+            enviar_plug_memory_stick(ms);
+            }
+       // if(socket_kernel_scheduler != -1) enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
         else log_debug(logger, "no se envia info al kernel scheduler, dado que no se conecto.");
         log_info(logger, "## Memory Stick de %d bytes Conectada\n", tamanio_ms);
         break;

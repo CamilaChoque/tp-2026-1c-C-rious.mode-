@@ -32,7 +32,7 @@ memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket, char* ip
     memory_stick_t* ms = malloc(sizeof (memory_stick_t));
     if(ms == NULL) return NULL;
 
-    
+
     ms->socket_ms = socket;
     ms->ip = strdup(ip);
     ms->puerto = puerto;
@@ -195,3 +195,40 @@ bool comparar_bases_segmentos (void* un_segmento, void* otro_segmento){
 bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
     return ((hueco_t*) un_hueco)->base < ((hueco_t*) otro_hueco)->base;
 }
+
+/**
+ * @brief Notifica al Kernel Scheduler la conexión de un nuevo Memory Stick.
+ * @param ms Puntero a la estructura del Memory Stick conectado.
+ */
+
+void enviar_plug_memory_stick(memory_stick_t* ms){
+    if(socket_kernel_scheduler == -1) return;
+    pthread_mutex_lock(&memoria_sistema->mutex);
+    int indice = list_size(memoria_sistema->lista_memory_sticks) - 1;
+    pthread_mutex_unlock(&memoria_sistema->mutex);
+    t_paquete* paquete = crear_paquete(PLUG);
+    uint32_t longitud_ip = strlen(ms->ip);
+    t_buffer* buffer = crear_buffer(sizeof(uint32_t) + longitud_ip + sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t));
+    agregar_string_a_buffer(buffer, longitud_ip, ms->ip);
+    agregar_uint32_a_buffer(buffer, ms->puerto);
+    agregar_uint32_a_buffer(buffer, ms->tamanio);
+    agregar_uint32_a_buffer(buffer, indice);
+    paquete->buffer = buffer;
+    pthread_mutex_lock(&mutex_envio_ks);
+    enviar_paquete(paquete, socket_kernel_scheduler);
+    pthread_mutex_unlock(&mutex_envio_ks);
+    eliminar_paquete(paquete);
+}
+
+
+/**
+ * @brief Libera todos los recursos asociados a un Memory Stick.
+  * @param ms Puntero a la estructura del Memory Stick a destruir.
+ */
+/*
+void destruir_memory_stick(memory_stick_t* ms){
+    free(ms->ip);
+    pthread_mutex_destroy(&ms->mutex_ms);
+    free(ms);
+}
+*/
