@@ -4,7 +4,7 @@ t_configuraciones *configuraciones;
 t_config *config;
 t_log *logger;
 int socket_kernel_memory;
-
+uint32_t g_memory_size;
 /**
  * @brief Lee el archivo e inicializa las configraciones.
  */
@@ -55,7 +55,13 @@ void conectar_kernel_memory()
     }
     // Hago el handshake enviando el código del módulo al kernel memory
     op_code presentacion = MEMORY_STICK; // send no toma MEMORY_STICK, necesita un puntero, por eso cree esta variable para usarla en el send, vi que en IO hacian lo mismo, si se encuentra una mejor manera, se puede cambiar, tomar en cuenta si los demas lo hacen igual.
-    send(socket_kernel_memory, &presentacion, sizeof(op_code), 0);
+    t_paquete *paquete = crear_paquete(presentacion);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(paquete->buffer, g_memory_size);
+    log_info(logger,"tamanio ms: %d",g_memory_size);//borrar
+    enviar_paquete(paquete, socket_kernel_memory);
+    eliminar_paquete(paquete);
+
     log_info(logger, "Conectado con el kernel memory");
 }
 

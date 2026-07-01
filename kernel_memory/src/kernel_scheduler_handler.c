@@ -52,14 +52,14 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
             
             case ELIMINAR_SEGMENTO:
+            {
                 t_buffer* buffer = obtener_buffer(socket_kernel_scheduler);
                 uint32_t pid = leer_uint32_de_buffer(buffer);
                 uint32_t id_segmento = leer_uint32_de_buffer(buffer);
                 liberar_buffer(buffer);
                 eliminar_segmento(socket_kernel_scheduler, pid, id_segmento);
                 break;
-            
-
+            }
             case VALIDAR_COMPACTACION:
                 ejecutar_rutina_compactacion();
                 enviar_op_code_mutex (socket_kernel_scheduler, COMPACTACION_TERMINADA, mutex_envio_ks);
