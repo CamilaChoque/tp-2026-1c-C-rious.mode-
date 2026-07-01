@@ -69,7 +69,7 @@ void conectar_kernel_memory()
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
-    log_info(logger, "Conectado con el kernel memory");
+    log_info(logger, "## Conectado a kernel memory");
 }
 
 /**
