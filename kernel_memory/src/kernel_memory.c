@@ -114,11 +114,12 @@ void *atender_cliente(void *arg)
         t_buffer* buffer_cpu = obtener_buffer(socket_cliente);
         uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
         liberar_buffer(buffer_cpu);
-        monitor_agregar_cpu_a_lista(cpuID);
+        cpu_t* cpu = inicializar_cpu(cpuID, socket_cliente);
+        monitor_agregar_cpu_a_lista(cpu);
        // enviar_op_code(socket_cliente, HANDSHAKE_OK);
-        log_info(logger, "## CPU %d Conectada", cpuID);
-        atender_cpu(socket_cliente);
-        monitor_eliminar_cpu_de_lista(cpuID);
+        log_info(logger, "## CPU %d Conectada", cpu->cpuID);
+        atender_cpu(cpu);
+        monitor_eliminar_cpu_de_lista(cpu);
         break;
 
     case KERNEL_SCHEDULER:
@@ -132,7 +133,7 @@ void *atender_cliente(void *arg)
         log_debug(logger, "Memory Stick conectado");
         t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
         uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
-        log_debug("recv tamanio: %d",tamanio_ms); //a borrar
+        log_debug(logger, "recv tamanio: %d",tamanio_ms); //a borrar
         liberar_buffer(buffer_memory_stick);
 
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);

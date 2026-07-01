@@ -54,16 +54,30 @@ void monitor_agregar_memory_stick_lista (memory_stick_t* ms){
     memoria_sistema->tamanio_libre += ms->tamanio;
     list_add(memoria_sistema->lista_memory_sticks, ms);
     hueco_t* nuevo_hueco = crear_hueco(ms->base, ms->tamanio);
-    if(nuevo_hueco != NULL) {
-        list_add(memoria_sistema->lista_huecos, nuevo_hueco);
-        consolidar_huecos(); 
-    }
-    else{
+    if(nuevo_hueco == NULL) {
         log_error(logger, "fallo la creacion de un hueco");
         pthread_mutex_unlock(&memoria_sistema->mutex);
         exit(EXIT_FAILURE);
     }
+    list_add(memoria_sistema->lista_huecos, nuevo_hueco);
+    consolidar_huecos();
     pthread_mutex_unlock(&memoria_sistema->mutex);
+    
+    //envio a cpu
+    t_paquete* paquete = crear_paquete(PLUG);
+    paquete->buffer = crear_buffer(sizeof(uint32_t)*2);
+    agregar_uint32_a_buffer(paquete->buffer, ms->tamanio);
+    agregar_uint32_a_buffer(paquete->buffer, (uint32_t) (cantidad_sticks + 1));
+    
+    int cantidad_cpus = list_size(lista_cpus);
+    for(int i =0; i<cantidad_cpus; i++){
+        cpu_t* cpu_actual = list_get(lista_cpus, i);
+        pthread_mutex_lock(&cpu_actual->mutex_cpu);
+        enviar_paquete(paquete, cpu_actual->socket_cpu);
+        pthread_mutex_lock(&cpu_actual->mutex_cpu);
+    }
+
+    eliminar_paquete(paquete);
 }
 
 /**

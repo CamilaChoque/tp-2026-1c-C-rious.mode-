@@ -1,35 +1,34 @@
 #include "../include/handlers.h"
 
-void atender_cpu(int socket_cpu)
+void atender_cpu(cpu_t* cpu)
 {
 
     while (1)
     {
-        op_code codigo_operacion = recibir_operacion(socket_cpu);
+        op_code codigo_operacion = recibir_operacion(cpu->socket_cpu);
         switch (codigo_operacion)
         {
         case OBTENER_CONTEXTO:
-            t_buffer *buffer_obtener_contexto = obtener_buffer(socket_cpu);
-            obtener_contexto_handler(socket_cpu, buffer_obtener_contexto, lista_procesos);
+            t_buffer *buffer_obtener_contexto = obtener_buffer(cpu->socket_cpu);
+            obtener_contexto_handler(cpu, buffer_obtener_contexto);
             liberar_buffer(buffer_obtener_contexto);
             break;
 
         case ACTUALIZAR_CONTEXTO:
-            t_buffer *buffer_actualizar_contexto = obtener_buffer(socket_cpu);
-            actualizar_contexto_handler(buffer_actualizar_contexto, lista_procesos);
+            t_buffer *buffer_actualizar_contexto = obtener_buffer(cpu->socket_cpu);
+            actualizar_contexto_handler(buffer_actualizar_contexto);
             liberar_buffer(buffer_actualizar_contexto);
             break;
 
         case OBTENER_INSTRUCCION:
-            t_buffer *buffer_obtener_instruccion = obtener_buffer(socket_cpu);
+            t_buffer *buffer_obtener_instruccion = obtener_buffer(cpu->socket_cpu);
             usleep(delay_instruccion * 1000); //nos pasan en milisegundos y la funcion recibe en microsegundos
-            enviar_instruccion_handler(socket_cpu, buffer_obtener_instruccion, lista_procesos);
+            enviar_instruccion_handler(cpu, buffer_obtener_instruccion);
             liberar_buffer(buffer_obtener_instruccion);
             break;
 
         case HANDSHAKE_ERROR:
             log_error(logger, "Se desconectó la CPU");
-            close(socket_cpu);
             return;
 
         default:
@@ -46,7 +45,7 @@ void atender_cpu(int socket_cpu)
  * @param buffer de datos que recibio
  * @param lista_procesos global
  */
-void obtener_contexto_handler(int socket_cliente, t_buffer *buffer, t_list *lista_procesos)
+void obtener_contexto_handler(cpu_t* cpu, t_buffer *buffer)
 {
     uint32_t pid = leer_uint32_de_buffer(buffer);
     log_debug(logger, "CPU pidió contexto");
@@ -60,7 +59,10 @@ void obtener_contexto_handler(int socket_cliente, t_buffer *buffer, t_list *list
     }
     t_contexto *contexto = armar_contexto_con_pcb(auxiliar);
     pthread_mutex_unlock(&mutex_procesos);
-    enviar_contexto(socket_cliente, contexto);
+    pthread_mutex_lock(&cpu->mutex_cpu);
+    enviar_contexto(cpu->socket_cpu, contexto);
+    pthread_mutex_unlock(&cpu->mutex_cpu);
+
     liberar_contexto(contexto);
 }
 
@@ -71,7 +73,7 @@ void obtener_contexto_handler(int socket_cliente, t_buffer *buffer, t_list *list
  * @param buffer
  * @param lista_procesos
  */
-void enviar_instruccion_handler(int socket_cpu, t_buffer *buffer, t_list *lista_procesos)
+void enviar_instruccion_handler(cpu_t* cpu, t_buffer *buffer)
 {
     uint32_t pid = leer_uint32_de_buffer(buffer);
     pthread_mutex_lock(&mutex_procesos);
@@ -88,7 +90,9 @@ void enviar_instruccion_handler(int socket_cpu, t_buffer *buffer, t_list *lista_
     {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PC fuera de rango - PID: %d", pid);
-        enviar_op_code(socket_cpu, INSTRUCCION_FUERA_DE_RANGO);
+        pthread_mutex_lock(&cpu->mutex_cpu);
+        enviar_op_code(cpu->socket_cpu, INSTRUCCION_FUERA_DE_RANGO);
+        pthread_mutex_unlock(&cpu->mutex_cpu);
         return;
     }
 
@@ -102,7 +106,9 @@ void enviar_instruccion_handler(int socket_cpu, t_buffer *buffer, t_list *lista_
     if (pc == list_size(pcb->instrucciones)){envio = ULTIMA_INSTRUCCION;}
     t_paquete *paquete = crear_paquete(envio);
     paquete->buffer = buffer_envio;
-    enviar_paquete(paquete, socket_cpu);
+    pthread_mutex_lock(&cpu->mutex_cpu);
+    enviar_paquete(paquete, cpu->socket_cpu);
+    pthread_mutex_unlock(&cpu->mutex_cpu);
     eliminar_paquete(paquete);
 }
 
@@ -125,7 +131,7 @@ void enviar_contexto(int socket_cpu, t_contexto *contexto)
  * @param lista_procesos
  */
 
-void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
+void actualizar_contexto_handler(t_buffer *buffer)
 {
     t_contexto *contexto_recibido = deserializar_contexto(buffer);
     pthread_mutex_lock(&mutex_procesos);
