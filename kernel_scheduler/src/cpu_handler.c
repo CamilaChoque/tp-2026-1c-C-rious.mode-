@@ -227,9 +227,6 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_exec);
                 if (proceso != NULL) 
                 {
-                    pthread_mutex_lock(&mtx_block);
-                    t_pcb *proceso = (t_pcb*)extraer_elemento(l_block, por_pid, &pid_buscado);
-                    pthread_mutex_unlock(&mtx_block);
                     pasar_a_exit(proceso, cpu_actual, "SUCCESS");
                 }else{
                     log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
