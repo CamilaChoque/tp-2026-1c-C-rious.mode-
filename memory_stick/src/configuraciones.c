@@ -54,12 +54,18 @@ void conectar_kernel_memory()
         log_error(logger, "No se pudo conectar con el kernel memory");
         exit(1);
     }
-    // Hago el handshake enviando el código del módulo al kernel memory
-    op_code presentacion = MEMORY_STICK; // send no toma MEMORY_STICK, necesita un puntero, por eso cree esta variable para usarla en el send, vi que en IO hacian lo mismo, si se encuentra una mejor manera, se puede cambiar, tomar en cuenta si los demas lo hacen igual.
+    // Hago el handshake enviando ip, puerto y tamaño al Kernel Scheduler
+    op_code presentacion = PLUG; 
     t_paquete *paquete = crear_paquete(presentacion);
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    uint32_t len_ip = string_length(configuraciones->ip_memory_stick) + 1;
+    uint32_t len_port = string_length(configuraciones->puerto_memory_stick) + 1;
+    paquete->buffer = crear_buffer(sizeof(uint32_t)*3 + len_ip + len_port);
+    agregar_uint32_a_buffer(paquete->buffer, len_ip);
+    agregar_string_a_buffer(paquete->buffer, len_ip, configuraciones->ip_memory_stick);
+    agregar_uint32_a_buffer(paquete->buffer, len_port);
+    agregar_string_a_buffer(paquete->buffer, len_port, configuraciones->puerto_memory_stick);
     agregar_uint32_a_buffer(paquete->buffer, g_memory_size);
-    log_info(logger,"tamanio ms: %d",g_memory_size);//borrar
+    log_debug(logger,"tamanio ms: %d",g_memory_size);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
