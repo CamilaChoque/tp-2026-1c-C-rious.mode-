@@ -5,19 +5,19 @@ void inicio_tipo_de_io(int socket_kernel_scheduler, char* tipo_io){
     if(strcmp(tipo_io, "STDIN") == 0){
         op_code stdin = IO_STDIN;
         handshake_con_kernel_scheduler(socket_kernel_scheduler, stdin);
-        log_info(logger, "Se conecto la io de STDIN");
+        log_debug(logger, "Se conecto la io de STDIN");
         atencion_io_stdin(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "STDOUT") == 0){
         op_code stdout = IO_STDOUT;
         handshake_con_kernel_scheduler(socket_kernel_scheduler, stdout);
-        log_info(logger, "Se conecto la io de STDOUT");
+        log_debug(logger, "Se conecto la io de STDOUT");
         atencion_io_stdout(socket_kernel_scheduler);
     }
     else if(strcmp(tipo_io, "SLEEP") == 0){
         op_code sleep = IO_SLEEP;
         handshake_con_kernel_scheduler(socket_kernel_scheduler, sleep);
-        log_info(logger, "Se conecto la io de SLEEP");
+        log_debug(logger, "Se conecto la io de SLEEP");
         atencion_io_sleep(socket_kernel_scheduler);
     }
     else{
@@ -30,7 +30,7 @@ void atencion_io_stdin(int socket_kernel_scheduler){
     while (1)
     {
         t_buffer* buffer = obtener_buffer_y_chequear_opcode(socket_kernel_scheduler, IO_STDIN);
-        if (buffer == NULL) break;
+        if (buffer != NULL){
 
         uint32_t pid = leer_uint32_de_buffer(buffer);
         uint32_t cantidad_caracteres = leer_uint32_de_buffer(buffer);
@@ -43,6 +43,7 @@ void atencion_io_stdin(int socket_kernel_scheduler){
         
         free(mensaje);
         liberar_buffer(buffer);
+        }
     }
 }
 
@@ -50,7 +51,7 @@ void atencion_io_stdout(int socket_kernel_scheduler){
     while (1)
     {
         t_buffer* buffer = obtener_buffer_y_chequear_opcode(socket_kernel_scheduler, IO_STDOUT);
-        if (buffer == NULL) break;
+        if (buffer != NULL){
 
         uint32_t pid = leer_uint32_de_buffer(buffer);
         uint32_t longitud_string;
@@ -64,6 +65,7 @@ void atencion_io_stdout(int socket_kernel_scheduler){
 
         free(string_a_escribir);
         liberar_buffer(buffer);
+        }
     }
 }
 
@@ -98,42 +100,69 @@ void atencion_io_sleep(int socket_kernel_scheduler){
  */
 t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code op){
     op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
-    log_info(logger,"Op. Recibida: %d", codigo_operacion);
-    switch (codigo_operacion)
-    {
-    case HANDSHAKE_OK:
-    {
-        t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
-        liberar_buffer(buffer);
+    if (codigo_operacion == HANDSHAKE_ERROR || codigo_operacion==-1) {exit(1);}
+    log_debug(logger,"Op. Recibida: %d", codigo_operacion);
 
-        log_info(logger,"Handshake Exitoso");
-        return NULL;
-    }
-
-    case IO_SLEEP:
-    {
-        t_buffer* buffer = obtener_buffer(socket_kernel_scheduler);
-        if (buffer == NULL)
+    t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
+    if (buffer == NULL)
         {
             log_error(logger, "Kernel scheduler desconectado");
             close(socket_kernel_scheduler);
-            return NULL;
+            exit(1);
         }
-        else if (codigo_operacion != op)
-        {
-            log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
-            close(socket_kernel_scheduler);
-            liberar_buffer(buffer);
-            return NULL;
-        }
-        return buffer;
-    }
-    
-    default:
+
+    switch (codigo_operacion)
     {
-        log_error(logger,"Operacion desconocida %d", codigo_operacion);
-        return NULL;
-    }
+        case HANDSHAKE_OK:
+        {
+            liberar_buffer(buffer);
+
+            log_debug(logger,"Handshake Exitoso");
+            return NULL;
+        }
+
+        case IO_SLEEP:
+        {
+            if (codigo_operacion != op)
+            {
+                log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
+                close(socket_kernel_scheduler);
+                liberar_buffer(buffer);
+                return NULL;
+            }
+            return buffer;
+        }
+
+        case IO_STDIN:
+        {
+            if (codigo_operacion != op)
+            {
+                log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
+                close(socket_kernel_scheduler);
+                liberar_buffer(buffer);
+                return NULL;
+            }
+            return buffer;
+        }
+
+        case IO_STDOUT:
+        {
+            if (codigo_operacion != op)
+            {
+                log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
+                close(socket_kernel_scheduler);
+                liberar_buffer(buffer);
+                return NULL;
+            }
+            return buffer;
+        }
+        
+        default:
+        {
+            liberar_buffer(buffer);
+            log_error(logger,"Operacion desconocida %d", codigo_operacion);
+            return NULL;
+        }
     }
     
 }
