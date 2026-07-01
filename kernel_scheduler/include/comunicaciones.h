@@ -44,6 +44,7 @@ typedef struct
     uint32_t prioridad;
 }t_cxt_init;
 
+void liberar_cpu(t_cpu *cpu_actual);
 void enviar_IO(op_code operacion, t_pcb* proceso);
 void enviar_KM(op_code operacion, void *arg);
 

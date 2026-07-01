@@ -106,7 +106,7 @@ t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code 
         t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
         liberar_buffer(buffer);
 
-        log_info(logger,"Handshake Exitoso");
+        log_info(logger,"Handshake Exitoso doble");
         return NULL;
     }
 

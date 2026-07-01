@@ -14,7 +14,7 @@ void *atender_cpu(void *arg)
     t_cpu *cpu_actual = (t_cpu *)obtener_elemento(cpus_conectadas, por_cpu, &socket);
     pthread_mutex_unlock(&mtx_cpus);
     
-    log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
+    log_debug(logger, "Se conecto cpu al kernel en socket %d", socket);
 
     while (1)
     {
@@ -28,14 +28,7 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_MUTEX_CREATE:
             {
-                if(cpu_actual!=NULL){
-                    pthread_mutex_lock(&mtx_cpus);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);
-                    sem_post(&sem_hay_cpu_libre);
-                }
-
+                //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
                 t_mutex *contexto = recv_contexto_mutex(socket);
 
                 if(contexto==NULL){
@@ -48,7 +41,8 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_exec);
 
                 mutex_create(contexto);
-                pasar_a_ready(proceso);
+                log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                pasar_a_exec(proceso,cpu_actual);
 
                 
                 break;
@@ -56,38 +50,38 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_MUTEX_UNLOCK:
             {
-                if(cpu_actual!=NULL){
-                    pthread_mutex_lock(&mtx_cpus);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);
-                    sem_post(&sem_hay_cpu_libre);
-                }
+                //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
 
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso_extraido = (t_pcb*)extraer_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
+                pthread_mutex_unlock(&mtx_exec);
+
                 mutex_unlock(contexto);
+                log_info(logger, "##(%d) - Solicitó syscall: %s",contexto->proceso_actual->pid, cod_op_a_string(cod_op));
+                pasar_a_exec(proceso_extraido,cpu_actual);
                 break;
             }
             case SYSCALL_MUTEX_LOCK:
             {
-                if(cpu_actual!=NULL){
-                    pthread_mutex_lock(&mtx_cpus);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);
-                    sem_post(&sem_hay_cpu_libre);
-                }
+                liberar_cpu(cpu_actual);
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                pthread_mutex_lock(&mtx_exec);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
+                pthread_mutex_unlock(&mtx_exec);
+
                 cpu_actual->proceso_actual->uso_mutex=contexto->nombre;
                 mutex_lock(contexto);
+                log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                 break;
             }
             case SYSCALL_MEM_ALLOC:
@@ -99,22 +93,28 @@ void *atender_cpu(void *arg)
                 }
                 //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
                 enviar_KM(CREAR_SEGMENTO, contexto);
+                log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid, cod_op_a_string(cod_op));
                 break;
             }
 
             case SYSCALL_MEM_FREE:
             {
+                
                 t_cxt_memoria *contexto = recv_cxt_mem_free(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid, cod_op_a_string(cod_op));
                 enviar_KM(ELIMINAR_SEGMENTO, contexto);
                 break;
             }
 
             case SYSCALL_IO_SLEEP:
             {
+                t_pcb *proceso = cpu_actual->proceso_actual;
+
+                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -124,31 +124,21 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                t_pcb *proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_SLEEP;
                 proceso->contexto_io = contexto;
 
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-                // pthread_mutex_lock(&mtx_ios);
-                // op_code op_buscada = IO_SLEEP; 
-                // t_io *io_sleep = (t_io*)obtener_elemento(ios_conectadas, por_io_id, &op_buscada);
-                // pthread_mutex_unlock(&mtx_ios);
-
-                // bool esta_libre = (io_sleep != NULL && io_sleep->estado == LIBRE);
-
-                // if (esta_libre)
-                // { 
-                    enviar_interrupcion(cpu_actual, INTERRUPCION);
-                    enviar_IO(IO_SLEEP, proceso);
-                // }
-            
-                pasar_a_block(proceso, cpu_actual);
+                enviar_IO(IO_SLEEP, proceso);
+                pasar_a_block(proceso);
                 break;
-        }
+            }
 
             case SYSCALL_IO_STDIN:
             {
+                t_pcb *proceso = cpu_actual->proceso_actual;
+                
+                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -159,29 +149,19 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                t_pcb *proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_STDIN;
                 proceso->contexto_io = contexto;
-
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-
-                pthread_mutex_lock(&mtx_ios);
-                op_code op_buscada = IO_STDIN;
-                t_io *io_stdin = (t_io*)obtener_elemento(ios_conectadas,por_io_id,&op_buscada);
-                pthread_mutex_unlock(&mtx_ios);
-
-                bool esta_libre = (io_stdin != NULL && io_stdin->estado == LIBRE);
-
-                if(esta_libre)
-                {
-                    enviar_IO(IO_STDIN,proceso);
-                }
-                pasar_a_block(proceso, cpu_actual);
+                
+                enviar_IO(IO_STDIN,proceso);
+                pasar_a_block(proceso);
                 break;
         }
 
             case SYSCALL_IO_STDOUT:
             {   
+                t_pcb *proceso = cpu_actual->proceso_actual;
+                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -191,50 +171,38 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                t_pcb *proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_STDOUT;
                 proceso->contexto_io = contexto;
 
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
- 
-                pthread_mutex_lock(&mtx_ios);
-                op_code op_buscada = IO_STDOUT;
-                t_io *io_stdin = (t_io*)obtener_elemento(ios_conectadas,por_io_id,&op_buscada);
-                pthread_mutex_unlock(&mtx_ios);
 
-                bool esta_libre = (io_stdin != NULL && io_stdin->estado == LIBRE);
+                enviar_KM(SYSCALL_IO_STDOUT,contexto);
 
-                if(esta_libre)
-                {
-                    enviar_KM(SYSCALL_IO_STDOUT,contexto);
-                }
-                
-
-                pasar_a_block(proceso, cpu_actual);
+                pasar_a_block(proceso);
                 break;
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine
             {
-                if(cpu_actual!=NULL){
-                    pthread_mutex_lock(&mtx_cpus);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);
-                    sem_post(&sem_hay_cpu_libre);
-                }
+                liberar_cpu(cpu_actual);
                 t_cxt_init *contexto = recv_contexto_init(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                
+                log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid, cod_op_a_string(cod_op));
                 crear_proceso(contexto->prioridad, contexto->path_intrucciones);
 
                 pthread_mutex_lock(&mtx_exec);
                 bool no_hay_exec = list_is_empty(l_exec);
                 if(!no_hay_exec){
                     t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&(contexto->pid));
-                    pasar_a_ready(proceso_obtenido);
+                    if(proceso_obtenido!=NULL){
+                        pasar_a_ready(proceso_obtenido);
+                        log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid);
+                    }else{
+                        log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
+                    }
+                    
                 }
                 pthread_mutex_unlock(&mtx_exec);
                 break;
@@ -244,28 +212,35 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
+                liberar_cpu(cpu_actual);
 
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                log_info(logger, "##(%d) - Solicitó syscall: %s", pid_buscado, cod_op_a_string(cod_op));
+
+                //debe estar en exec porque se supone que trabaja con la CPU
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
-                if (proceso != NULL)
+                if (proceso != NULL) 
                 {
+                    pthread_mutex_lock(&mtx_block);
+                    t_pcb *proceso = (t_pcb*)extraer_elemento(l_block, por_pid, &pid_buscado);
+                    pthread_mutex_unlock(&mtx_block);
                     pasar_a_exit(proceso, cpu_actual, "SUCCESS");
-                }
-                else
-                {
+                }else{
                     log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
                 }
+                
                 break;
             }
 
             case PROCESO_DESALOJADO_FIN_QUANTUM:
             {
+                liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -285,19 +260,14 @@ void *atender_cpu(void *arg)
                         log_warning(logger, "No se encontro el PID %d en l_exec durante el desalojo", proceso->pid);
                     }
 
-                    if(cpu_actual!=NULL){
-                        pthread_mutex_lock(&mtx_cpus);
-                        cpu_actual->estado = LIBRE;
-                        cpu_actual->proceso_actual = NULL;
-                        pthread_mutex_unlock(&mtx_cpus);
-                        sem_post(&sem_hay_cpu_libre);
-                    }
+                    
                 
                 break;
             }
             
             case PROCESO_DESALOJADO_PRIORIDAD:
             {
+                liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado == -1)
                 {
@@ -311,28 +281,19 @@ void *atender_cpu(void *arg)
 
                 if(proceso != NULL)
                 {
-                    log_info(logger,"## (%u) Vuelve a READY por desalojo de prioridad",proceso->pid);
+                    log_debug(logger,"## (%u) Vuelve a READY por desalojo de prioridad",proceso->pid);
                     pasar_a_ready(proceso);
                 }
                 else
                 {
                     log_warning(logger, "No se encontro el PID %d en l_exec durante el desalojo por prioridad",pid_buscado);
                 }
-
-                if(cpu_actual != NULL)
-                {
-                    pthread_mutex_lock(&mtx_cpus);
-                    cancelar_quantum(cpu_actual);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);                    
-                    sem_post(&sem_hay_cpu_libre);
-                }
                 break;
             }
 
             case PROCESO_DESALOJADO_COMPACTACION:
             {
+                liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -351,15 +312,13 @@ void *atender_cpu(void *arg)
                     queue_push(colas_desalojados_compactacion[i],proceso);
                     pthread_mutex_unlock(&mtx_colas_desalojados[i]);
                 
-                    log_info(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
+                    log_debug(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
                     sem_post(&sem_hay_proceso_ready);   // Este mutex es para que responda al sem_wait dentro del planificador_corto_plazo 
                 }
 
 
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
-                cpu_actual->estado = LIBRE;
-                cpu_actual->proceso_actual = NULL;
                 int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
                 int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -374,6 +333,7 @@ void *atender_cpu(void *arg)
             }
             case PROCESO_DESALOJADO_CORRUPCION:
             {
+                liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");

@@ -7,7 +7,7 @@ void *atender_io(void *arg)
     t_io *io = (t_io *)arg;
     int socket = io->socket_fd;
 
-    log_info(logger, "Se conecto io %d al kernel en socket %d",io->io_id, socket);
+    log_debug(logger, "Se conecto io %d al kernel en socket %d",io->io_id, socket);
     pthread_mutex_lock(&mtx_ios);
     t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io, &socket);
     pthread_mutex_unlock(&mtx_ios);
@@ -43,7 +43,7 @@ void *atender_io(void *arg)
                     pedido->caracteres_leidos = recv_string(socket);
                     pedido->direc_fisica = contexto_del_proceso->direc_fisica;
 
-                    log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
+                    log_debug(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
                     enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
                 }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
@@ -79,8 +79,9 @@ void *atender_io(void *arg)
                         proceso_extraido->contexto_io = NULL;
                     }
                     
-                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
+                    
                     if(proceso_extraido->estado==BLOCK){
+                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",io_actual->proceso_actual->pid);
                         pasar_a_ready(proceso_extraido);
                     }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
                         log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",io_actual->proceso_actual->pid);
@@ -116,7 +117,7 @@ void *atender_io(void *arg)
 
     }
         
-        log_info(logger, "IO desconectada, socket %d", socket);
+        log_debug(logger, "IO desconectada, socket %d", socket);
         
         //preparamos datos para liberarlo
         t_pcb *proceso_afectado=NULL;

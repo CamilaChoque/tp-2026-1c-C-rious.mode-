@@ -113,18 +113,26 @@ void ejecutar_RR(t_pcb* pcb)
 //
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 
-        estados_t estado_anterior = proceso->estado;
+        if(proceso!=NULL){
+            estados_t estado_anterior = proceso->estado;
 
-        proceso->estado=EXECUTE;
-        cpu_disponible->estado=OCUPADO;
+            proceso->estado=EXECUTE;
+            cpu_disponible->estado=OCUPADO;
 
-        cpu_disponible->proceso_actual = proceso;
-        log_info(logger,"## (%d) Pasa del estado %s al estado %s",
-                proceso->pid,
-                estado_a_string(estado_anterior),
-                estado_a_string(proceso->estado));
+            cpu_disponible->proceso_actual = proceso;
+            pthread_mutex_lock(&mtx_exec);
+            list_add(l_exec,proceso);
+            pthread_mutex_unlock(&mtx_exec);
+            log_info(logger,"## (%d) Pasa del estado %s al estado %s",
+                    proceso->pid,
+                    estado_a_string(estado_anterior),
+                    estado_a_string(proceso->estado));
 
-        enviar_pid(cpu_disponible,proceso);
+            enviar_pid(cpu_disponible,proceso);
+        }else{
+            log_warning(logger,"El proceso a finalizar no existe");
+        }
+        
 }
 
 void pasar_a_ready(t_pcb* pcb){
@@ -178,7 +186,7 @@ void pasar_a_susp_ready(t_pcb* pcb){
 }
 
 
-void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
+void pasar_a_block(t_pcb* proceso){
     estados_t estado_anterior = proceso->estado;
     proceso->estado=BLOCK;
     
@@ -189,11 +197,6 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
     pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
     pthread_detach(proceso->h_espera);
 
-    pthread_mutex_lock(&mtx_cpus);
-    cpu->estado = LIBRE;
-    cpu->proceso_actual = NULL;
-    pthread_mutex_unlock(&mtx_cpus);
-    sem_post(&sem_hay_cpu_libre);
     sem_post(&sem_hay_proceso_block);
     log_info(logger,"## (%d) Pasa del estado %s al estado %s",
             proceso->pid,
@@ -214,7 +217,7 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
     proceso->estado = EXIT;
 
     log_info(logger, "## (%d) Pasa al estado de %s ",proceso->pid,estado_a_string(proceso->estado));
-    log_info(logger,"## (%d) Finalizo su ejecucion con motivo de %s",proceso->pid,motivo);
+    log_info(logger,"## (%d) Finalizó su ejecucion con motivo de %s",proceso->pid,motivo);
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
@@ -287,7 +290,7 @@ void cancelar_quantum(t_cpu* cpu)
         if(strcmp(algoritmo_actual,"RR")==0)
         {
             pthread_cancel(cpu->h_quantum);
-            log_info(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
+            log_debug(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
         }
     }
 

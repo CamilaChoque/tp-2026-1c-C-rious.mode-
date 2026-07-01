@@ -30,10 +30,10 @@ void *atender_memoria(void *arg)
                         if(proceso->h_espera != 0)
                         {
                             pthread_cancel(proceso->h_espera);
-                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
+                            log_debug(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
                         }  
                         pasar_a_ready(proceso);  
-                        log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
+                        log_debug(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
                     }
                     else if(proceso->estado==SUSP_BLOCK)
                     { //mediano-plazo
@@ -75,7 +75,7 @@ void *atender_memoria(void *arg)
             {
                 sem_post(&sem_proceso_creado);
                 uint32_t pid_recibido = recv_pid(socket);
-                log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pid_recibido);
+                log_info(logger, "## (%u) Se crea el proceso - Estado: NEW", pid_recibido);
 
                 
                 break;
@@ -95,6 +95,7 @@ void *atender_memoria(void *arg)
             }
             case COMPACTACION_TERMINADA:
             {
+                log_info(logger,"## Fin de compactación");
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
                 pthread_mutex_lock(&mtx_cpus);
                 disponibilidad estado_buscado = OCUPADO;
@@ -124,7 +125,12 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
                 pthread_mutex_lock(&mtx_cpus);
-                pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                if(cpu_obtenido!=NULL){
+                    pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                }else{
+                    log_warning(logger,"La cpu buscada no está conectada para asignar proceso %d",pid_recibido);
+                }
+                
                 break;
             }
             case DES_SUSPENSION_NEGADA:{
