@@ -30,10 +30,10 @@ void *atender_memoria(void *arg)
                         if(proceso->h_espera != 0)
                         {
                             pthread_cancel(proceso->h_espera);
-                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
+                            log_debug(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
                         }  
                         pasar_a_ready(proceso);  
-                        log_info(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
+                        log_debug(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
                     }
                     else if(proceso->estado==SUSP_BLOCK)
                     { //mediano-plazo
@@ -75,7 +75,7 @@ void *atender_memoria(void *arg)
             {
                 sem_post(&sem_proceso_creado);
                 uint32_t pid_recibido = recv_pid(socket);
-                log_info(logger, "## (%u) Se crea el proceso Estado: NEW", pid_recibido);
+                log_info(logger, "## (%u) Se crea el proceso - Estado: NEW", pid_recibido);
 
                 
                 break;

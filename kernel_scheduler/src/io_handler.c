@@ -7,7 +7,7 @@ void *atender_io(void *arg)
     t_io *io = (t_io *)arg;
     int socket = io->socket_fd;
 
-    log_info(logger, "Se conecto io %d al kernel en socket %d",io->io_id, socket);
+    log_debug(logger, "Se conecto io %d al kernel en socket %d",io->io_id, socket);
     pthread_mutex_lock(&mtx_ios);
     t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io, &socket);
     pthread_mutex_unlock(&mtx_ios);
@@ -116,7 +116,7 @@ void *atender_io(void *arg)
 
     }
         
-        log_info(logger, "IO desconectada, socket %d", socket);
+        log_debug(logger, "IO desconectada, socket %d", socket);
         
         //preparamos datos para liberarlo
         t_pcb *proceso_afectado=NULL;

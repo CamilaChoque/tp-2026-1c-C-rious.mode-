@@ -164,7 +164,7 @@ void inicializar(char* path_proceso_inicial)
         {
             cantidad_de_colas ++;
         }
-        log_info(logger, "Modo CMN detectado, instanciando %d niveles de prioridad",cantidad_de_colas);
+        log_debug(logger, "Modo CMN detectado, instanciando %d niveles de prioridad",cantidad_de_colas);
 
     }
 

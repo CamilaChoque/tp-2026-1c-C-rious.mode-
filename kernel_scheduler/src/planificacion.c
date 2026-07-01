@@ -282,7 +282,7 @@ void cancelar_quantum(t_cpu* cpu)
         if(strcmp(algoritmo_actual,"RR")==0)
         {
             pthread_cancel(cpu->h_quantum);
-            log_info(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
+            log_debug(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
         }
     }
 

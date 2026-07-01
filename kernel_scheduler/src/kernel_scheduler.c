@@ -10,7 +10,7 @@ int main(int argc, char *argv[])
 
     saludar("kernel_scheduler");
     inicializar(argv[1]); // arma las conexiones, inicializa loggers, config y empieza el 1er proceso
-    log_info(logger, "Servidor listo para recibir cliente");
+    log_debug(logger, "Servidor listo para recibir cliente");
 
     //sem_init(&sem_proceso_creado, 0, 0);
 

@@ -14,7 +14,7 @@ void *atender_cpu(void *arg)
     t_cpu *cpu_actual = (t_cpu *)obtener_elemento(cpus_conectadas, por_cpu, &socket);
     pthread_mutex_unlock(&mtx_cpus);
     
-    log_info(logger, "Se conecto cpu al kernel en socket %d", socket);
+    log_debug(logger, "Se conecto cpu al kernel en socket %d", socket);
 
     while (1)
     {
@@ -209,7 +209,7 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-                
+
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
@@ -304,7 +304,7 @@ void *atender_cpu(void *arg)
                     queue_push(colas_desalojados_compactacion[i],proceso);
                     pthread_mutex_unlock(&mtx_colas_desalojados[i]);
                 
-                    log_info(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
+                    log_debug(logger, "## (%d) Pasa a la cola auxiliar READY por compactacion",proceso->pid);
                     sem_post(&sem_hay_proceso_ready);   // Este mutex es para que responda al sem_wait dentro del planificador_corto_plazo 
                 }
 
