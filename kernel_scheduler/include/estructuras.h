@@ -1,8 +1,7 @@
 #ifndef ESTRUCTURAS_H
 #define ESTRUCTURAS_H
 
-#include "../../utils/include/utils.h"
-
+#include "../include/config_kernel_scheduler.h" 
 typedef enum{
     LIBRE,
     OCUPADO
@@ -31,6 +30,6 @@ typedef struct{
 
 
 
-extern t_list* lista_global_mutex; // Se debe inizializar en la funcion inicializar()
+
 
 #endif

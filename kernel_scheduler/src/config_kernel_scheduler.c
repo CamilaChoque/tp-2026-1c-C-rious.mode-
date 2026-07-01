@@ -1,6 +1,7 @@
 #include "../include/config_kernel_scheduler.h"
 #include "../include/procesos.h"
-#include "../include/comunicaciones.h"
+#include "../include/conectividad.h"
+#include "../include/kernel_memory_handler.h"
 
 void inicializar_mutex();
 
@@ -30,6 +31,7 @@ t_queue* cola_desalojados_corrupcion;
 t_list* l_block; // no me importa el orden xq la ejecucion con IO sucede en el momento
 t_list* l_exec;
 t_list* pid_susp_evaluados;
+t_list *lista_global_mutex;
 
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
@@ -53,6 +55,7 @@ sem_t sem_hay_proceso_block;
 //sem_t sem_hay_proceso_bloqueado;
 sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
+sem_t sem_proceso_creado;
 
 t_config *obtener_config()
 {
@@ -110,7 +113,7 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     send(fd_kernel_memory, &presentacion, sizeof(op_code), 0);
 
     op_code respuesta;
-    ssize_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
+    size_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
     if (bytes_recibidos <= 0)
     {
         log_error(logger, "Kernel Memory no respondio o se desconecto.");
@@ -202,7 +205,8 @@ void inicializar(char* path_proceso_inicial)
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     log_info(logger, "Servidor listo para recibir clientes");
 
-    t_pcb* proceso_inicial = crear_proceso(0, path_proceso_inicial); 
+    //t_pcb* proceso_inicial = crear_proceso(0, path_proceso_inicial); 
+    crear_proceso(0, path_proceso_inicial); 
     
 
     /*porque es el primer proceso entonces importa que al inicializar sea una de las primeras 
@@ -232,4 +236,5 @@ void inicializar_semaforos(){
     sem_init(&sem_hay_proceso_block,  0, 0);
     sem_init(&sem_permitir_planificacion_LP,0,1);
     sem_init(&sem_permitir_planificacion_CP,0,1);
+    sem_init(&sem_proceso_creado, 0, 0);
 }
