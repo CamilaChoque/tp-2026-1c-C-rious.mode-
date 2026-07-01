@@ -13,6 +13,7 @@ void liberar_cpu(t_cpu *cpu_actual){
         pthread_mutex_unlock(&mtx_cpus);
         sem_post(&sem_hay_cpu_libre);
     }
+    log_debug(logger,"cpu liberada");
 }
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {
