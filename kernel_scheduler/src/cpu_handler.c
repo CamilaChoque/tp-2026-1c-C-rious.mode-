@@ -28,14 +28,7 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_MUTEX_CREATE:
             {
-                if(cpu_actual!=NULL){
-                    pthread_mutex_lock(&mtx_cpus);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);
-                    sem_post(&sem_hay_cpu_libre);
-                }
-
+                //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
                 t_mutex *contexto = recv_contexto_mutex(socket);
 
                 if(contexto==NULL){
@@ -48,7 +41,7 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_exec);
 
                 mutex_create(contexto);
-                pasar_a_ready(proceso);
+                pasar_a_exec(proceso,cpu_actual);
 
                 
                 break;
@@ -56,13 +49,7 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_MUTEX_UNLOCK:
             {
-                if(cpu_actual!=NULL){
-                    pthread_mutex_lock(&mtx_cpus);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);
-                    sem_post(&sem_hay_cpu_libre);
-                }
+                //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
 
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
@@ -70,17 +57,12 @@ void *atender_cpu(void *arg)
                     break;
                 }
                 mutex_unlock(contexto);
+                pasar_a_exec(proceso,cpu_actual);
                 break;
             }
             case SYSCALL_MUTEX_LOCK:
             {
-                if(cpu_actual!=NULL){
-                    pthread_mutex_lock(&mtx_cpus);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);
-                    sem_post(&sem_hay_cpu_libre);
-                }
+                liberar_cpu(cpu_actual);
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -115,6 +97,7 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_SLEEP:
             {
+                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -149,6 +132,7 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_STDIN:
             {
+                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -182,6 +166,7 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_STDOUT:
             {   
+                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -235,6 +220,7 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_EXIT:
             {
+                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
