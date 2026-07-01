@@ -215,13 +215,7 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine
             {
-                if(cpu_actual!=NULL){
-                    pthread_mutex_lock(&mtx_cpus);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);
-                    sem_post(&sem_hay_cpu_libre);
-                }
+                liberar_cpu(cpu_actual);
                 t_cxt_init *contexto = recv_contexto_init(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");

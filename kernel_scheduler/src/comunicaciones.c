@@ -4,6 +4,16 @@
 #include "../include/evaluaciones.h"
 #include "../include/procesos.h"
 
+
+void liberar_cpu(t_cpu *cpu_actual){
+    if(cpu_actual!=NULL){
+        pthread_mutex_lock(&mtx_cpus);
+        cpu_actual->estado = LIBRE;
+        cpu_actual->proceso_actual = NULL;
+        pthread_mutex_unlock(&mtx_cpus);
+        sem_post(&sem_hay_cpu_libre);
+    }
+}
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {
     pthread_mutex_lock(&mtx_ios);           
