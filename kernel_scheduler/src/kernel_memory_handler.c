@@ -95,6 +95,7 @@ void *atender_memoria(void *arg)
             }
             case COMPACTACION_TERMINADA:
             {
+                log_info(logger,"## Fin de compactación");
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
                 pthread_mutex_lock(&mtx_cpus);
                 disponibilidad estado_buscado = OCUPADO;

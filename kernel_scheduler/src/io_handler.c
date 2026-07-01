@@ -43,7 +43,7 @@ void *atender_io(void *arg)
                     pedido->caracteres_leidos = recv_string(socket);
                     pedido->direc_fisica = contexto_del_proceso->direc_fisica;
 
-                    log_info(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
+                    log_debug(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
                     enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
                 }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);

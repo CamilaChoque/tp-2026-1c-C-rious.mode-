@@ -131,7 +131,7 @@ void enviar_KM(op_code operacion, void *arg)
         case VALIDAR_COMPACTACION:{
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(0);
-            log_info(logger,"Enviado a KM VALIDAR_COMPACTACION");
+            log_info(logger,"## Inicio de compactación");
             break;
         }
         default: {

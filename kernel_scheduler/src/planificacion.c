@@ -209,7 +209,7 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
     proceso->estado = EXIT;
 
     log_info(logger, "## (%d) Pasa al estado de %s ",proceso->pid,estado_a_string(proceso->estado));
-    log_info(logger,"## (%d) Finalizo su ejecucion con motivo de %s",proceso->pid,motivo);
+    log_info(logger,"## (%d) Finalizó su ejecucion con motivo de %s",proceso->pid,motivo);
 
     t_paquete* paquete = crear_paquete(FINALIZAR_PROCESO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
