@@ -192,17 +192,23 @@ void destruir_proceso(t_pcb_memoria *pcb)
     free(pcb);
 }
 
+cpu_t* inicializar_cpu(uint32_t id, int socket){
+    cpu_t* cpu = malloc(sizeof(cpu_t));
+    pthread_mutex_init(&cpu->mutex_cpu, NULL);
+    cpu->cpuID = id;
+    cpu->socket_cpu = socket;
+    return cpu;
+}
+
 /**
  * @brief usa semaforos para agregar un cpuid a la lista de cpus
  *
  * @param pid
  */
-void monitor_agregar_cpu_a_lista(uint32_t id)
+void monitor_agregar_cpu_a_lista(cpu_t* cpu)
 {
-    uint32_t *elemento = malloc(sizeof(uint32_t));
-    *elemento = id;
     pthread_mutex_lock(&mutex_cpus);
-    list_add(lista_cpus, elemento);
+    list_add(lista_cpus, cpu);
     pthread_mutex_unlock(&mutex_cpus);
 }
 /**
@@ -210,22 +216,23 @@ void monitor_agregar_cpu_a_lista(uint32_t id)
  *
  * @param pid_a_eliminar
  */
-void monitor_eliminar_cpu_de_lista(uint32_t pid_a_eliminar)
+void monitor_eliminar_cpu_de_lista(cpu_t* cpu)
 {
-    uint32_t *elemento_eliminado = NULL;
+    cpu_t* cpu_eliminada = NULL;
     pthread_mutex_lock(&mutex_cpus);
     for (int i = 0; i < list_size(lista_cpus); i++)
     {
-        uint32_t *pid_en_lista = list_get(lista_cpus, i);
-        if (*pid_en_lista == pid_a_eliminar)
+        cpu_t* cpu_en_lista = list_get(lista_cpus, i);
+        if (cpu_en_lista->cpuID == cpu->cpuID)
         {
-            elemento_eliminado = list_remove(lista_cpus, i);
+            cpu_eliminada = list_remove(lista_cpus, i);
             break;
         }
     }
     pthread_mutex_unlock(&mutex_cpus);
-    if (elemento_eliminado != NULL)
+    if (cpu_eliminada != NULL)
     {
-        free(elemento_eliminado);
+        pthread_mutex_destroy(&cpu_eliminada->mutex_cpu);
+        free(cpu_eliminada);
     }
 }
