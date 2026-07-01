@@ -250,17 +250,24 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+                
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
-                if (proceso != NULL)
+                if (proceso == NULL)
                 {
+                    pthread_mutex_lock(&mtx_block);
+                    t_pcb *proceso = (t_pcb*)extraer_elemento(l_block, por_pid, &pid_buscado);
+                    pthread_mutex_unlock(&mtx_block);
+                }
+                
+                //preguntamos otra vez
+                if(proceso==NULL){
+                    log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
+                }else{
                     pasar_a_exit(proceso, cpu_actual, "SUCCESS");
                 }
-                else
-                {
-                    log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
-                }
+                
                 break;
             }
 
