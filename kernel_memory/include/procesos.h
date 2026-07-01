@@ -16,8 +16,10 @@ t_pcb_memoria *buscar_en_lista_por_pid(t_list *lista_procesos, uint32_t pid_busc
 t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb);
 void destruir_proceso(t_pcb_memoria *pcb);
 void enviar_contexto(int socket_cpu, t_contexto *contexto);
-void monitor_agregar_cpu_a_lista (uint32_t id);
-void monitor_eliminar_cpu_de_lista(uint32_t pid_a_eliminar);
+
+cpu_t* inicializar_cpu(uint32_t id, int socket);
+void monitor_agregar_cpu_a_lista (cpu_t* cpu);
+void monitor_eliminar_cpu_de_lista(cpu_t* cpu);
 
 
 #endif

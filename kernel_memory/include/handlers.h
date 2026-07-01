@@ -17,11 +17,15 @@ void suspender_proceso_handler(uint32_t pid);
 void desuspender_proceso_handler(uint32_t pid);
 
 // del CPU handler
-void atender_cpu(int socket_cpu);
-void obtener_contexto_handler(int socket_cliente, t_buffer *buffer, t_list *lista_procesos);
-void enviar_instruccion_handler(int socket_cpu, t_buffer *buffer, t_list *lista_procesos);
+void atender_cpu(cpu_t* cpu);
+void obtener_contexto_handler(cpu_t* cpu, t_buffer *buffer);
+void enviar_instruccion_handler(cpu_t* cpu, t_buffer *buffer);
 void enviar_contexto(int socket_cpu, t_contexto *contexto);
-void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos);
+void actualizar_contexto_handler(t_buffer *buffer);
+void* transformar_segmento_para_cpu (void* segmento_original);
+t_list* crear_lista_segmentos_para_cpu (t_list* tabla_de_segmentos);
+void liberar_contexto(t_contexto* contexto);
+void actualizar_segmentos_con_contexto(t_list* lista_seg_cpu, t_pcb_memoria* pcb);
 
 //del MS
 memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica);

@@ -6,9 +6,13 @@
 #include <commons/log.h>
 #include <commons/config.h>
 #include "../../utils/include/utils.h"
+#include "../../utils/include/serializacion.h"
 
 extern pthread_mutex_t mx_memoria;
+
 extern void *g_memory;
+extern uint32_t g_memory_size;
+
 
 typedef struct
 {
@@ -16,6 +20,7 @@ typedef struct
     char *puerto_kernel_memory;
     t_log_level log_level;
     int memory_delay;
+    char *ip_memory_stick;
     char *puerto_memory_stick;
 } t_configuraciones;
 

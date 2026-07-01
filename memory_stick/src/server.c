@@ -31,7 +31,7 @@ void atender_cpu(int *socket_cpu)
         {
             t_buffer *buffer = obtener_buffer(socket);
             uint32_t cpu_id = leer_uint32_de_buffer(buffer);
-            log_info(logger, "CPU %d conectada", cpu_id);
+            log_info(logger, "## CPU %d conectada", cpu_id);
             liberar_buffer(buffer);
             break;
         }

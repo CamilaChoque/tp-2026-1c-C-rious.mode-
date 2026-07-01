@@ -2,6 +2,7 @@
 
 void *g_memory;
 
+
 pthread_mutex_t mx_memoria;
 
 int main(int argc, char *argv[])
@@ -28,16 +29,16 @@ int main(int argc, char *argv[])
     iniciar_log();
 
     // Obengo el tamaño y reservo memoria.
-    int memory_stick_size = atoi(argv[2]);
-
+    g_memory_size = atoi(argv[2]);
+    
     // Obtengo el tamaño y reservo memoria
-    if (memory_stick_size <= 0)
+    if (g_memory_size <= 0)
     {
         log_error(logger, "No se proporcionó el tamaño de la memory stick");
         finalizar();
         return EXIT_FAILURE;
     }
-    g_memory = malloc(memory_stick_size);
+    g_memory = malloc(g_memory_size);
 
     // Conecto con el kernel memory
     conectar_kernel_memory();
@@ -52,7 +53,7 @@ int main(int argc, char *argv[])
         // Espero multiples conexiones de CPUs y las atiendo en hilos separados
         pthread_t hilo_cpu;
         int socket_cpu = esperar_conexion(socket_server_memory_stick);
-        log_info(logger, "CPU conectado con socket %d", socket_cpu);
+        log_debug(logger, "CPU conectado con socket %d", socket_cpu);
         int *socket_cpu_ptr = malloc(sizeof(int));
         *socket_cpu_ptr = socket_cpu;
         pthread_create(&hilo_cpu, NULL, (void *)atender_cpu, socket_cpu_ptr);

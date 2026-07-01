@@ -38,6 +38,7 @@ extern t_list* l_exec;
 extern t_list* cpus_conectadas;
 extern t_list* ios_conectadas;
 extern t_list* pid_susp_evaluados;
+extern t_list* lista_global_mutex; // Se debe inizializar en la funcion inicializar()
 
 extern pthread_mutex_t mtx_new;
 extern pthread_mutex_t mtx_ready;
@@ -59,6 +60,8 @@ extern sem_t sem_hay_proceso_new;
 extern sem_t sem_hay_proceso_block;
 extern sem_t sem_permitir_planificacion_CP;
 extern sem_t sem_permitir_planificacion_LP;
+extern sem_t sem_proceso_creado;
+
 
 
 t_config* obtener_config();

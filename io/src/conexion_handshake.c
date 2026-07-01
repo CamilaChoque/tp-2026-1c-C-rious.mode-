@@ -27,25 +27,26 @@ int chequeo_respuesta_recv(ssize_t bytes_recibidos){
 void handshake_con_kernel_scheduler(int socket_kernel_scheduler, op_code io){
     op_code respuesta;
 
-    ssize_t bytes_enviados = send(socket_kernel_scheduler, &io, sizeof(op_code), 0);
-    if (bytes_enviados <= 0) {
-        log_error(logger, "Error al enviar el handshake de presentación.");
-        return;
-    }
+    uint32_t tipo_io= (uint32_t) io;
+    t_paquete *paquete = crear_paquete(IO);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(paquete->buffer, tipo_io);
+    enviar_paquete(paquete,socket_kernel_scheduler);
+    eliminar_paquete(paquete);
 
-    recv(socket_kernel_scheduler, &respuesta, sizeof(op_code), MSG_WAITALL);
+    respuesta = recibir_operacion(socket_kernel_scheduler);
 
     switch(respuesta){
         case HANDSHAKE_OK:
-        log_info(logger, "¡Handshake exitoso!");
-        break;
+        log_debug(logger, "¡Handshake exitoso!");
+         break;
 
         case HANDSHAKE_ERROR:
-        log_error(logger, "El Kernel scheduler rechazó el Handshake.");
-        break;
+         log_error(logger, "El Kernel scheduler rechazó el Handshake.");
+         break;
 
-        default:
-        log_error(logger, "Recibí un código inesperado");
+         default:
+         log_error(logger, "Recibí un código inesperado");
     }
 }
 

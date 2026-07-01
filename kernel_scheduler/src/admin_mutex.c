@@ -1,5 +1,9 @@
 #include "../include/admin_mutex.h"
 #include "../include/planificacion.h"
+#include "../../utils/include/utils.h"
+#include "../include/estructuras.h"
+#include "../include/evaluaciones.h"
+
 t_list* l_mutex_syscall;
 
 void mutex_create(t_mutex* pedido){
@@ -72,7 +76,7 @@ void mutex_lock(t_mutex* pedido){
         pthread_mutex_unlock(&mtx_cpus);
     }else{
         pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_solicitante = obtener_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);
+        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);
         pthread_mutex_unlock(&mtx_exec);
 
         mutex_requerido->habilitado=false; //no mando interrupcion xq quiero que la cpu siga ejecutando el proceso y para eso no le mando ninguna interrupcion
@@ -80,6 +84,7 @@ void mutex_lock(t_mutex* pedido){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo (1)
 
         log_info(logger, "## (%d) Toma el mutex %s", pedido->proceso_actual->pid, mutex_requerido->nombre);
+        pasar_a_ready(proceso_solicitante);
     }
 }
 
@@ -95,7 +100,7 @@ void mutex_unlock(t_mutex* pedido){
     }
 
     bool no_hay_bloqueados = list_is_empty(mutex_requerido->bloqueados);    
-
+    pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready
     if(no_hay_bloqueados){
         log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
         mutex_requerido->habilitado=true;
