@@ -202,7 +202,7 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
-                if (proceso == NULL)
+                if (proceso == NULL) //si es NULL es porque no está en l_exec
                 {
                     pthread_mutex_lock(&mtx_block);
                     t_pcb *proceso = (t_pcb*)extraer_elemento(l_block, por_pid, &pid_buscado);
@@ -221,6 +221,7 @@ void *atender_cpu(void *arg)
 
             case PROCESO_DESALOJADO_FIN_QUANTUM:
             {
+                liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -240,19 +241,14 @@ void *atender_cpu(void *arg)
                         log_warning(logger, "No se encontro el PID %d en l_exec durante el desalojo", proceso->pid);
                     }
 
-                    if(cpu_actual!=NULL){
-                        pthread_mutex_lock(&mtx_cpus);
-                        cpu_actual->estado = LIBRE;
-                        cpu_actual->proceso_actual = NULL;
-                        pthread_mutex_unlock(&mtx_cpus);
-                        sem_post(&sem_hay_cpu_libre);
-                    }
+                    
                 
                 break;
             }
             
             case PROCESO_DESALOJADO_PRIORIDAD:
             {
+                liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado == -1)
                 {
@@ -266,28 +262,19 @@ void *atender_cpu(void *arg)
 
                 if(proceso != NULL)
                 {
-                    log_info(logger,"## (%u) Vuelve a READY por desalojo de prioridad",proceso->pid);
+                    log_debug(logger,"## (%u) Vuelve a READY por desalojo de prioridad",proceso->pid);
                     pasar_a_ready(proceso);
                 }
                 else
                 {
                     log_warning(logger, "No se encontro el PID %d en l_exec durante el desalojo por prioridad",pid_buscado);
                 }
-
-                if(cpu_actual != NULL)
-                {
-                    pthread_mutex_lock(&mtx_cpus);
-                    cancelar_quantum(cpu_actual);
-                    cpu_actual->estado = LIBRE;
-                    cpu_actual->proceso_actual = NULL;
-                    pthread_mutex_unlock(&mtx_cpus);                    
-                    sem_post(&sem_hay_cpu_libre);
-                }
                 break;
             }
 
             case PROCESO_DESALOJADO_COMPACTACION:
             {
+                liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -313,8 +300,6 @@ void *atender_cpu(void *arg)
 
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
-                cpu_actual->estado = LIBRE;
-                cpu_actual->proceso_actual = NULL;
                 int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
                 int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -329,6 +314,7 @@ void *atender_cpu(void *arg)
             }
             case PROCESO_DESALOJADO_CORRUPCION:
             {
+                liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
