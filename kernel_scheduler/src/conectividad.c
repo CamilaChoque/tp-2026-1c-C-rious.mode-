@@ -43,12 +43,13 @@ void *atender_cliente(void *arg)
             sem_post(&sem_hay_cpu_libre);
 
             log_info(logger, "## CPU %d Conectada", id_cpu);
-
+            op_code saludo = HANDSHAKE_OK;
             // ponerlo en una funcion para que sea mas claro: linea 46 al 48
-            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            respuesta->buffer = crear_buffer(0);
-            enviar_paquete(respuesta, socket_cliente);
-            eliminar_paquete(respuesta);
+            send(socket_cliente,&saludo,sizeof(op_code),0);           
+            // t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+            // respuesta->buffer = crear_buffer(0); // Corroborar si no deberia ser un send, o si existe un enviar_operacion
+            // enviar_paquete(respuesta, socket_cliente);
+            // eliminar_paquete(respuesta);
 
             int *socket_cpu_hilo = malloc(sizeof(int));
             *socket_cpu_hilo = socket_cliente;
@@ -77,16 +78,19 @@ void *atender_cliente(void *arg)
 
             log_info(logger, "## IO %d Conectada", id_io);
 
-            t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            respuesta->buffer = crear_buffer(0);
-            enviar_paquete(respuesta, socket_cliente);
-            eliminar_paquete(respuesta);
+            op_code saludo = HANDSHAKE_OK;
+            // ponerlo en una funcion para que sea mas claro: linea 46 al 48
+            send(socket_cliente,&saludo,sizeof(op_code),0);         
+            // t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
+            // respuesta->buffer = crear_buffer(0);
+            // enviar_paquete(respuesta, socket_cliente);
+            // eliminar_paquete(respuesta);
 
-                // t_io *io_hilo = malloc(sizeof(t_io));
-                // *io_hilo = *io;
-                pthread_t hilo_io;
-                pthread_create(&hilo_io, NULL, atender_io, io);
-                pthread_detach(hilo_io);
+            // t_io *io_hilo = malloc(sizeof(t_io));
+            // *io_hilo = *io;
+            pthread_t hilo_io;
+            pthread_create(&hilo_io, NULL, atender_io, io);
+            pthread_detach(hilo_io);
             return NULL;
         }
         default:

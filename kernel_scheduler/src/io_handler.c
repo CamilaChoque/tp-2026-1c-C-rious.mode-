@@ -126,6 +126,8 @@ void *atender_io(void *arg)
             proceso_afectado= extraer_elemento(l_block,por_pid,&pid_afectado);
             pthread_mutex_unlock(&mtx_block);
         }
+        if(proceso_afectado != NULL)
+        {
         pthread_mutex_lock(&mtx_ios);
         t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,io_actual);
         pthread_mutex_unlock(&mtx_ios);
@@ -133,6 +135,10 @@ void *atender_io(void *arg)
         free(io_desconectada);
         pasar_a_exit(proceso_afectado,NULL,"desconexión de io");
         close(socket);
+        }
+        else{
+            log_warning(logger,"El proceso no esta en la lista de bloqueados");
+        }
         return NULL;
 }
 

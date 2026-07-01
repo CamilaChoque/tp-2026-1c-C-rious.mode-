@@ -112,7 +112,7 @@ void *atender_memoria(void *arg)
                     
             }
 
-            case BLUE_SCREEN_OF_DEATH:{
+            case PRAY:{
                 finalizar_procesos();
                 config_destroy(config);
                 log_destroy(logger);
@@ -218,10 +218,12 @@ void iniciar_detencion_cpu(void (*operacion)(void*)){
 }
 
 void evaluar_el_siguiente_desuspendido(){
+    if(!list_is_empty(l_susp_ready))
+    {
     pthread_mutex_lock(&mtx_susp_ready);
     t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
     t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,mayor_prioridad);
-    pthread_mutex_lock(&mtx_susp_ready);
+    pthread_mutex_unlock(&mtx_susp_ready);
     //evaluamos si la prioridad de este existe repetidos
     t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
 
@@ -229,6 +231,8 @@ void evaluar_el_siguiente_desuspendido(){
         proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
         //el proceso no se extrae hasta confirmar que se puede
     }
-
+    
     enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid)); 
+    }
+
 }

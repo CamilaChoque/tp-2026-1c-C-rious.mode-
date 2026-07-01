@@ -299,6 +299,6 @@ op_code recibir_operacion_y_validar(int socket_ms)
 void ejecutar_bsod()
 {
     log_error(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
-    enviar_op_code(socket_kernel_scheduler, BLUE_SCREEN_OF_DEATH);
+    enviar_op_code(socket_kernel_scheduler, PRAY);
     exit(EXIT_FAILURE);
 }
