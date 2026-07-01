@@ -28,6 +28,8 @@ typedef struct
 typedef struct
 {
     int socket_ms;
+    char* ip;
+    uint32_t puerto;
     uint32_t base;
     uint32_t tamanio;
     pthread_mutex_t mutex_ms;
