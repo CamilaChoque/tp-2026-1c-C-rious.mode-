@@ -28,7 +28,7 @@ typedef struct
 
 typedef struct{
     uint32_t pid;
-    uint8_t tiempo;
+    uint32_t tiempo;
 }t_cxt_sleep;
 
 typedef struct
