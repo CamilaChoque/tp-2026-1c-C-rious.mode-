@@ -1,7 +1,9 @@
-#include "../../utils/include/serializacion.h"
-#include "../../utils/include/utils.h"
+
 #include "../include/procesos.h"
+#include "../../utils/include/serializacion.h"
 #include "../include/planificacion.h"
+#include "../include/comunicaciones.h"
+#include "../include/evaluaciones.h"
 
 t_pcb *crear_proceso(uint8_t prioridad, char *path)
 {
@@ -53,7 +55,7 @@ t_cpu *despachar_proceso(t_pcb *pcb)
     pthread_mutex_unlock(&mtx_cpus);
     if (cpu == NULL)
     {
-        log_info(logger, "No hay CPUs disponibles, el proceso %u vuelve a Ready", pcb->pid);
+        log_debug(logger, "No hay CPUs disponibles, el proceso %u vuelve a Ready", pcb->pid);
         // pthread_mutex_lock(&mtx_ready);
         // queue_push(cola_ready, pcb);
         // pthread_mutex_unlock(&mtx_ready);  Esto lo comente porque ya no usamos una cola, entonces lo mejor es que regrese a pasar_a_ready donde 

@@ -105,11 +105,11 @@ t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code 
 
     t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
     if (buffer == NULL)
-        {
-            log_error(logger, "Kernel scheduler desconectado");
-            close(socket_kernel_scheduler);
-            exit(1);
-        }
+    {
+        log_error(logger, "Kernel scheduler desconectado");
+        close(socket_kernel_scheduler);
+        exit(1);
+    }
 
     switch (codigo_operacion)
     {

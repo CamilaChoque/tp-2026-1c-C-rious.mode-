@@ -2,18 +2,17 @@
 
 t_list *cpus_conectadas;
 t_list *ios_conectadas;
-t_list *lista_global_mutex;
 pthread_mutex_t mtx_ios;
-sem_t sem_proceso_creado;
+
 
 int main(int argc, char *argv[])
 {
 
     saludar("kernel_scheduler");
     inicializar(argv[1]); // arma las conexiones, inicializa loggers, config y empieza el 1er proceso
-    log_info(logger, "Servidor listo para recibir cliente");
+    log_debug(logger, "Servidor listo para recibir cliente");
 
-    sem_init(&sem_proceso_creado, 0, 0);
+    //sem_init(&sem_proceso_creado, 0, 0);
 
     // creamos un hilo que mande a ready el primer proceso creado como NEW y despues si llegan mas proceso en NEW pasa aca
     pthread_t h_planificador_largo_plazo;
