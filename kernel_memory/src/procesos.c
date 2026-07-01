@@ -10,13 +10,13 @@
 t_list *obtener_lista_de_instrucciones(char *path_relativo, char *basepath)
 {
     char *path_completo = concatenar_paths(path_relativo, basepath);
-    log_info(logger, "Path completo: %s", path_completo);
+    log_debug(logger, "Path completo: %s", path_completo);
     if (path_completo == NULL)
     {
         return NULL;
     }
     FILE *archivo = validar_y_abrir_archivo(path_completo);
-    log_info(logger, "el archivo de instrucciones se abrió correctamente");
+    log_debug(logger, "el archivo de instrucciones se abrió correctamente");
     if (archivo != NULL)
     {
         t_list *lista_instrucciones = agregar_a_lista_con_archivo(archivo);
@@ -66,7 +66,7 @@ char *concatenar_paths(char *path_relativo, char *basepath)
         return NULL;
     }
     snprintf(path_completo, size_path_completo, "%s/%s", basepath, path_relativo);
-    printf("el path del archivo del proceso 0 es %s ", path_completo);
+    log_debug(logger, "el path del archivo del proceso 0 es %s ", path_completo);
     return path_completo;
 }
 

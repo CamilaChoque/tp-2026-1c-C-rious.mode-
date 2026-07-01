@@ -49,7 +49,7 @@ void atender_cpu(int socket_cpu)
 void obtener_contexto_handler(int socket_cliente, t_buffer *buffer, t_list *lista_procesos)
 {
     uint32_t pid = leer_uint32_de_buffer(buffer);
-    log_info(logger, "CPU pidió contexto");
+    log_debug(logger, "CPU pidió contexto");
     pthread_mutex_lock(&mutex_procesos);
     t_pcb_memoria *auxiliar = buscar_en_lista_por_pid(lista_procesos, pid);
     if (auxiliar == NULL)
@@ -140,7 +140,7 @@ void actualizar_contexto_handler(t_buffer *buffer, t_list *lista_procesos)
     memcpy(pcb->registros, contexto_recibido->registros, sizeof(t_registros));
     actualizar_segmentos_con_contexto(contexto_recibido->tabla_segmentos->segmentos, pcb);
     pthread_mutex_unlock(&mutex_procesos);
-    log_info(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
+    log_debug(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
     liberar_contexto(contexto_recibido);
 }
 

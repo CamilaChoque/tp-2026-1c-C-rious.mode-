@@ -110,16 +110,16 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer)
     {
         // seccion critica
         pthread_mutex_lock(&mutex_procesos);
-        log_info(logger, "Entre a la zona critica");
+        log_debug(logger, "Entre a la zona critica");
         list_add(lista_procesos, procesoNuevo);
         pthread_mutex_unlock(&mutex_procesos);
-        log_info(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
+        log_debug(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
         //enviar_op_code(socket_cliente,  pid, PROCESO_CREADO);
         enviar_paquete_con_pid_mutex (socket_cliente, PROCESO_CREADO, pid, mutex_envio_ks);
     }
     else
     {
-        log_info(logger, "algo fallo en la creacion del proceso");
+        log_debug(logger, "algo fallo en la creacion del proceso");
         enviar_paquete_con_pid_mutex (socket_cliente, HANDSHAKE_ERROR, pid, mutex_envio_ks);
         //enviar_op_code(socket_cliente, pid, HANDSHAKE_ERROR);
     }
@@ -230,7 +230,7 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_
     list_remove(lista_procesos, indice);
     pthread_mutex_unlock(&mutex_procesos);
     destruir_proceso(pcb);
-    log_info(logger, "## PID: %d - Proceso Finalizado", pid);
+    log_debug(logger, "## PID: %d - Proceso Finalizado", pid);
     enviar_op_code_mutex(socket_kernel_scheduler, PROCESO_FINALIZADO, mutex_envio_ks);
 }
 
