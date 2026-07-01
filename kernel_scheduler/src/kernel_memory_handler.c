@@ -124,7 +124,12 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
                 pthread_mutex_lock(&mtx_cpus);
-                pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                if(cpu_obtenido!=NULL){
+                    pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                }else{
+                    log_warning(logger,"La cpu buscada no está conectada para asignar proceso %d",pid_recibido);
+                }
+                
                 break;
             }
             case DES_SUSPENSION_NEGADA:{

@@ -188,12 +188,7 @@ void pasar_a_block(t_pcb* proceso, t_cpu* cpu){
 
     pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
     pthread_detach(proceso->h_espera);
-
-    pthread_mutex_lock(&mtx_cpus);
-    cpu->estado = LIBRE;
-    cpu->proceso_actual = NULL;
-    pthread_mutex_unlock(&mtx_cpus);
-    sem_post(&sem_hay_cpu_libre);
+    
     sem_post(&sem_hay_proceso_block);
     log_info(logger,"## (%d) Pasa del estado %s al estado %s",
             proceso->pid,

@@ -113,22 +113,16 @@ void *atender_cpu(void *arg)
 
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-                // pthread_mutex_lock(&mtx_ios);
-                // op_code op_buscada = IO_SLEEP; 
-                // t_io *io_sleep = (t_io*)obtener_elemento(ios_conectadas, por_io_id, &op_buscada);
-                // pthread_mutex_unlock(&mtx_ios);
+                bool esta_libre = (io_sleep != NULL && io_sleep->estado == LIBRE);
 
-                // bool esta_libre = (io_sleep != NULL && io_sleep->estado == LIBRE);
-
-                // if (esta_libre)
-                // { 
-                    enviar_interrupcion(cpu_actual, INTERRUPCION);
+                if (esta_libre)
+                { 
                     enviar_IO(IO_SLEEP, proceso);
-                // }
+                }
             
                 pasar_a_block(proceso, cpu_actual);
                 break;
-        }
+            }
 
             case SYSCALL_IO_STDIN:
             {

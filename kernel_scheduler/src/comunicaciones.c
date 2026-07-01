@@ -17,12 +17,14 @@ void liberar_cpu(t_cpu *cpu_actual){
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {
     pthread_mutex_lock(&mtx_ios);           
-
-    t_io *io_indicada = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion); //mal: debe evaluar si la IO pedida de los 3 esta disponible o no
-                            
+    t_io *io_indicada = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion);                            
     pthread_mutex_unlock(&mtx_ios);
+    if(io_indicada==NULL){
+        log_warning(logger, "no hay IO's disponibles para enviar mensaje");
+        return;
+    }
 
-    if (io_indicada != NULL)
+    if (io_indicada->estado==LIBRE)
     {
         io_indicada->proceso_actual = proceso;
         io_indicada->estado = OCUPADO;
@@ -68,7 +70,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
     }
     else
     {
-        log_info(logger, "no hay IO's disponibles para enviar mensaje");
+        log_warning(logger, "IO solicitada está ocupada");
         return;
     }
 }
