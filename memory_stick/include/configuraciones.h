@@ -20,6 +20,7 @@ typedef struct
     char *puerto_kernel_memory;
     t_log_level log_level;
     int memory_delay;
+    char *ip_memory_stick;
     char *puerto_memory_stick;
 } t_configuraciones;
 
