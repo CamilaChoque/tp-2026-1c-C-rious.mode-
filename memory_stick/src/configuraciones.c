@@ -57,8 +57,8 @@ void conectar_kernel_memory()
     // Hago el handshake enviando ip, puerto y tamaño al Kernel Scheduler
     op_code presentacion = PLUG; 
     t_paquete *paquete = crear_paquete(presentacion);
-    uint32_t len_ip = string_length(configuraciones->ip_memory_stick) + 1;
-    uint32_t len_port = string_length(configuraciones->puerto_memory_stick) + 1;
+    uint32_t len_ip = string_length(configuraciones->ip_memory_stick);
+    uint32_t len_port = string_length(configuraciones->puerto_memory_stick);
     paquete->buffer = crear_buffer(sizeof(uint32_t)*3 + len_ip + len_port);
     agregar_uint32_a_buffer(paquete->buffer, len_ip);
     agregar_string_a_buffer(paquete->buffer, len_ip, configuraciones->ip_memory_stick);
