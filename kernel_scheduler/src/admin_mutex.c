@@ -49,20 +49,8 @@ void mutex_lock(t_mutex* pedido){
         
         //para herencia prioridades
         t_pcb *proceso_del_mutex = mutex_requerido->proceso_actual;
-        if(proceso_solicitante->prioridad_actual < proceso_del_mutex->prioridad_actual){
-            
-            uint8_t prioridad_anterior = proceso_del_mutex->prioridad_actual;
-            
-            if(proceso_del_mutex->prioridad_original_reservada==-1){
-                proceso_del_mutex->prioridad_original_reservada = proceso_del_mutex->prioridad_actual; //para no perder su prioridad original
-            }
-            proceso_del_mutex->prioridad_actual = proceso_solicitante->prioridad_actual; //dinamico xq siempre me quiero quedar con la prioridad mas importante
-                log_info(logger,"## %d Cambio de prioridad: %d - %d",
-                         proceso_del_mutex->pid,
-                         prioridad_anterior,
-                         proceso_del_mutex->prioridad_actual
-                );
-        } 
+        aplicar_herencia_prioridades(proceso_del_mutex,proceso_solicitante);
+
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo (1)
 
         pthread_mutex_lock(&mtx_cpus);
@@ -85,6 +73,33 @@ void mutex_lock(t_mutex* pedido){
 
         log_info(logger, "## (%d) Toma el mutex %s", pedido->proceso_actual->pid, mutex_requerido->nombre);
         pasar_a_ready(proceso_solicitante);
+    }
+}
+
+void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solicitante){
+    
+    uint8_t prioridad_mutex = proceso_del_mutex->prioridad_actual;
+    uint8_t prioridad_entrante = proceso_solicitante->prioridad_actual;
+    bool solicitante_es_mayor_prioridad = prioridad_entrante < prioridad_mutex;
+    
+    if(solicitante_es_mayor_prioridad){        
+            uint8_t prioridad_anterior = prioridad_mutex;
+            guardar_prioridad_original(proceso_del_mutex);
+            
+            prioridad_mutex = prioridad_entrante; //dinamico xq siempre me quiero quedar con la prioridad mas importante
+                log_info(logger,"## %d Cambio de prioridad: %d - %d",
+                         proceso_del_mutex->pid,
+                         prioridad_anterior,
+                         prioridad_mutex
+                );
+    } else{
+        log_debug(logger,"Resultado de aplicacion herencia: proceso_del_mutex %d no cambia su prioridad",proceso_del_mutex->pid);
+    }
+}
+
+void guardar_prioridad_original(t_pcb *proceso){
+    if(proceso->prioridad_original_reservada==-1){
+        proceso->prioridad_original_reservada = proceso->prioridad_actual; //para no perder su prioridad original
     }
 }
 
