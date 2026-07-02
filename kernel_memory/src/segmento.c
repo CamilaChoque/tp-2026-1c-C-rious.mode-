@@ -249,7 +249,9 @@ void liberar_memoria(uint32_t tamanio)
 
 void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento,uint32_t tamanio)
 {
+    log_debug(logger, "CREAR_SEGMENTO -> PID=%u ID=%u TAM=%u MAX_SEG=%u LIBRE=%u TOTAL=%u", pid, id_segmento, tamanio, tamanio_maximo_segmento, memoria_sistema->tamanio_libre, memoria_sistema->tamanio_total);
     // Verifico si el tamaño que piden es mayor al tamaño máximo de segmento
+    log_debug(logger,"Comparando TAM(%u) > MAX_SEG(%u)", tamanio, tamanio_maximo_segmento);
     if(tamanio > tamanio_maximo_segmento)
     {
         log_error(logger,"El segmento solicitado supera SEGMENT_MAX_SIZE");
@@ -258,7 +260,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     }
     
     //verifico si el tamaño que piden es mayor al que tengo en memoria
-    log_debug(logger,"aqui memoria tamanio: %d",memoria_sistema->tamanio_total); //borrar
+    log_debug(logger, "Comparando TAM(%u) > TOTAL(%u)", tamanio, memoria_sistema->tamanio_total);
     if(tamanio > memoria_sistema->tamanio_total)
     {
         log_error(logger, "Segmento mayor al tamaño total de memoria");
@@ -267,11 +269,13 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     }
     //seccion critica, 
     pthread_mutex_lock(&memoria_sistema->mutex);
+        log_debug(logger, "Buscando hueco para TAM=%u. Huecos disponibles=%d", tamanio, list_size(memoria_sistema->lista_huecos));
 
     //busco hueco disponible
     hueco_t* hueco_libre = buscar_hueco_libre(tamanio);
     if(hueco_libre != NULL)
     {
+        log_debug(logger, "Hueco encontrado BASE=%u TAM=%u", hueco_libre->base, hueco_libre->tamanio);
         uint32_t base_segmento = hueco_libre->base;
         reservar_hueco( hueco_libre, tamanio);
         t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
@@ -293,6 +297,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     // si no hay hueco contiguo disponible 
     if(memoria_sistema->tamanio_libre >= tamanio)
     {
+        log_debug(logger, "Hay memoria libre suficiente (%u) pero fragmentada. Solicito compactacion.", memoria_sistema->tamanio_libre);
         pthread_mutex_unlock(&memoria_sistema->mutex);
         enviar_op_code(socket_kernel_scheduler,SOLICITUD_COMPACTACION);
         return;

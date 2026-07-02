@@ -11,7 +11,7 @@ t_config *config;
 char *puerto;
 t_log_level log_level;
 char *basepath = NULL; 
-int tamanio_maximo_segmento;
+uint32_t tamanio_maximo_segmento;
 char *estrategia_alojamiento;
 int delay_instruccion;
 int delay_compactacion;
