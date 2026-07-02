@@ -56,6 +56,7 @@ void monitor_agregar_memory_stick_lista (memory_stick_t* ms){
     }
     memoria_sistema->tamanio_total += ms->tamanio;
     memoria_sistema->tamanio_libre += ms->tamanio;
+    log_debug(logger, "MS agregada -> stick=%u total=%u libre=%u", ms->tamanio, memoria_sistema->tamanio_total, memoria_sistema->tamanio_libre);
     list_add(memoria_sistema->lista_memory_sticks, ms);
     hueco_t* nuevo_hueco = crear_hueco(ms->base, ms->tamanio);
     if(nuevo_hueco == NULL) {
