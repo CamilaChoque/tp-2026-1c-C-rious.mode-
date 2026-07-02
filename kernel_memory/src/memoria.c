@@ -28,16 +28,14 @@ memoria_t* inicializar_memoria_del_sistema (uint32_t tamanio_inicial){
  * @param socket 
  * @return memory_stick_t* 
  */
-memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket, char* ip, uint32_t puerto){
+memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket, char* ip, char* puerto){
     memory_stick_t* ms = malloc(sizeof (memory_stick_t));
     if(ms == NULL) return NULL;
-
-
+    ms->tamanio = tamanio;
     ms->socket_ms = socket;
     ms->ip = strdup(ip);
-    ms->puerto = puerto;
-    ms->base = 0;
-    ms->tamanio = tamanio;
+    ms->puerto = strdup(puerto);
+    ms->memory_stick_id = list_size(memoria_sistema->lista_memory_sticks);
     pthread_mutex_init(&ms->mutex_ms, NULL); 
     return ms;
 }
