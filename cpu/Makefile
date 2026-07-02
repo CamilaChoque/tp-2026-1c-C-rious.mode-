@@ -72,6 +72,14 @@ release: $(OUT)
 test: CFLAGS = $(CDEBUG)
 test: $(TEST)
 
+.PHONY: valgrind
+valgrind: debug
+	valgrind $(VALGRIND_FLAGS) ./$(OUT) $(VALGRIND_ARGS)
+
+.PHONY: helgrind
+helgrind: debug
+	valgrind $(HELGRIND_FLAGS) ./$(OUT) $(VALGRIND_ARGS)
+
 .PHONY: clean
 clean:
 	-rm -rfv $(dir $(TEST) $(OBJS) $(OUT))
