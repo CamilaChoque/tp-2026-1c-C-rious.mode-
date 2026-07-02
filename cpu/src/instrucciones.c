@@ -152,8 +152,8 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
     {
         // Segmentation Fault.
         t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
-        paquete->buffer = crear_buffer(sizeof(uint32_t));
-        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
         return paquete_seg_fault;
     }
 
@@ -204,8 +204,8 @@ t_paquete *ejecutar_mov_out(char *registro_datos)
     {
         // SEG FAULT detectado 
         t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
-        paquete->buffer = crear_buffer(sizeof(uint32_t));
-        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
         return paquete_seg_fault;
         return NULL;
     }
@@ -296,8 +296,8 @@ t_paquete *ejecutar_copy_mem(char *registro_size)
     int df_origen = mmu_traducir(dir_logica_origen, bytes_a_copiar);
     if (df_origen == -1) {
         t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
-        paquete->buffer = crear_buffer(sizeof(uint32_t));
-        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
         return paquete_seg_fault;
     }
 
@@ -313,8 +313,8 @@ t_paquete *ejecutar_copy_mem(char *registro_size)
     if (df_destino == -1) {
         free(buffer_intermedio);
         t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
-        paquete->buffer = crear_buffer(sizeof(uint32_t));
-        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
         return paquete_seg_fault;
     }
 
