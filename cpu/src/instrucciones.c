@@ -151,8 +151,10 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
     if (resultado_traduccion == -1) 
     {
         // Segmentation Fault.
-        g_interrupciones_pendientes = true; 
-        return NULL;
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
     }
 
     // 2. Alocar el buffer temporal donde los hilos asincrónicos van a consolidar la lectura
@@ -201,7 +203,10 @@ t_paquete *ejecutar_mov_out(char *registro_datos)
     if (resultado_traduccion == -1) 
     {
         // SEG FAULT detectado 
-        g_interrupciones_pendientes = true;
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
         return NULL;
     }
 
@@ -290,8 +295,10 @@ t_paquete *ejecutar_copy_mem(char *registro_size)
     // --- 1. ETAPA LECTURA (Origen) ---
     int df_origen = mmu_traducir(dir_logica_origen, bytes_a_copiar);
     if (df_origen == -1) {
-        g_interrupciones_pendientes = true;
-        return NULL;
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
     }
 
     void *buffer_intermedio = calloc(1, bytes_a_copiar);
@@ -305,8 +312,10 @@ t_paquete *ejecutar_copy_mem(char *registro_size)
     int df_destino = mmu_traducir(dir_logica_destino, bytes_a_copiar);
     if (df_destino == -1) {
         free(buffer_intermedio);
-        g_interrupciones_pendientes = true;
-        return NULL;
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
     }
 
     uint32_t num_seg_dest = dir_logica_destino / g_tam_max_segmento;
