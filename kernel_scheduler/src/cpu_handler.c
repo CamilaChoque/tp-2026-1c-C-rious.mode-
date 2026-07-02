@@ -345,6 +345,29 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_desalojados_corrupcion);
                 break;
             }
+            case SEGMENTATION_FAULT:
+            {
+                uint32_t pid_recibido = recv_pid(socket);
+
+                if(pid_recibido==-1){
+                    log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
+                    break;
+                }
+
+                pthread_mutex_lock(&mtx_cpus);
+                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec,por_pid,&pid_recibido);
+                pthread_mutex_unlock(&mtx_cpus);
+                
+                if( proceso != NULL)
+                {
+                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_actual,"SEGMENTATION_FAULT")
+                }
+                else
+                {
+                    log_warning(logger, "No se encontro el PID %d en l_exec ante SEGMENTATION_FAULT",pid_recibido);
+                }
+                break;
+            }
             default:
             {
                 log_error(logger, "Operacion desconocida desde CPU socket %d", socket);
