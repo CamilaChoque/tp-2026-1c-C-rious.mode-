@@ -220,28 +220,42 @@ bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
 }
 
 /**
- * @brief Notifica al Kernel Scheduler la conexión de un nuevo Memory Stick.
- * @param ms Puntero a la estructura del Memory Stick conectado.
+ * @brief Envía a una CPU la información de un Memory Stick conectado.
+ * @param cpu CPU destino
+ * @param ms Memory Stick conectado
  */
 
-void enviar_plug_memory_stick(memory_stick_t* ms){
-    if(socket_kernel_scheduler == -1) return;
-    pthread_mutex_lock(&memoria_sistema->mutex);
-    int indice = list_size(memoria_sistema->lista_memory_sticks) - 1;
-    pthread_mutex_unlock(&memoria_sistema->mutex);
+void enviar_plug_memory_stick(cpu_t* cpu, memory_stick_t* ms)
+{
+    t_buffer* buffer = crear_buffer(sizeof(uint32_t) + sizeof(uint32_t) + strlen(ms->ip) + sizeof(uint32_t) + strlen(ms->puerto));
+    agregar_uint32_a_buffer(buffer, ms->memory_stick_id);
+    agregar_string_a_buffer(buffer, strlen(ms->ip), ms->ip);
+    agregar_string_a_buffer(buffer, strlen(ms->puerto),ms->puerto);
     t_paquete* paquete = crear_paquete(PLUG);
-    uint32_t longitud_ip = strlen(ms->ip);
-    t_buffer* buffer = crear_buffer(sizeof(uint32_t) + longitud_ip + sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t));
-    agregar_string_a_buffer(buffer, longitud_ip, ms->ip);
-    agregar_uint32_a_buffer(buffer, ms->puerto);
-    agregar_uint32_a_buffer(buffer, ms->tamanio);
-    agregar_uint32_a_buffer(buffer, indice);
     paquete->buffer = buffer;
-    pthread_mutex_lock(&mutex_envio_ks);
-    enviar_paquete(paquete, socket_kernel_scheduler);
-    pthread_mutex_unlock(&mutex_envio_ks);
+    pthread_mutex_lock(&cpu->mutex_cpu);
+    enviar_paquete(paquete, cpu->socket_cpu);
+    pthread_mutex_unlock(&cpu->mutex_cpu);
     eliminar_paquete(paquete);
 }
+
+/**
+ * @brief Envía un PLUG a todas las CPUs conectadas.
+ * @param ms Memory Stick recientemente conectado
+ */
+
+void informar_plug_a_todas_las_cpus(memory_stick_t* ms)
+{
+    pthread_mutex_lock(&mutex_cpus);
+    int cantidad_cpus = list_size(lista_cpus);
+    for(int i = 0; i < cantidad_cpus; i++)
+    {
+        cpu_t* cpu = list_get(lista_cpus, i);
+        enviar_plug_memory_stick(cpu, ms);
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+}
+
 
 
 /**
@@ -249,8 +263,11 @@ void enviar_plug_memory_stick(memory_stick_t* ms){
   * @param ms Puntero a la estructura del Memory Stick a destruir.
  */
 /*
-void destruir_memory_stick(memory_stick_t* ms){
+void destruir_memory_stick(memory_stick_t* ms)
+{
+    if(ms == NULL) return;
     free(ms->ip);
+    free(ms->puerto);
     pthread_mutex_destroy(&ms->mutex_ms);
     free(ms);
 }
