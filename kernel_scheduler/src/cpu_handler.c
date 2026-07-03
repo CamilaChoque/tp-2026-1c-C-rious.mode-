@@ -212,7 +212,6 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
-                liberar_cpu(cpu_actual);
 
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -230,6 +229,7 @@ void *atender_cpu(void *arg)
                     pasar_a_exit(proceso, cpu_actual, "SUCCESS");
                 }else{
                     log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
+                    liberar_cpu(cpu_actual);
                 }
                 
                 break;
@@ -256,9 +256,7 @@ void *atender_cpu(void *arg)
                     {
                         log_warning(logger, "No se encontro el PID %d en l_exec durante el desalojo", proceso->pid);
                     }
-
                     
-                
                 break;
             }
             
@@ -354,13 +352,13 @@ void *atender_cpu(void *arg)
                     break;
                 }
 
-                pthread_mutex_lock(&mtx_cpus);
+                pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec,por_pid,&pid_recibido);
-                pthread_mutex_unlock(&mtx_cpus);
+                pthread_mutex_unlock(&mtx_exec);
                 
                 if( proceso != NULL)
                 {
-                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_actual,"SEGMENTATION_FAULT")
+                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_actual,"SEGMENTATION_FAULT");
                 }
                 else
                 {
