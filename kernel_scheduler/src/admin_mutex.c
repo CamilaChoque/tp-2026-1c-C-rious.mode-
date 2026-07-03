@@ -76,6 +76,8 @@ void mutex_lock(t_mutex* pedido){
     }
 }
 
+
+
 void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solicitante){
     
     uint8_t prioridad_mutex = proceso_del_mutex->prioridad_actual;
@@ -141,16 +143,20 @@ void mutex_unlock(t_mutex* pedido){
 
         //asignaremos al prox solicitante el mutex
         t_pcb *proceso_solicitante = queue_pop(mutex_requerido->bloqueados);
-        uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima(mutex_requerido);
-        //bool solicitante_es_mayor_prioridad = prioridad_entrante < prioridad_mutex;
-        if(proceso_solicitante->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
+        
+        //evaluamos si este solicitante tiene una mayor prioridad o hay algun otro p/luego aplicar herencia
+        t_pcb *proceso_mayor_prioridad = proc_prioridad_maxima(mutex_requerido);
+        
+        aplicar_herencia_prioridades(proceso_solicitante,proceso_mayor_prioridad);
+        bool hay_otro_mas_prioritario = proceso_solicitante->prioridad_actual>prioridad_maxima;
+        if(hay_otro_mas_prioritario){ 
             uint8_t prioridad_anterior = proceso_solicitante->prioridad_actual;
             proceso_solicitante->prioridad_original_reservada=proceso_solicitante->prioridad_actual;
             proceso_solicitante->prioridad_actual = prioridad_maxima_de_lista;
             log_info(logger, "## %d retomó su prioridad: %d - %d", 
                 proceso_solicitante->pid,
                 prioridad_anterior,
-                prioridad_maxima_de_lista);
+                prioridad_maxima);
         }
 
         mutex_requerido->habilitado=false;
