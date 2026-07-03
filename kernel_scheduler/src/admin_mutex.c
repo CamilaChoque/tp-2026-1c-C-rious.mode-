@@ -115,7 +115,8 @@ void mutex_unlock(t_mutex* pedido){
     }
 
     bool no_hay_bloqueados = list_is_empty(mutex_requerido->bloqueados);    
-    pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready
+    pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready al proceso_mutex
+    
     if(no_hay_bloqueados){
         log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
         mutex_requerido->habilitado=true;
@@ -123,29 +124,31 @@ void mutex_unlock(t_mutex* pedido){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
     }else{ //si hay algun bloqueado
         t_pcb *proceso_actual_del_mutex = mutex_requerido->proceso_actual;
+        bool proc_cambio_prioridad_antes = proceso_actual_del_mutex->prioridad_original_reservada != -1;
 
-        if(proceso_actual_del_mutex->prioridad_original_reservada != -1){
+        if(proc_cambio_prioridad_antes){
+            uint8_t prioridad_anterior = proceso_actual_del_mutex->prioridad_actual;
+            uint8_t prioridad_original = proceso_actual_del_mutex->prioridad_original_reservada;
 
-            uint8_t prioridad_heredada = proceso_actual_del_mutex->prioridad_actual;
-
-            proceso_actual_del_mutex->prioridad_actual = proceso_actual_del_mutex->prioridad_original_reservada;
+            proceso_actual_del_mutex->prioridad_actual = prioridad_original;
             proceso_actual_del_mutex->prioridad_original_reservada = -1;
 
-        log_info(logger, "## %d retomó su prioridad: %d - %d", 
+        log_info(logger, "## %d cambio de prioridad: %d - %d", 
                 proceso_actual_del_mutex->pid,
-                prioridad_heredada,
+                prioridad_anterior,
                 proceso_actual_del_mutex->prioridad_actual);
         }
 
-        t_pcb *proceso_obtenido = list_remove(mutex_requerido->bloqueados,0);
+        //asignaremos al prox solicitante el mutex
+        t_pcb *proceso_solicitante = list_remove(mutex_requerido->bloqueados,0);
         uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima(mutex_requerido);
         
-        if(proceso_obtenido->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
-            uint8_t prioridad_anterior = proceso_obtenido->prioridad_actual;
-            proceso_obtenido->prioridad_original_reservada=proceso_obtenido->prioridad_actual;
-            proceso_obtenido->prioridad_actual = prioridad_maxima_de_lista;
+        if(proceso_solicitante->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
+            uint8_t prioridad_anterior = proceso_solicitante->prioridad_actual;
+            proceso_solicitante->prioridad_original_reservada=proceso_solicitante->prioridad_actual;
+            proceso_solicitante->prioridad_actual = prioridad_maxima_de_lista;
             log_info(logger, "## %d retomó su prioridad: %d - %d", 
-                proceso_obtenido->pid,
+                proceso_solicitante->pid,
                 prioridad_anterior,
                 prioridad_maxima_de_lista);
         }
