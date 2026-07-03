@@ -45,8 +45,8 @@ void mutex_lock(t_mutex* pedido){
         pthread_mutex_unlock(&mtx_exec);
 
         proceso_solicitante->estado = BLOCK;
-        list_add(mutex_requerido->bloqueados,proceso_solicitante);
-        
+
+        queue_push(mutex_requerido->bloqueados,proceso_solicitante);
         //para herencia prioridades
         t_pcb *proceso_del_mutex = mutex_requerido->proceso_actual;
         aplicar_herencia_prioridades(proceso_del_mutex,proceso_solicitante);
@@ -140,9 +140,9 @@ void mutex_unlock(t_mutex* pedido){
         }
 
         //asignaremos al prox solicitante el mutex
-        t_pcb *proceso_solicitante = list_remove(mutex_requerido->bloqueados,0);
+        t_pcb *proceso_solicitante = queue_pop(mutex_requerido->bloqueados);
         uint8_t prioridad_maxima_de_lista = obtener_prioridad_maxima(mutex_requerido);
-        
+        //bool solicitante_es_mayor_prioridad = prioridad_entrante < prioridad_mutex;
         if(proceso_solicitante->prioridad_actual>prioridad_maxima_de_lista){ //hay un proceso con MAYOR PRIORIDAD
             uint8_t prioridad_anterior = proceso_solicitante->prioridad_actual;
             proceso_solicitante->prioridad_original_reservada=proceso_solicitante->prioridad_actual;
