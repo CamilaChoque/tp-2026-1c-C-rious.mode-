@@ -70,6 +70,10 @@ void *atender_cpu(void *arg)
             case SYSCALL_MUTEX_LOCK:
             {
                 liberar_cpu(cpu_actual);
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
+
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
