@@ -67,10 +67,10 @@ void mutex_lock(t_mutex* pedido){
         t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);
         pthread_mutex_unlock(&mtx_exec);
 
+        //deshabilitamos y despachamos proceso
         mutex_requerido->habilitado=false; //no mando interrupcion xq quiero que la cpu siga ejecutando el proceso y para eso no le mando ninguna interrupcion
         mutex_requerido->proceso_actual = proceso_solicitante;
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo (1)
-
         log_info(logger, "## (%d) Toma el mutex %s", pedido->proceso_actual->pid, mutex_requerido->nombre);
         pasar_a_ready(proceso_solicitante);
     }
@@ -150,13 +150,16 @@ void mutex_unlock(t_mutex* pedido){
         
         aplicar_herencia_prioridades(proceso_solicitante,proceso_mayor_prioridad);
 
+        //deshabilitamos y despachamos proceso
         mutex_requerido->habilitado=false;
         mutex_requerido->proceso_actual=proceso_solicitante;
-
-        pasar_a_ready(proceso_solicitante);
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
+        log_info(logger, "## (%d) Toma el mutex %s", proceso_solicitante->pid, mutex_requerido->nombre);
+        pasar_a_ready(proceso_solicitante);
+        
         
     }
     
 }
+
 
