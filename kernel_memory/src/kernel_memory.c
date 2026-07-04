@@ -129,7 +129,7 @@ void *atender_cliente(void *arg)
         atender_kernel_scheduler(socket_cliente);
         break;
 
-    case MEMORY_STICK:
+    case PLUG: //asi lo mandan desde ms
     {
         log_debug(logger, "Memory Stick conectado");
         t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
