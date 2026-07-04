@@ -29,6 +29,7 @@ memoria_t* inicializar_memoria_del_sistema (uint32_t tamanio_inicial){
  * @return memory_stick_t* 
  */
 memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket, char* ip, char* puerto){
+    log_debug(logger, "inicializando MS");
     memory_stick_t* ms = malloc(sizeof (memory_stick_t));
     if(ms == NULL) return NULL;
     ms->tamanio = tamanio;
