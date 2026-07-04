@@ -67,33 +67,7 @@ void monitor_agregar_memory_stick_lista (memory_stick_t* ms){
     list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     consolidar_huecos();
     pthread_mutex_unlock(&memoria_sistema->mutex);
-    
-    enviar_ms_a_cpu(ms->tamanio, cantidad_sticks);
-}
 
-void enviar_ms_a_cpu(uint32_t tamanio, int cantidad_sticks){
-    char* ip = "";
-    uint32_t len_ip = string_length(ip);
-    char* port = "";
-    uint32_t len_port = string_length(port);
-    t_paquete* paquete = crear_paquete(PLUG);
-    paquete->buffer = crear_buffer(sizeof(uint32_t)*4 + len_port + len_ip);
-    agregar_string_a_buffer(paquete->buffer, len_ip, ip);
-    agregar_string_a_buffer(paquete->buffer, len_port, port);
-    agregar_uint32_a_buffer(paquete->buffer, tamanio);
-    agregar_uint32_a_buffer(paquete->buffer, (uint32_t) (cantidad_sticks + 1));
-    
-    pthread_mutex_lock(&mutex_cpus);
-    int cantidad_cpus = list_size(lista_cpus);
-    for(int i =0; i<cantidad_cpus; i++){
-        cpu_t* cpu_actual = list_get(lista_cpus, i);
-        pthread_mutex_lock(&cpu_actual->mutex_cpu);
-        enviar_paquete(paquete, cpu_actual->socket_cpu);
-        pthread_mutex_lock(&cpu_actual->mutex_cpu);
-    }
-    pthread_mutex_unlock(&mutex_cpus);
-
-    eliminar_paquete(paquete);
 }
 
 /**
@@ -228,7 +202,7 @@ bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
 
 void enviar_plug_memory_stick(cpu_t* cpu, memory_stick_t* ms)
 {
-    t_buffer* buffer = crear_buffer(sizeof(uint32_t) + sizeof(uint32_t) + strlen(ms->ip) + sizeof(uint32_t) + strlen(ms->puerto));
+    t_buffer* buffer = crear_buffer(sizeof(uint32_t) *3 + strlen(ms->ip) + strlen(ms->puerto));
     agregar_uint32_a_buffer(buffer, ms->memory_stick_id);
     agregar_string_a_buffer(buffer, strlen(ms->ip), ms->ip);
     agregar_string_a_buffer(buffer, strlen(ms->puerto),ms->puerto);
