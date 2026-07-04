@@ -60,9 +60,7 @@ void conectar_kernel_memory()
     uint32_t len_ip = string_length(configuraciones->ip_memory_stick);
     uint32_t len_port = string_length(configuraciones->puerto_memory_stick);
     paquete->buffer = crear_buffer(sizeof(uint32_t)*3 + len_ip + len_port);
-    agregar_uint32_a_buffer(paquete->buffer, len_ip);
     agregar_string_a_buffer(paquete->buffer, len_ip, configuraciones->ip_memory_stick);
-    agregar_uint32_a_buffer(paquete->buffer, len_port);
     agregar_string_a_buffer(paquete->buffer, len_port, configuraciones->puerto_memory_stick);
     agregar_uint32_a_buffer(paquete->buffer, g_memory_size);
     log_debug(logger,"tamanio ms: %d",g_memory_size);
