@@ -115,8 +115,8 @@ void *atender_cliente(void *arg)
         uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
         liberar_buffer(buffer_cpu);
         cpu_t* cpu = inicializar_cpu(cpuID, socket_cliente);
+        enviar_sticks_a_nueva_cpu(cpu);
         monitor_agregar_cpu_a_lista(cpu);
-       // enviar_op_code(socket_cliente, HANDSHAKE_OK);
         log_info(logger, "## CPU %d Conectada", cpu->cpuID);
         atender_cpu(cpu);
         monitor_eliminar_cpu_de_lista(cpu);

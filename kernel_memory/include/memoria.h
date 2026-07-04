@@ -17,4 +17,6 @@ bool comparar_bases_segmentos (void* un_segmento, void* otro_segmento);
 bool comparar_bases_huecos (void* un_hueco, void* otro_hueco);
 void enviar_plug_memory_stick(cpu_t* cpu, memory_stick_t* ms);
 void informar_plug_a_todas_las_cpus(memory_stick_t* ms);
+void enviar_sticks_a_nueva_cpu(cpu_t* cpu);
+
 #endif

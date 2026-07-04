@@ -231,7 +231,15 @@ void informar_plug_a_todas_las_cpus(memory_stick_t* ms)
     pthread_mutex_unlock(&mutex_cpus);
 }
 
-
+void enviar_sticks_a_nueva_cpu(cpu_t* cpu){
+    pthread_mutex_lock(&memoria_sistema->mutex);
+    int cantidad_ms = list_size(memoria_sistema->lista_memory_sticks);
+    for(int i = 0; i<cantidad_ms; i++){
+        memory_stick_t* ms = list_get(memoria_sistema->lista_memory_sticks, i);
+        enviar_plug_memory_stick(cpu, ms);
+    }
+    pthread_mutex_unlock(&memoria_sistema->mutex);
+}
 
 /**
  * @brief Libera todos los recursos asociados a un Memory Stick.
