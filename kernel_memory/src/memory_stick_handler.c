@@ -51,6 +51,7 @@ void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t
     {
         log_error(logger, "Se esperaba DATOS_LEIDOS y llego %d", respuesta);
         ejecutar_bsod();
+        return NULL;
     }
     else{
         t_buffer* buffer = obtener_buffer(socket_cliente);
@@ -284,11 +285,11 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
 }
 
 
-op_code recibir_operacion_y_validar(memory_stick_t* ms){
-    op_code op = recibir_operacion(ms->socket_ms);
+op_code recibir_operacion_y_validar(int socket_ms){
+    op_code op = recibir_operacion(socket_ms);
     if(op == HANDSHAKE_ERROR)
     {
-        log_error(logger, "Se desconecto Memory Stick IP=%s PUERTO=%u", ms->ip, ms->puerto);
+        log_error(logger, "Se desconecto Memory Stick");
         ejecutar_bsod();
     }
     return op;
