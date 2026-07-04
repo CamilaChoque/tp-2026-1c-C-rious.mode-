@@ -9,7 +9,6 @@ int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar)
 
     if (desplazamiento + tam_a_operar > seg->limite) {
         log_error(logger, "## PID: %d - Error: Segmentation Fault (SEG_FAULT)", g_pid_en_ejecucion);
-        // TODO: Generar SEG_FAULT
         return -1; 
     }
 

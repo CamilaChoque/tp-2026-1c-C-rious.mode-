@@ -7,7 +7,7 @@
 void leer_datos(int socket)
 {
     // Simulo delay de lectura de memory stick
-    usleep(configuraciones->memory_delay);
+    usleep(configuraciones->memory_delay * 1000);
 
     // Obtengo el PID, tamaño a leer y la direccion
     t_buffer *buffer = obtener_buffer(socket);
@@ -42,7 +42,7 @@ void leer_datos(int socket)
 void escribir_datos(int socket)
 {
     // Simulo delay de lectura de memory stick
-    usleep(configuraciones->memory_delay);
+    usleep(configuraciones->memory_delay * 1000);
 
     // Obtengo el PID, tamaño a escribir, datos y la direccion
     t_buffer *buffer = obtener_buffer(socket);
