@@ -39,7 +39,7 @@ typedef struct
 
 void kernel_memory_handler(void);
 void recibir_memory_stick(int socket_kernel_memory);
-void ts_agregar_memory_stick(t_memory_stick *memory_stick);
+void ts_agregar_memory_stick(t_memory_stick *memory_stick, uint32_t index);
 void ts_eliminar_memory_stick(t_memory_stick *memory_stick);
 int ts_obtener_socket_memory_stick(uint32_t memory_stick_id);
 void liberar_memory_stick(t_memory_stick *memory_stick);

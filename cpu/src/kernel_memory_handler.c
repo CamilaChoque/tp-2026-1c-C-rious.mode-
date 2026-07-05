@@ -70,14 +70,12 @@ void recibir_memory_stick(int socket_kernel_memory)
     uint32_t memory_stick_id = leer_uint32_de_buffer(buffer);
     nuevo_memory_stick->memory_stick_id = memory_stick_id;
     uint32_t len;
-    len = leer_uint8_de_buffer(buffer);
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
-    len = leer_uint8_de_buffer(buffer);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
     pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
     sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
 
-    ts_agregar_memory_stick(nuevo_memory_stick);
+    ts_agregar_memory_stick(nuevo_memory_stick, nuevo_memory_stick->memory_stick_id);
 
     liberar_buffer(buffer);
 }
@@ -86,11 +84,12 @@ void recibir_memory_stick(int socket_kernel_memory)
  * @brief Agrega un memory stick a la lista.
  *
  * @param memory_stick Puntero al memory stick a agregar.
+ * @param index posición dentro de la memoria global.
  */
-void ts_agregar_memory_stick(t_memory_stick *memory_stick)
+void ts_agregar_memory_stick(t_memory_stick *memory_stick, uint32_t index)
 {
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
-    list_add(lista_memory_sticks, memory_stick);
+    list_add_in_index(lista_memory_sticks, (int)index, memory_stick);
     pthread_mutex_unlock(&g_mx_lista_memory_sticks);
 }
 
