@@ -22,7 +22,7 @@ typedef struct {
     t_list* bloqueados; // Procesos esperando este mutex
 } t_mutex;
 typedef struct{
-    int io_id;
+    op_code tipo;
     disponibilidad estado;
     int socket_fd;
     t_pcb* proceso_actual;
