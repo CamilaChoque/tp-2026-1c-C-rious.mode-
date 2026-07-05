@@ -232,7 +232,6 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_
     pthread_mutex_unlock(&mutex_procesos);
     destruir_proceso(pcb);
     log_debug(logger, "## PID: %d - Proceso Finalizado", pid);
-    enviar_op_code_mutex(socket_kernel_scheduler, PROCESO_FINALIZADO, mutex_envio_ks);
 }
 
 void stdin_handler(int socket_cliente, t_buffer *buffer_stdin){
