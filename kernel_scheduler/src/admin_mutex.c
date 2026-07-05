@@ -84,9 +84,9 @@ void mutex_unlock(t_mutex* pedido){
     bool no_hay_bloqueados = list_is_empty(mutex_requerido->bloqueados);    
     pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready al proceso_mutex
     if(no_hay_bloqueados){
+        log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
         mutex_requerido->habilitado=true;
         mutex_requerido->proceso_actual=NULL;
-        log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
     }else{ //si hay algun bloqueado
         
@@ -128,14 +128,12 @@ void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solic
 }
 
 void cambiar_prioridad(t_pcb *proceso_actual, uint8_t prioridad_nueva){
-    uint8_t prioridad_mutex = proceso_actual->prioridad_actual;
-    //uint8_t prioridad_entrante = proceso_actual->prioridad_actual;
-    uint8_t prioridad_anterior = prioridad_mutex;    
-    prioridad_mutex = prioridad_nueva; //dinamico xq siempre me quiero quedar con la prioridad mas importante
+    uint8_t prioridad_anterior = proceso_actual->prioridad_actual;    
+    proceso_actual->prioridad_actual = prioridad_nueva; //dinamico xq siempre me quiero quedar con la prioridad mas importante
         log_info(logger,"## %d Cambio de prioridad: %d - %d",
                     proceso_actual->pid,
                     prioridad_anterior,
-                    prioridad_mutex
+                    proceso_actual->prioridad_actual
         );
 }
 
