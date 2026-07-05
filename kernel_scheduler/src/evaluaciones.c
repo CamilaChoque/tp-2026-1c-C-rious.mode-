@@ -28,6 +28,11 @@ char* cod_op_a_string(op_code cod_op)
 {
     switch(cod_op)
     {
+        case SYSCALL_MUTEX_CREATE: return "SYSCALL_MUTEX_CREATE";
+        case SYSCALL_MUTEX_UNLOCK: return "SYSCALL_MUTEX_UNLOCK";
+        case SYSCALL_MUTEX_LOCK: return "SYSCALL_MUTEX_LOCK";
+        case SYSCALL_MEM_ALLOC: return "SYSCALL_MEM_ALLOC";
+        case SYSCALL_MEM_FREE: return "SYSCALL_MEM_FREE";
         case SYSCALL_IO_SLEEP:  return "SYSCALL_IO_SLEEP";
         case SYSCALL_IO_STDIN:  return "SYSCALL_IO_STDIN";
         case SYSCALL_IO_STDOUT: return "SYSCALL_IO_STDOUT";
@@ -37,6 +42,7 @@ char* cod_op_a_string(op_code cod_op)
         case PROCESO_DESALOJADO_COMPACTACION: return "PROCESO_DESALOJADO_COMPACTACION";
         case PROCESO_DESALOJADO_FIN_QUANTUM: return "PROCESO_DESALOJADO_FIN_QUANTUM";
         case PROCESO_DESALOJADO_CORRUPCION: return "PROCESO_DESALOJADO_CORRUPCION";
+        case PROCESO_DESALOJADO_PRIORIDAD: return "PROCESO_DESALOJADO_PRIORIDAD";
         default:                return "DESCONOCIDO";
     }
 }
@@ -126,7 +132,7 @@ bool por_io(void* arg1, void* arg2){
 bool por_io_id(void* arg1, void* arg2){
     t_io* io = (t_io*)arg1;
     int id_buscado = *(int*)arg2;
-    return io->io_id == id_buscado;
+    return io->tipo == id_buscado;
 }
 
 void* mayor_prioridad(void* a, void* b) {
