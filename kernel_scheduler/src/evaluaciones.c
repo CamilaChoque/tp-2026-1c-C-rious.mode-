@@ -132,7 +132,7 @@ bool por_io(void* arg1, void* arg2){
 bool por_io_id(void* arg1, void* arg2){
     t_io* io = (t_io*)arg1;
     int id_buscado = *(int*)arg2;
-    return io->io_id == id_buscado;
+    return io->tipo == id_buscado;
 }
 
 void* mayor_prioridad(void* a, void* b) {

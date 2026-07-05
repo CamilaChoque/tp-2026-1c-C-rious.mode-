@@ -63,7 +63,7 @@ void *atender_cliente(void *arg)
         case IO:
         {
             t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
-            op_code tipo_io = (op_code*)buffer_recibido->stream;
+            op_code tipo_io = *(op_code*)buffer_recibido->stream;
             liberar_buffer(buffer_recibido);
 
             t_io *io = malloc(sizeof(t_io));
