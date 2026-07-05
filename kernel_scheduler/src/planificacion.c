@@ -27,11 +27,6 @@ void planificador_largo_plazo(){
         enviar_proceso_a_km(pcb, pcb->path_instrucciones);
         sem_wait(&sem_proceso_creado);
         pasar_a_ready(pcb);
-        /*if(operacion==PROCESO_CREADO){
-            
-        }else{
-            pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
-        }*/
     }
 }
 
@@ -213,7 +208,7 @@ void pasar_a_susp_block(t_pcb* proceso){
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
 }
 
-void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
+void pasar_a_exit(t_pcb* proceso, char* motivo){
     proceso->estado = EXIT;
 
     log_info(logger, "## (%d) Pasa al estado de %s ",proceso->pid,estado_a_string(proceso->estado));
@@ -225,8 +220,6 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-
-    liberar_cpu(cpu);
 
     if(proceso->path_instrucciones != NULL)
     {
