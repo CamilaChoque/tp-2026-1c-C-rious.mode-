@@ -150,10 +150,12 @@ void *atender_cliente(void *arg)
         free(puerto_ms);
         monitor_agregar_memory_stick_lista (ms);
         informar_plug_a_todas_las_cpus(ms);
-        if(socket_kernel_scheduler != -1) {
-            pthread_mutex_lock(&mutex_socket_ks);
-            enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
-            pthread_mutex_unlock(&mutex_socket_ks);
+
+        pthread_mutex_lock(&mutex_socket_ks);
+        int socket_ks_seguro = socket_kernel_scheduler;
+        pthread_mutex_unlock(&mutex_socket_ks);
+        if(socket_ks_seguro != -1) {
+            enviar_op_code_mutex(socket_ks_seguro, HAY_MEMORIA, mutex_envio_ks);
         }
         else log_debug(logger, "no se envia info al kernel scheduler, dado que no se conecto.");
         log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_ms);
