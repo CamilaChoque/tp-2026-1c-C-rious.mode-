@@ -36,6 +36,9 @@ char* cod_op_a_string(op_code cod_op)
         case SYSCALL_IO_SLEEP:  return "SYSCALL_IO_SLEEP";
         case SYSCALL_IO_STDIN:  return "SYSCALL_IO_STDIN";
         case SYSCALL_IO_STDOUT: return "SYSCALL_IO_STDOUT";
+        case IO_SLEEP:  return "IO_SLEEP";
+        case IO_STDIN:  return "IO_STDIN";
+        case IO_STDOUT: return "IO_STDOUT";
         case SYSCALL_EXIT:      return "SYSCALL_EXIT";
         case SYSCALL_INIT_PROC: return "SYSCALL_INIT_PROC";
         case FIN_IO:            return "FIN_IO";
