@@ -120,7 +120,7 @@ void mutex_unlock(t_mutex* pedido){
             
 void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solicitante){
     if(proceso_solicitante->prioridad_actual < proceso_del_mutex->prioridad_actual ){  //si solicitante es mayor prioridad   
-            guardar_prioridad_original(proceso_actual);   
+            guardar_prioridad_original(proceso_solicitante);   
             cambiar_prioridad(proceso_del_mutex,proceso_solicitante->prioridad_actual);
     } else{
         log_debug(logger,"Resultado de aplicacion herencia: proceso_del_mutex %d no cambia su prioridad",proceso_del_mutex->pid);
@@ -133,7 +133,7 @@ void cambiar_prioridad(t_pcb *proceso_actual, uint8_t prioridad_nueva){
     uint8_t prioridad_anterior = prioridad_mutex;    
     prioridad_mutex = prioridad_nueva; //dinamico xq siempre me quiero quedar con la prioridad mas importante
         log_info(logger,"## %d Cambio de prioridad: %d - %d",
-                    proceso_del_mutex->pid,
+                    proceso_actual->pid,
                     prioridad_anterior,
                     prioridad_mutex
         );

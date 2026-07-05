@@ -141,7 +141,7 @@ void pasar_a_ready(t_pcb* pcb){
         if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
         {
             log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
-            pasar_a_exit(pcb,NULL, "INVALID_PRIORITY");
+            pasar_a_exit(pcb, "INVALID_PRIORITY");
             return;
         }
         indice_cola = pcb->prioridad_actual;

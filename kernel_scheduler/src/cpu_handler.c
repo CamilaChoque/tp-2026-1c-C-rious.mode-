@@ -231,7 +231,7 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_exec);
                 if (proceso != NULL) 
                 {
-                    pasar_a_exit(proceso, cpu_actual, "SUCCESS");
+                    pasar_a_exit(proceso, "SUCCESS");
                 }else{
                     log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
                 }
