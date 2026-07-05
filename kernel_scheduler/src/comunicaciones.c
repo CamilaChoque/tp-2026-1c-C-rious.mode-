@@ -81,9 +81,16 @@ void enviar_KM(op_code operacion, void *arg)
     t_paquete *paquete = NULL;
     switch (operacion)
     {
-        case CREAR_SEGMENTO:
-        
         case ELIMINAR_SEGMENTO:{
+            t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(sizeof(uint32_t));
+            agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
+            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
+            break;
+        }
+        
+        case CREAR_SEGMENTO:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
