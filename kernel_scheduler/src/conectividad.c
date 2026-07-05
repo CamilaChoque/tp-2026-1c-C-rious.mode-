@@ -4,6 +4,7 @@
 #include "../include/kernel_memory_handler.h"
 #include "../include/cpu_handler.h"
 #include "../include/io_handler.h"
+#include "../include/evaluaciones.h"
 
 
 int socket_cpu;
@@ -76,7 +77,7 @@ void *atender_cliente(void *arg)
             list_add(ios_conectadas, io);
             pthread_mutex_unlock(&mtx_ios);
 
-            log_info(logger, "## IO %d Conectada", tipo_io);
+            log_info(logger, "## IO %d Conectada", cod_op_a_string(tipo_io));
 
             op_code saludo = HANDSHAKE_OK;
             send(socket_cliente,&saludo,sizeof(op_code),0);   
