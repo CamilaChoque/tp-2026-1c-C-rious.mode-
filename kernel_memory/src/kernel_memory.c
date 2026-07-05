@@ -21,6 +21,7 @@ t_log *logger;
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
 pthread_mutex_t mutex_envio_ks;
+pthread_mutex_t mutex_socket_ks;
 //listas
 t_list *lista_procesos;
 t_list *lista_cpus;
@@ -56,6 +57,7 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_cpus, NULL);
     pthread_mutex_init(&mutex_envio_ks, NULL);
+    pthread_mutex_init(&mutex_socket_ks, NULL);
 
     memoria_sistema = inicializar_memoria_del_sistema(0);
 
@@ -125,11 +127,13 @@ void *atender_cliente(void *arg)
     case KERNEL_SCHEDULER:
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
         log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d\n", socket_cliente);
+        pthread_mutex_lock(&mutex_socket_ks);
         socket_kernel_scheduler = socket_cliente;
+        pthread_mutex_unlock(&mutex_socket_ks);
         atender_kernel_scheduler(socket_cliente);
         break;
 
-    case MEMORY_STICK:
+    case PLUG: //asi lo mandan desde ms
     {
         log_debug(logger, "Memory Stick conectado");
         t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
@@ -146,7 +150,13 @@ void *atender_cliente(void *arg)
         free(puerto_ms);
         monitor_agregar_memory_stick_lista (ms);
         informar_plug_a_todas_las_cpus(ms);
-        if(socket_kernel_scheduler != -1) enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
+
+        pthread_mutex_lock(&mutex_socket_ks);
+        int socket_ks_seguro = socket_kernel_scheduler;
+        pthread_mutex_unlock(&mutex_socket_ks);
+        if(socket_ks_seguro != -1) {
+            enviar_op_code_mutex(socket_ks_seguro, HAY_MEMORIA, mutex_envio_ks);
+        }
         else log_debug(logger, "no se envia info al kernel scheduler, dado que no se conecto.");
         log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_ms);
         break;
