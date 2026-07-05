@@ -343,7 +343,9 @@ void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_se
             eliminar_segmento_lista_global(segmento_actual);
 
             // lo elimino de tabla del proceso
+            pthread_mutex_lock(&mutex_procesos);
             segmento_t* segmento_removido = list_remove(proceso->tabla_de_segmentos,i);
+            pthread_mutex_unlock(&mutex_procesos);
             if (segmento_removido->bloques_swap != NULL) free(segmento_removido->bloques_swap);
             free(segmento_removido);
             consolidar_huecos();
