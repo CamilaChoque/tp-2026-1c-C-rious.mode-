@@ -34,8 +34,8 @@ void *atender_io(void *arg)
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
 
-
                 if(io_actual->proceso_actual->pid==pid_obtenido){
+                    liberar_io(io_actual);
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
                     t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
@@ -51,7 +51,7 @@ void *atender_io(void *arg)
                     t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
-                        pasar_a_exit(proceso_obtenido,NULL,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                        pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
                     }
                     
                 }
@@ -63,6 +63,7 @@ void *atender_io(void *arg)
                 uint32_t pid_obtenido = recv_pid(socket);
                 if(io_actual->proceso_actual->pid==pid_obtenido)
                 {
+                    liberar_io(io_actual);
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
                     pthread_mutex_unlock(&mtx_block);
@@ -95,7 +96,7 @@ void *atender_io(void *arg)
                     t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
-                        pasar_a_exit(proceso_obtenido,NULL,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                        pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
                     }
                     
                 }
@@ -107,15 +108,6 @@ void *atender_io(void *arg)
                 break;
             }
         }
-
-        if(cod_op == FIN_IO_STDIN || cod_op == FIN_IO_SLEEP || cod_op == FIN_IO_STDOUT)
-        {
-            io_actual->proceso_actual = NULL;
-            io_actual->estado = LIBRE;
-
-            atender_siguiente_en_espera(io_actual->tipo);
-        }
-
     }
         
         log_debug(logger, "IO desconectada, socket %d", socket);
@@ -130,18 +122,26 @@ void *atender_io(void *arg)
         }
         if(proceso_afectado != NULL)
         {
-        pthread_mutex_lock(&mtx_ios);
-        t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,io_actual);
-        pthread_mutex_unlock(&mtx_ios);
+            pthread_mutex_lock(&mtx_ios);
+            t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,io_actual);
+            pthread_mutex_unlock(&mtx_ios);
 
-        free(io_desconectada);
-        pasar_a_exit(proceso_afectado,NULL,"desconexión de io");
-        close(socket);
+            free(io_desconectada);
+            pasar_a_exit(proceso_afectado,"desconexión de io");
+            close(socket);
         }
         else{
             log_warning(logger,"El proceso no esta en la lista de bloqueados");
         }
         return NULL;
+}
+
+void liberar_io(t_io *io_actual){
+    if(io_actual->tipo == FIN_IO_STDIN || io_actual->tipo == FIN_IO_SLEEP || io_actual->tipo == FIN_IO_STDOUT){
+            io_actual->proceso_actual = NULL;
+            io_actual->estado = LIBRE;
+            atender_siguiente_en_espera(io_actual->tipo);
+    }
 }
 
 void atender_siguiente_en_espera(op_code operacion_liberada)

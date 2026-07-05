@@ -70,6 +70,10 @@ void *atender_cpu(void *arg)
             case SYSCALL_MUTEX_LOCK:
             {
                 liberar_cpu(cpu_actual);
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
+
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -212,6 +216,7 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
+                liberar_cpu(cpu_actual);
 
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -226,10 +231,9 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_exec);
                 if (proceso != NULL) 
                 {
-                    pasar_a_exit(proceso, cpu_actual, "SUCCESS");
+                    pasar_a_exit(proceso, "SUCCESS");
                 }else{
                     log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
-                    liberar_cpu(cpu_actual);
                 }
                 
                 break;
@@ -345,8 +349,9 @@ void *atender_cpu(void *arg)
             }
             case SEGMENTATION_FAULT:
             {
+                
                 uint32_t pid_recibido = recv_pid(socket);
-
+                liberar_cpu(cpu_actual);
                 if(pid_recibido==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
@@ -358,7 +363,7 @@ void *atender_cpu(void *arg)
                 
                 if( proceso != NULL)
                 {
-                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_actual,"SEGMENTATION_FAULT");
+                    pasar_a_exit(proceso,"SEGMENTATION_FAULT");
                 }
                 else
                 {
@@ -389,7 +394,7 @@ void *atender_cpu(void *arg)
     pthread_mutex_unlock(&mtx_cpus);
 
     free(cpu_desconectada);
-    pasar_a_exit(proceso_afectado,NULL,"desconexión de cpu");
+    pasar_a_exit(proceso_afectado,"desconexión de cpu");
     close(socket);
     return NULL;
 }
