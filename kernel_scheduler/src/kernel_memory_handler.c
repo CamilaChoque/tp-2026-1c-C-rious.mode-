@@ -154,14 +154,17 @@ void *atender_memoria(void *arg)
                 list_clean_and_destroy_elements(pid_susp_evaluados, free);
                 break;
             }
-
-            case SEGMENTATION_FAULT:
             case MEMORIA_INSUFICIENTE:{
                 uint32_t pid_recibido = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
                 pthread_mutex_lock(&mtx_cpus);
-                pasar_a_exit(cpu_obtenido->proceso_actual,cpu_obtenido,"OUT_OF_MEMORY");
+                if(cpu_obtenido!=NULL){
+                    pasar_a_exit(cpu_obtenido->proceso_actual,"OUT_OF_MEMORY");
+                    liberar_cpu(cpu_obtenido);
+                }else{
+                    log_warning(logger,"El proceso no se encuentra en las cpus_conectadas %d",pid_recibido);
+                }
                 break;
             }
             default:

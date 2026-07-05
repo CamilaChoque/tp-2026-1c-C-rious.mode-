@@ -27,11 +27,6 @@ void planificador_largo_plazo(){
         enviar_proceso_a_km(pcb, pcb->path_instrucciones);
         sem_wait(&sem_proceso_creado);
         pasar_a_ready(pcb);
-        /*if(operacion==PROCESO_CREADO){
-            
-        }else{
-            pasar_a_exit(pcb,NULL, "OUT_OF_MEMORY");
-        }*/
     }
 }
 
@@ -146,7 +141,7 @@ void pasar_a_ready(t_pcb* pcb){
         if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
         {
             log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
-            pasar_a_exit(pcb,NULL, "INVALID_PRIORITY");
+            pasar_a_exit(pcb, "INVALID_PRIORITY");
             return;
         }
         indice_cola = pcb->prioridad_actual;
@@ -213,7 +208,7 @@ void pasar_a_susp_block(t_pcb* proceso){
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
 }
 
-void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
+void pasar_a_exit(t_pcb* proceso, char* motivo){
     proceso->estado = EXIT;
 
     log_info(logger, "## (%d) Pasa al estado de %s ",proceso->pid,estado_a_string(proceso->estado));
@@ -225,15 +220,6 @@ void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo){
 
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
-
-    if(cpu!=NULL){
-        pthread_mutex_lock(&mtx_cpus);
-        cpu->estado = LIBRE;
-        cpu->proceso_actual = NULL;
-        pthread_mutex_unlock(&mtx_cpus);
-        
-        sem_post(&sem_hay_cpu_libre);
-    }
 
     if(proceso->path_instrucciones != NULL)
     {

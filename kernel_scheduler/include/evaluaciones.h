@@ -31,7 +31,7 @@ uint64_t obtener_time_actual_ms();
 uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido);
 bool esta_ocupada_cpu(void* arg);
 void finalizar_proceso_por_bsod(void* arg);
-uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido);
+t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido);
 
 
 #endif

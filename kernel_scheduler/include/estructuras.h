@@ -19,7 +19,7 @@ typedef struct {
     t_pcb *proceso_actual;
     char* nombre;
     bool habilitado;
-    t_list* bloqueados; // Procesos esperando este mutex
+    t_queue* bloqueados; // Procesos esperando este mutex
 } t_mutex;
 typedef struct{
     op_code tipo;

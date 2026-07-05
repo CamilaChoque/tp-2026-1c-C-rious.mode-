@@ -224,8 +224,8 @@ void finalizar_proceso_por_bsod(void* arg){
     }
 }
 
-uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido){
+t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
     t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
-    return proceso_prioritario->prioridad_actual;
+    return proceso_prioritario;
 }
 
