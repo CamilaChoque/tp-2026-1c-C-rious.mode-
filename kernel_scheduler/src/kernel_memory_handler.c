@@ -154,8 +154,6 @@ void *atender_memoria(void *arg)
                 list_clean_and_destroy_elements(pid_susp_evaluados, free);
                 break;
             }
-
-            case SEGMENTATION_FAULT:
             case MEMORIA_INSUFICIENTE:{
                 uint32_t pid_recibido = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
