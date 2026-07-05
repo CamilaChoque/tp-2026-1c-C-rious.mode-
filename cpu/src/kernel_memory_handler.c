@@ -70,9 +70,7 @@ void recibir_memory_stick(int socket_kernel_memory)
     uint32_t memory_stick_id = leer_uint32_de_buffer(buffer);
     nuevo_memory_stick->memory_stick_id = memory_stick_id;
     uint32_t len;
-    len = leer_uint8_de_buffer(buffer);
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
-    len = leer_uint8_de_buffer(buffer);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
     pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
     sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
