@@ -34,6 +34,9 @@ typedef struct
 typedef struct
 {
     int socket_ms;
+    uint32_t memory_stick_id;
+    char* ip;
+    char* puerto;
     uint32_t base;
     uint32_t tamanio;
     pthread_mutex_t mutex_ms;

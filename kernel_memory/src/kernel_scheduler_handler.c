@@ -43,6 +43,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
 
             case CREAR_SEGMENTO:
+            {
                 t_buffer* buffer = obtener_buffer(socket_kernel_scheduler);
                 uint32_t pid = leer_uint32_de_buffer(buffer);
                 uint32_t id_segmento = leer_uint32_de_buffer(buffer);
@@ -50,7 +51,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 liberar_buffer(buffer);
                 crear_segmento(socket_kernel_scheduler, pid, id_segmento, tamanio);
                 break;
-            
+            }
             case ELIMINAR_SEGMENTO:
             {
                 t_buffer* buffer = obtener_buffer(socket_kernel_scheduler);
@@ -231,7 +232,6 @@ void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_
     pthread_mutex_unlock(&mutex_procesos);
     destruir_proceso(pcb);
     log_debug(logger, "## PID: %d - Proceso Finalizado", pid);
-    enviar_op_code_mutex(socket_kernel_scheduler, PROCESO_FINALIZADO, mutex_envio_ks);
 }
 
 void stdin_handler(int socket_cliente, t_buffer *buffer_stdin){

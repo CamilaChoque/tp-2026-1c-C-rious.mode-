@@ -7,7 +7,7 @@ void *atender_io(void *arg)
     t_io *io = (t_io *)arg;
     int socket = io->socket_fd;
 
-    log_debug(logger, "Se conecto io %d al kernel en socket %d",io->io_id, socket);
+    log_debug(logger, "Se conecto io %d al kernel en socket %d",io->tipo, socket);
     pthread_mutex_lock(&mtx_ios);
     t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io, &socket);
     pthread_mutex_unlock(&mtx_ios);
@@ -113,7 +113,7 @@ void *atender_io(void *arg)
             io_actual->proceso_actual = NULL;
             io_actual->estado = LIBRE;
 
-            atender_siguiente_en_espera(io_actual->io_id);
+            atender_siguiente_en_espera(io_actual->tipo);
         }
 
     }
