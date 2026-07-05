@@ -84,6 +84,7 @@ void recibir_memory_stick(int socket_kernel_memory)
  * @brief Agrega un memory stick a la lista.
  *
  * @param memory_stick Puntero al memory stick a agregar.
+ * @param index posición dentro de la memoria global.
  */
 void ts_agregar_memory_stick(t_memory_stick *memory_stick, uint32_t index)
 {
