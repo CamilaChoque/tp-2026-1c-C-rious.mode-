@@ -23,6 +23,6 @@ extern memoria_t memoria_principal; //para que?
 extern pthread_mutex_t mutex_procesos; 
 extern pthread_mutex_t mutex_cpus;
 extern pthread_mutex_t mutex_envio_ks;
-pthread_mutex_t mutex_socket_ks;
+extern pthread_mutex_t mutex_socket_ks;
 
 #endif
