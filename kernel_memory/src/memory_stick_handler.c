@@ -47,10 +47,11 @@ void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lec
  */
 void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t pid){
     op_code respuesta = recibir_operacion_y_validar(socket_cliente);
-    if(respuesta != DATOS_LEIDOS){
-        log_error(logger, "El op_code de recibir lectura ms es incorrecto. BSOD.");
-        //manejar error, queda interpretar si es que se desconecta
-        exit(EXIT_FAILURE);
+    if(respuesta != DATOS_LEIDOS)
+    {
+        log_error(logger, "Se esperaba DATOS_LEIDOS y llego %d", respuesta);
+        ejecutar_bsod();
+        return NULL;
     }
     else{
         t_buffer* buffer = obtener_buffer(socket_cliente);
@@ -58,9 +59,10 @@ void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t
         uint32_t length_lectura;
         char* datos_leidos = leer_string_de_buffer(buffer, &length_lectura);
 
-        if (pid_recibido != pid) {
-        log_error(logger, "me mandaron confirmacion de un pid equivocado");
-        }
+        if(pid_recibido != pid){
+            log_error(logger, "PID incorrecto. Esperado: %u - Recibido: %u", pid, pid_recibido);
+            ejecutar_bsod();
+            }
         if (bytes_leidos != NULL) *bytes_leidos = length_lectura;
         liberar_buffer(buffer);
         return datos_leidos;
@@ -283,12 +285,11 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
 }
 
 
-op_code recibir_operacion_y_validar(int socket_ms)
-{
+op_code recibir_operacion_y_validar(int socket_ms){
     op_code op = recibir_operacion(socket_ms);
     if(op == HANDSHAKE_ERROR)
     {
-        log_debug(logger, "Se desconecto un Memory Stick");
+        log_error(logger, "Se desconecto Memory Stick");
         ejecutar_bsod();
     }
     return op;
@@ -298,7 +299,7 @@ op_code recibir_operacion_y_validar(int socket_ms)
 
 void ejecutar_bsod()
 {
-    log_debug(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
-    enviar_op_code(socket_kernel_scheduler, BLUE_SCREEN_OF_DEATH);
-    exit(EXIT_FAILURE); //Deberia matarse tan rapido? le da tiempo al KS a matar todo????
+    log_error(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
+    enviar_op_code(socket_kernel_scheduler, PRAY);
+    exit(EXIT_FAILURE);
 }

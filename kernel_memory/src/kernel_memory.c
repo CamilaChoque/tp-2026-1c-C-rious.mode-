@@ -11,7 +11,7 @@ t_config *config;
 char *puerto;
 t_log_level log_level;
 char *basepath = NULL; 
-int tamanio_maximo_segmento;
+uint32_t tamanio_maximo_segmento;
 char *estrategia_alojamiento;
 int delay_instruccion;
 int delay_compactacion;
@@ -115,8 +115,8 @@ void *atender_cliente(void *arg)
         uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
         liberar_buffer(buffer_cpu);
         cpu_t* cpu = inicializar_cpu(cpuID, socket_cliente);
+        enviar_sticks_a_nueva_cpu(cpu);
         monitor_agregar_cpu_a_lista(cpu);
-       // enviar_op_code(socket_cliente, HANDSHAKE_OK);
         log_info(logger, "## CPU %d Conectada", cpu->cpuID);
         atender_cpu(cpu);
         monitor_eliminar_cpu_de_lista(cpu);
@@ -130,18 +130,27 @@ void *atender_cliente(void *arg)
         break;
 
     case MEMORY_STICK:
+    {
         log_debug(logger, "Memory Stick conectado");
         t_buffer* buffer_memory_stick = obtener_buffer(socket_cliente);
+        uint32_t longitud_ip;
+        char* ip_ms = leer_string_de_buffer(buffer_memory_stick, &longitud_ip);
+        uint32_t longitud_puerto;
+        char* puerto_ms = leer_string_de_buffer(buffer_memory_stick, &longitud_puerto);
         uint32_t tamanio_ms = leer_uint32_de_buffer(buffer_memory_stick);
         log_debug(logger, "recv tamanio: %d",tamanio_ms); //a borrar
         liberar_buffer(buffer_memory_stick);
 
-        memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente);
+        memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente, ip_ms, puerto_ms);
+        free(ip_ms);
+        free(puerto_ms);
         monitor_agregar_memory_stick_lista (ms);
+        informar_plug_a_todas_las_cpus(ms);
         if(socket_kernel_scheduler != -1) enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
         else log_debug(logger, "no se envia info al kernel scheduler, dado que no se conecto.");
         log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_ms);
         break;
+        }
 
     case SWAP:
         t_buffer* buffer_swap = obtener_buffer(socket_cliente);
