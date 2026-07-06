@@ -21,6 +21,9 @@ extern pthread_mutex_t g_mx_lista_memory_sticks;
 
 extern t_contexto *g_contexto;
 
+extern uint32_t g_tam_max_segmento;
+extern pthread_mutex_t g_mx_tam_max_segmento;
+
 /**
  * @brief Estructura del memory stick.
  */
