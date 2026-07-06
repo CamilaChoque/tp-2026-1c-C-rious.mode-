@@ -50,6 +50,14 @@ int conectar_kernel_memory(uint32_t cpu_id)
     enviar_paquete(paquete, fd_kernel_memory);
     eliminar_paquete(paquete);
 
+    // Solicito tam maximo de segmento.
+    operacion = TAM_MAX_SEMENTO;
+    paquete = crear_paquete(operacion);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(paquete->buffer, cpu_id);
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+
     return fd_kernel_memory;
 }
 
