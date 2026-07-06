@@ -8,7 +8,13 @@
 void *atender_memoria(void *arg)
 {
     int socket = *(int *)arg;
-    socket_kernel_memory = socket;
+
+    // socket_kernel_memory = socket;
+    if(socket_kernel_memory != socket){
+        log_debug(logger,"No se ingreso correctamente el socket kernel_memory");
+    return;
+    }
+    
     free(arg);
 
     while (1)
@@ -124,9 +130,10 @@ void *atender_memoria(void *arg)
                 uint32_t pid_recibido = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
-                pthread_mutex_lock(&mtx_cpus);
+                pthread_mutex_unlock(&mtx_cpus);
                 if(cpu_obtenido!=NULL){
-                    pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                    enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
+                    log_debug(logger,"El pid volvio a la misma CPU(%d) a ejecutarse, el pid es: %d.",cpu_obtenido->socket,pid_recibido);
                 }else{
                     log_warning(logger,"La cpu buscada no está conectada para asignar proceso %d",pid_recibido);
                 }

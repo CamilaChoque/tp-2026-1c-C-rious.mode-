@@ -37,23 +37,28 @@ void planificador_corto_plazo()
         sem_wait(&sem_permitir_planificacion_CP);
         sem_post(&sem_permitir_planificacion_CP);
 
-        sem_wait(&sem_hay_cpu_libre);
+        // sem_wait(&sem_hay_cpu_conectada);
+        if(!list_is_empty(cpus_conectadas) && list_any_satisfy(cpus_conectadas,esta_disponible_cpu)){
+            sem_wait(&sem_hay_proceso_ready);
+            pcb = buscar_siguiente_proceso_CMN();
 
-        sem_wait(&sem_hay_proceso_ready);
-
-        pcb = buscar_siguiente_proceso_CMN();
- 
-        if(pcb != NULL)
-        {
-            ejecutar_algoritmo(pcb);        
-        /* 
-        Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
-        Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
-        Si llega por IO, creamos de nuevo el timer del quantum
-        */
-        } else {
-                sem_post(&sem_hay_cpu_libre);
+    
+            if(pcb != NULL)
+            {
+                ejecutar_algoritmo(pcb);        
+            /* 
+            Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
+            Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
+            Si llega por IO, creamos de nuevo el timer del quantum
+            */
+            } else
+            {
+                sem_post(&sem_hay_cpu_conectada);
                 sem_post(&sem_hay_proceso_ready); // Estos sem_post estan colocados para cuando pase otro proceso por planificador_corto_plazo, asi estan habilitados los sem_wait
+            }       
+        }
+        else{
+                // log_debug(logger, "No hay CPUs disponibles");
         }
     }
 }
@@ -87,7 +92,7 @@ void ejecutar_FIFO(t_pcb* pcb)
     {
         return;
     }
-    cpu->proceso_actual = pcb;
+    // cpu->proceso_actual = pcb;
 }
 
 void ejecutar_RR(t_pcb* pcb)
@@ -294,10 +299,12 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
         if(!queue_is_empty(colas_desalojados_compactacion[i]))
         {
             pcb_encontrado = (t_pcb*)queue_pop(colas_desalojados_compactacion[i]);
-            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
             break;
+            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
         }
-        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+        else{
+            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+        }
 
         pthread_mutex_lock(&mtx_colas_ready[i]);
         if (!queue_is_empty(colas_ready[i]))
@@ -306,9 +313,13 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
             pthread_mutex_unlock(&mtx_colas_ready[i]);
             break;
         }
-        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        else{
+            pthread_mutex_unlock(&mtx_colas_ready[i]);
+        }
+
         i++;
     }
+    log_debug(logger,"El proceso encontrado es:%u",pcb_encontrado->pid);
     return pcb_encontrado;
 }
 

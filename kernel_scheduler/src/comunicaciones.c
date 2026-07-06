@@ -11,7 +11,7 @@ void liberar_cpu(t_cpu *cpu_actual){
         cpu_actual->estado = LIBRE;
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
-        sem_post(&sem_hay_cpu_libre);
+        // sem_post(&sem_hay_cpu_libre);
     }
     log_debug(logger,"cpu liberada");
 }
@@ -84,7 +84,7 @@ void enviar_KM(op_code operacion, void *arg)
         case ELIMINAR_SEGMENTO:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
             paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(sizeof(uint32_t));
+            paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
             break;
