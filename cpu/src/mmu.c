@@ -7,7 +7,7 @@ int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar)
 
     t_segmento *seg = buscar_segmento_en_tabla(g_contexto->tabla_segmentos->segmentos, num_segmento);
 
-    if (desplazamiento + tam_a_operar > seg->limite) {
+    if (seg == NULL || desplazamiento + tam_a_operar > seg->limite) {
         log_error(logger, "## PID: %d - Error: Segmentation Fault (SEG_FAULT)", g_pid_en_ejecucion);
         return -1; 
     }
