@@ -207,7 +207,6 @@ t_paquete *ejecutar_mov_out(char *registro_datos)
         paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
         agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
         return paquete_seg_fault;
-        return NULL;
     }
 
     // 2. Preparar las sub-peticiones de fraccionamiento para los hilos

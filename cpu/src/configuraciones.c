@@ -24,16 +24,6 @@ int conectar_kernel_scheduler(uint32_t cpu_id)
     enviar_paquete(paquete, fd_kernel_scheduler);
     eliminar_paquete(paquete);
 
-    /* op_code respuesta;
-    respuesta = recibir_operacion(fd_kernel_scheduler);
-    if (respuesta != HANDSHAKE_OK)
-    {
-        log_error(logger, "Error en handshake con Kernel Scheduler");
-        close(fd_kernel_scheduler);
-        exit(EXIT_FAILURE);
-    }
-
-    log_info(logger, "Handshake exitoso con Kernel Scheduler"); */
     return fd_kernel_scheduler;
 }
 
@@ -60,16 +50,14 @@ int conectar_kernel_memory(uint32_t cpu_id)
     enviar_paquete(paquete, fd_kernel_memory);
     eliminar_paquete(paquete);
 
-    /* op_code respuesta;
-    respuesta = recibir_operacion(fd_kernel_memory);
-    if (respuesta != HANDSHAKE_OK)
-    {
-        log_error(logger, "Error en handshake con Kernel Memory");
-        close(fd_kernel_memory);
-        exit(EXIT_FAILURE);
-    }
+    // Solicito tam maximo de segmento.
+    operacion = TAM_MAX_SEMENTO;
+    paquete = crear_paquete(operacion);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(paquete->buffer, cpu_id);
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
 
-    log_info(logger, "Handshake exitoso con Kernel Memory");*/
     return fd_kernel_memory;
 }
 
@@ -119,11 +107,9 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
     }
     log_info(logger, "Handshake OK con Memory Stick");
 
-    // elegi usar semaforo ya que me parecio mas facil de entender que el mutex, (igual ver de entender mutex ya que tambien es una opcion)
-
-    pthread_mutex_lock(&g_mx_lista_memory_sticks);   // aqui bloqueo para que otro hilo no use la lista (asi evito problemas ya que los hilos comparten recursos),
-    list_add(lista_memory_sticks, memory_stick);     // aqui agrego mi puntero memory_stick a la lista (no va a copiar mi estructura, solo guarda la direccion)
-    pthread_mutex_unlock(&g_mx_lista_memory_sticks); // aqui quito el bloqueo para que lo puedan utilizar (visto en la parte de hilos de SO)
+    pthread_mutex_lock(&g_mx_lista_memory_sticks);
+    list_add(lista_memory_sticks, memory_stick);
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
 
     while (1)
     {
