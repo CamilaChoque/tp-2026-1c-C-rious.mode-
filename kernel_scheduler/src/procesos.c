@@ -43,7 +43,8 @@ void enviar_proceso_a_km(t_pcb *pcb_nuevo, char *path_instrucciones)
 
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pcb_nuevo->pid);
     agregar_string_a_buffer(paquete->buffer, len_path, path_instrucciones);
-
+    
+    //Aca falta un mutex
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 }
@@ -55,12 +56,11 @@ t_cpu *despachar_proceso(t_pcb *pcb)
     pthread_mutex_unlock(&mtx_cpus);
     if (cpu == NULL)
     {
-        log_debug(logger, "No hay CPUs disponibles, el proceso %u vuelve a Ready", pcb->pid);
         // pthread_mutex_lock(&mtx_ready);
         // queue_push(cola_ready, pcb);
         // pthread_mutex_unlock(&mtx_ready);  Esto lo comente porque ya no usamos una cola, entonces lo mejor es que regrese a pasar_a_ready donde 
         
-        pasar_a_ready(pcb);
+        // pasar_a_ready(pcb);
         return NULL;
     }
     pasar_a_exec(pcb, cpu);

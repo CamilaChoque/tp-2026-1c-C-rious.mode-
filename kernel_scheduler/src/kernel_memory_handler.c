@@ -8,7 +8,13 @@
 void *atender_memoria(void *arg)
 {
     int socket = *(int *)arg;
-    socket_kernel_memory = socket;
+
+    // socket_kernel_memory = socket;
+    if(socket_kernel_memory != socket){
+        log_debug(logger,"No se ingreso correctamente el socket kernel_memory");
+    return;
+    }
+    
     free(arg);
 
     while (1)

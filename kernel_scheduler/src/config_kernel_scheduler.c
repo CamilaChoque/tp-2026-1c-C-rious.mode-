@@ -48,7 +48,7 @@ pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
 pthread_mutex_t mtx_pid_nuevo;
 
-sem_t sem_hay_cpu_libre;
+sem_t sem_hay_cpu_conectada;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
@@ -114,6 +114,9 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
 
     op_code respuesta;
     size_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
+
+    log_debug(logger,"No llega el socket kernel_memory");
+    
     if (bytes_recibidos <= 0)
     {
         log_error(logger, "Kernel Memory no respondio o se desconecto.");
@@ -189,8 +192,10 @@ void inicializar(char* path_proceso_inicial)
 
     inicializar_mutex();
     inicializar_semaforos();
-
+    log_info(logger, "Servidor listo para recibir clientes");
+    socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
+    
     if (socket_kernel_memory != -1)
     {
         pthread_t h_memory;
@@ -202,8 +207,6 @@ void inicializar(char* path_proceso_inicial)
     else{
         exit(EXIT_FAILURE);
     }
-    socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
-    log_info(logger, "Servidor listo para recibir clientes");
 
     //t_pcb* proceso_inicial = crear_proceso(0, path_proceso_inicial); 
     crear_proceso(0, path_proceso_inicial); 
@@ -230,7 +233,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
 }
 void inicializar_semaforos(){
-    sem_init(&sem_hay_cpu_libre,      0, 0);
+    sem_init(&sem_hay_cpu_conectada,      0, 0);
     sem_init(&sem_hay_proceso_ready,  0, 0);
     sem_init(&sem_hay_proceso_new,    0, 0);
     sem_init(&sem_hay_proceso_block,  0, 0);
