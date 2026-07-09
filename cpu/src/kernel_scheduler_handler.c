@@ -37,18 +37,32 @@ void kernel_scheduler_handler()
         }
         case DESALOJAR_FIN_QUANTUM:
         {
+            pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
+            g_respuesta_por_desalojo = PROCESO_DESALOJADO_FIN_QUANTUM;
+            pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
             recibir_interrupcion(socket_kernel_scheduler);
             break;
         }
         case DESALOJAR_POR_COMPACTACION:
         {
+            pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
+            g_respuesta_por_desalojo = PROCESO_DESALOJADO_COMPACTACION;
+            pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
             recibir_interrupcion(socket_kernel_scheduler);
             break;
         }
         case DESALOJAR_POR_PRIORIDAD:
         {
             pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
-            g_respuesta_por_desalojo = PROCESO_DESALOJADO_COMPACTACION;
+            g_respuesta_por_desalojo = PROCESO_DESALOJADO_PRIORIDAD;
+            pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
+            recibir_interrupcion(socket_kernel_scheduler);
+            break;
+        }
+        case DESALOJAR_POR_CORRUPCION:
+        {
+            pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
+            g_respuesta_por_desalojo = PROCESO_DESALOJADO_CORRUPCION;
             pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
             recibir_interrupcion(socket_kernel_scheduler);
             break;
