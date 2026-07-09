@@ -99,7 +99,7 @@ int main(int argc, char *argv[])
 
     g_cpu_ocupada = false;
     g_interrupciones_pendientes = false;
-    g_tam_max_segmento = 256;
+    g_tam_max_segmento = 128;
 
     // Me conecto al Kernel Scheduler y al Kernel Memory
     socket_kernel_scheduler = conectar_kernel_scheduler(cpu_id);
