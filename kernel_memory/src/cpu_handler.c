@@ -9,28 +9,32 @@ void atender_cpu(cpu_t* cpu)
         switch (codigo_operacion)
         {
         case OBTENER_CONTEXTO:
+        {
             t_buffer *buffer_obtener_contexto = obtener_buffer(cpu->socket_cpu);
             obtener_contexto_handler(cpu, buffer_obtener_contexto);
             liberar_buffer(buffer_obtener_contexto);
             break;
-
+        }
         case ACTUALIZAR_CONTEXTO:
+        {
             t_buffer *buffer_actualizar_contexto = obtener_buffer(cpu->socket_cpu);
             actualizar_contexto_handler(buffer_actualizar_contexto);
             liberar_buffer(buffer_actualizar_contexto);
             break;
-
+        }
         case OBTENER_INSTRUCCION:
+        {
             t_buffer *buffer_obtener_instruccion = obtener_buffer(cpu->socket_cpu);
-            usleep(delay_instruccion * 1000); //nos pasan en milisegundos y la funcion recibe en microsegundos
+            usleep(delay_instruccion * 1000);
             enviar_instruccion_handler(cpu, buffer_obtener_instruccion);
             liberar_buffer(buffer_obtener_instruccion);
             break;
-
+        }
         case HANDSHAKE_ERROR:
-            log_error(logger, "Se desconectó la CPU");
+        {
+            log_error(logger, "Se desconectó la CPU");            
             return;
-
+        }
         default:
             log_error(logger, "Operacion desconocida CPU");
             break;
