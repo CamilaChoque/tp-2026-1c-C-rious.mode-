@@ -84,7 +84,22 @@ void recibir_memory_stick(int socket_kernel_memory)
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
 
-    log_debug(logger, "Nuevo stick recibido - ip: %s - puerto: %s - tamaño: %d", nuevo_memory_stick->ip, nuevo_memory_stick->puerto, nuevo_memory_stick->tamaño);
+    // --- CÁLCULO DE BASE GLOBAL (Bajo Mutex) ---
+    pthread_mutex_lock(&g_mx_lista_memory_sticks); // Aseguramos consistencia de la lista
+
+    uint32_t acumulador_base = 0;
+    int cantidad_sticks = list_size(lista_memory_sticks);
+    
+    for (int i = 0; i < cantidad_sticks; i++) {
+        t_memory_stick* stick_existente = list_get(lista_memory_sticks, i);
+        acumulador_base += stick_existente->tamaño;
+    }
+    
+    // El nuevo stick arranca donde termina el último de la memoria lineal acumulada
+    nuevo_memory_stick->base_global = acumulador_base;
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+
+    log_debug(logger, "Nuevo stick recibido - ip: %s - puerto: %s - tamaño: %d - base global: %d", nuevo_memory_stick->ip, nuevo_memory_stick->puerto, nuevo_memory_stick->tamaño, nuevo_memory_stick->base_global);
 
     pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
     sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
