@@ -203,8 +203,9 @@ bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
 
 void enviar_plug_memory_stick(cpu_t* cpu, memory_stick_t* ms)
 {
-    t_buffer* buffer = crear_buffer(sizeof(uint32_t) *3 + strlen(ms->ip) + strlen(ms->puerto));
+    t_buffer* buffer = crear_buffer(sizeof(uint32_t) * 4 + strlen(ms->ip) + strlen(ms->puerto));
     agregar_uint32_a_buffer(buffer, ms->memory_stick_id);
+    agregar_uint32_a_buffer(buffer, ms->tamanio);
     agregar_string_a_buffer(buffer, strlen(ms->ip), ms->ip);
     agregar_string_a_buffer(buffer, strlen(ms->puerto),ms->puerto);
     t_paquete* paquete = crear_paquete(PLUG);
