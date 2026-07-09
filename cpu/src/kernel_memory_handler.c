@@ -79,6 +79,7 @@ void recibir_memory_stick(int socket_kernel_memory)
 
     uint32_t memory_stick_id = leer_uint32_de_buffer(buffer);
     nuevo_memory_stick->memory_stick_id = memory_stick_id;
+    nuevo_memory_stick->tamaño = leer_uint32_de_buffer(buffer);
     uint32_t len;
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
