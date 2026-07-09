@@ -91,6 +91,14 @@ void *hilo_envio_mmu(void* arg)
     }
     pthread_mutex_lock(&stick->mx_stick);
 
+    int socket_valido = ts_obtener_socket_memory_stick(stick->memory_stick_id);
+    
+    if (socket_valido == -1)
+    {
+        pthread_mutex_unlock(&stick->mx_stick);
+        return NULL; 
+    }
+
     t_paquete *paquete;
     if (datos->operacion == MMU_ESCRIBIR) 
     {
@@ -113,7 +121,7 @@ void *hilo_envio_mmu(void* arg)
         stick->buffer_destino = (char*)datos->buffer_datos_total + sub->offset_en_buffer_origen;
     }
 
-    enviar_paquete(paquete, stick->socket);
+    enviar_paquete(paquete, socket_valido);
     eliminar_paquete(paquete);
 
     // 2. Liberamos el stick
