@@ -8,7 +8,9 @@ int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar)
     t_segmento *seg = buscar_segmento_en_tabla(g_contexto->tabla_segmentos->segmentos, num_segmento);
 
     if (seg == NULL || desplazamiento + tam_a_operar > seg->limite) {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "## PID: %d - Error: Segmentation Fault (SEG_FAULT)", g_pid_en_ejecucion);
+        pthread_mutex_unlock(&g_mx_logg);
         return -1; 
     }
 
@@ -82,7 +84,9 @@ void *hilo_envio_mmu(void* arg)
 
     // 1. Bloqueamos el stick para que otro hilo no superponga envíos en el mismo socket
     if (stick == NULL) {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Hilo MMU: Stick desconectado o inválido. Abortando sub-petición.");
+        pthread_mutex_unlock(&g_mx_logg);
         return NULL;
     }
     pthread_mutex_lock(&stick->mx_stick);

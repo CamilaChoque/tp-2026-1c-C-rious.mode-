@@ -14,6 +14,7 @@ extern pthread_mutex_t g_mx_lista_memory_sticks;
 extern sem_t sem_operacion_memoria;
 extern void *g_buffer_consolidado_mmu;
 extern uint32_t g_pid_en_ejecucion;
+extern pthread_mutex_t g_mx_logg;
 
 typedef struct
 {
