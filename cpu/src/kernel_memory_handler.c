@@ -28,7 +28,7 @@ void kernel_memory_handler()
             // free(contexto);
             break;
         }
-        case TAM_MAX_SEMENTO:
+        case TAM_MAX_SEGMENTO:
         {
             t_buffer *buffer = obtener_buffer(socket_kernel_memory);
             uitn32_t tam_max_segmento = leer_uint32_de_buffer(buffer);
