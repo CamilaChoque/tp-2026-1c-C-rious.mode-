@@ -16,7 +16,9 @@ void kernel_scheduler_handler()
             if (g_cpu_ocupada)
             {
                 pthread_mutex_unlock(&g_mx_estado_cpu);
+                pthread_mutex_lock(&g_mx_logg);
                 log_warning(logger, "CPU ocupada, no se puede ejecutar el proceso");
+                pthread_mutex_unlock(&g_mx_logg);
                 // TODO devolver HANDSHAKE_ERROR al Kernel Scheduler
             }
             else
@@ -73,10 +75,14 @@ void kernel_scheduler_handler()
             break;
         }
         case HANDSHAKE_OK:
+            pthread_mutex_lock(&g_mx_logg);
             log_info(logger, "Recibido Handshake OK desde Kernel Scheduler: %d", operacion);
+            pthread_mutex_unlock(&g_mx_logg);
             break;
         default:
+            pthread_mutex_lock(&g_mx_logg);
             log_error(logger, "Operación no reconocida: %d", operacion);
+            pthread_mutex_unlock(&g_mx_logg);
             close(socket_kernel_scheduler);
             return;
         }
