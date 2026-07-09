@@ -30,6 +30,7 @@ void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tama
 void eliminar_swap(){
     pthread_mutex_destroy(&swap->mutex_bitmap);
     bitarray_destroy(swap->bitmap_bloques);
+    free(swap->bitmap_bloques);
     close(swap->socket_swap);
     free(swap);
 }
@@ -40,7 +41,7 @@ bool escribir_bloque_swap(uint32_t numero_bloque, uint32_t tamanio_datos, void* 
     agregar_uint32_a_buffer(paquete->buffer, numero_bloque);
     agregar_string_a_buffer(paquete->buffer, tamanio_datos, (char *) datos);
     enviar_paquete(paquete, swap->socket_swap);
-
+    eliminar_paquete(paquete);
     op_code codigo = recibir_operacion(swap->socket_swap);
     return codigo==CONFIRMACION_ESCRITURA_SWAP;
 }
@@ -69,7 +70,7 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
         pthread_mutex_lock(&swap->mutex_bitmap);
         //busca un bit libre en el bitarray y lo setea como ocupado
         for (int i = 0; i < tamanio_bitmap; i++) {
-            if (bitarray_test_bit(swap->bitmap_bloques, i)) {
+            if (!bitarray_test_bit(swap->bitmap_bloques, i)) {
                 bitarray_set_bit(swap->bitmap_bloques, i);
                 posicion_libre_swap = i;
                 break;
@@ -111,7 +112,7 @@ bool leer_bloque_swap (uint32_t numero_bloque, uint32_t bytes_a_leer, void* buff
     op_code codigo = recibir_operacion(swap->socket_swap);
     if (codigo != FINALIZACION_LECTURA_SWAP) return false;
 
-    t_buffer* buffer_paquete = crear_buffer(swap->tamanio_bloque + sizeof(uint32_t));
+    t_buffer* buffer_paquete = obtener_buffer(swap->socket_swap);
     uint32_t tamanio_datos;
     char* datos_recibidos = leer_string_de_buffer(buffer_paquete, &tamanio_datos);
     liberar_buffer(buffer_paquete);
@@ -167,7 +168,7 @@ bool traer_segmento_de_swap (segmento_t* segmento){
     //actualizo la base del segmento 
     segmento->base = hueco_libre->base;
     reservar_hueco(hueco_libre, segmento->tamanio);
-    pthread_mutex_lock(&memoria_sistema->mutex);
+    pthread_mutex_unlock(&memoria_sistema->mutex);
     
     //escribo en el memory stick
     escritura_memory_stick_general_mutex(segmento->pid, segmento->base, segmento->tamanio, buffer_segmento);
