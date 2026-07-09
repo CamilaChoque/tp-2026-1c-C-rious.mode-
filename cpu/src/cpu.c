@@ -42,6 +42,8 @@ op_code g_respuesta_por_desalojo;
 sem_t g_sem_proceso_desalojado;
 pthread_mutex_t g_mx_respuesta_por_desalojo;
 
+pthread_mutex_t g_mx_logg;
+
 int main(int argc, char *argv[])
 {
     // Verificar que se hayan proporcionado los argumentos necesarios
@@ -90,6 +92,7 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&g_mx_instruccion_a_ejecutar, NULL);
     pthread_mutex_init(&g_mx_respuesta_por_desalojo, NULL);
     pthread_mutex_init(&g_mx_tam_max_segmento, NULL);
+    pthread_mutex_init(&g_mx_logg, NULL);
     sem_init(&sem_contexto, 0, 0);
     sem_init(&sem_instruccion_obtenida, 0, 0);
     sem_init(&sem_operacion_memoria, 0, 0);
@@ -123,6 +126,7 @@ int main(int argc, char *argv[])
     pthread_mutex_destroy(&g_mx_instruccion_a_ejecutar);
     pthread_mutex_destroy(&g_mx_respuesta_por_desalojo);
     pthread_mutex_destroy(&g_mx_tam_max_segmento);
+    pthread_mutex_destroy(&g_mx_logg);
 
     sem_destroy(&sem_contexto);
     sem_destroy(&sem_instruccion_obtenida);

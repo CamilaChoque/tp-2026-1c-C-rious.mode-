@@ -58,6 +58,9 @@ void ejecutar_proceso()
                     pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
                     g_respuesta_por_desalojo = HANDSHAKE_ERROR;
                     pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
+                    pthread_mutex_lock(&g_mx_logg);
+                    log_debug(logger, "## (%d) Proceso desalojado por interrupcion: %d", pid, oc_desalojo);
+                    pthread_mutex_unlock(&g_mx_logg);
                 }
             }
         }
@@ -89,7 +92,9 @@ void guardar_contexto()
 void fetch(uint32_t pid, uint32_t pc)
 {
     // Aramo el buffer con el PID y el PC
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
+    pthread_mutex_unlock(&g_mx_logg);
     t_paquete *paquete = crear_paquete(OBTENER_INSTRUCCION);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
     agregar_uint32_a_buffer(paquete->buffer, pid);
@@ -199,10 +204,14 @@ t_paquete *execute(t_instruccion_deserializada *instruccion_a_ejecutar)
         parametros_log = string_from_format("");
         break;
     default:
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Instruccion desconocida");
+        pthread_mutex_unlock(&g_mx_logg);
         break;
     }
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "## PID: %d - Ejecutando: %s - %s", g_pid_en_ejecucion, instruccion_log, parametros_log);
+    pthread_mutex_unlock(&g_mx_logg);
     free(instruccion_log);
     free(parametros_log);
     return paquete;
@@ -215,7 +224,9 @@ bool chequear_interrupciones()
     hay_interrupciones = g_interrupciones_pendientes;
     if (hay_interrupciones)
     {
+        pthread_mutex_lock(&g_mx_logg);
         log_info(logger, "## Interrupción recibida");
+        pthread_mutex_unlock(&g_mx_logg);
         g_interrupciones_pendientes = false;
     }
     pthread_mutex_unlock(&g_mx_interrupciones);
