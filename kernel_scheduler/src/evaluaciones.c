@@ -205,6 +205,10 @@ bool esta_ocupada_cpu(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     return cpu->estado==OCUPADO;
 }
+bool es_causante_compactacion(void* arg){
+    t_cpu *cpu = (t_cpu*)arg;
+    return cpu->causante_compactacion;
+}
 
 void finalizar_proceso_por_bsod(void* arg){
     t_pcb *pcb = (t_pcb*) arg;

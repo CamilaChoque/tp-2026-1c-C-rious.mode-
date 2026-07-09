@@ -94,6 +94,11 @@ void *atender_memoria(void *arg)
             
             case SOLICITUD_COMPACTACION:
             {
+                uint32_t pid_recv = recv_pid(socket);
+                pthread_mutex_lock(&mtx_cpus);
+                t_cpu *cpu_causante = obtener_elemento(cpus_conectadas,por_pid_en_cpu,pid_recv);
+                cpu_causante->causante_compactacion=true;
+                pthread_mutex_unlock(&mtx_cpus);
                 //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
@@ -227,7 +232,8 @@ void finalizar_procesos(){
 
 void iniciar_detencion_cpu(void (*operacion)(void*)){
     pthread_mutex_lock(&mtx_cpus);
-    t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
+    t_list *cpu_ocupadas = list_filter(cpus_conectadas,cpu_ocupada_no_causante); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
+    
     list_iterate(cpu_ocupadas,operacion);
     list_destroy(cpu_ocupadas);
     pthread_mutex_unlock(&mtx_cpus);
