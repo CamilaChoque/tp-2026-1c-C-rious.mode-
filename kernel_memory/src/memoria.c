@@ -203,8 +203,9 @@ bool comparar_bases_huecos (void* un_hueco, void* otro_hueco){
 
 void enviar_plug_memory_stick(cpu_t* cpu, memory_stick_t* ms)
 {
-    t_buffer* buffer = crear_buffer(sizeof(uint32_t) *3 + strlen(ms->ip) + strlen(ms->puerto));
+    t_buffer* buffer = crear_buffer(sizeof(uint32_t) * 4 + strlen(ms->ip) + strlen(ms->puerto));
     agregar_uint32_a_buffer(buffer, ms->memory_stick_id);
+    agregar_uint32_a_buffer(buffer, ms->tamanio);
     agregar_string_a_buffer(buffer, strlen(ms->ip), ms->ip);
     agregar_string_a_buffer(buffer, strlen(ms->puerto),ms->puerto);
     t_paquete* paquete = crear_paquete(PLUG);
@@ -233,6 +234,13 @@ void informar_plug_a_todas_las_cpus(memory_stick_t* ms)
 }
 
 void enviar_sticks_a_nueva_cpu(cpu_t* cpu){
+    
+    t_paquete* paquete = crear_paquete(TAM_MAX_SEGMENTO);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(paquete->buffer, tamanio_maximo_segmento);
+    enviar_paquete(paquete, cpu->socket_cpu);
+    eliminar_paquete(paquete);
+
     pthread_mutex_lock(&memoria_sistema->mutex);
     int cantidad_ms = list_size(memoria_sistema->lista_memory_sticks);
     for(int i = 0; i<cantidad_ms; i++){

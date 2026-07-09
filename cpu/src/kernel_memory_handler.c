@@ -28,7 +28,7 @@ void kernel_memory_handler()
             // free(contexto);
             break;
         }
-        case TAM_MAX_SEMENTO:
+        case TAM_MAX_SEGMENTO:
         {
             t_buffer *buffer = obtener_buffer(socket_kernel_memory);
             uint32_t tam_max_segmento = leer_uint32_de_buffer(buffer);
@@ -79,9 +79,13 @@ void recibir_memory_stick(int socket_kernel_memory)
 
     uint32_t memory_stick_id = leer_uint32_de_buffer(buffer);
     nuevo_memory_stick->memory_stick_id = memory_stick_id;
+    nuevo_memory_stick->tamaño = leer_uint32_de_buffer(buffer);
     uint32_t len;
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
+
+    log_debug(logger, "Nuevo stick recibido - ip: %s - puerto: %s - tamaño: %d", nuevo_memory_stick->ip, nuevo_memory_stick->puerto, nuevo_memory_stick->tamaño);
+
     pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
     sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
 
