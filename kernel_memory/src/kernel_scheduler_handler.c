@@ -9,17 +9,19 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
         switch (codigo_operacion)
         {
             case CREAR_PROCESO:
+            {
 	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
                 obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path);
                 liberar_buffer(buffer_obtener_path);
                 break;
-
+            }
             case FINALIZAR_PROCESO:
+            {
 	            t_buffer * buffer_finalizar_proceso = obtener_buffer(socket_kernel_scheduler);
                 finalizar_proceso_handler(socket_kernel_scheduler, buffer_finalizar_proceso, lista_procesos);
                 liberar_buffer(buffer_finalizar_proceso);
                 break;
-
+            }
             case ENVIAR_MOCK:
                 uint32_t valor_fijo = 5;
                 t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t));
@@ -31,17 +33,19 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
 
             case SYSCALL_STDIN:
+            {
                 t_buffer *buffer_stdin = obtener_buffer(socket_kernel_scheduler);
                 stdin_handler(socket_kernel_scheduler, buffer_stdin);
                 liberar_buffer(buffer_stdin);
                 break;
-
+            }
             case SYSCALL_STDOUT:
+            {
                 t_buffer *buffer_stdout = obtener_buffer(socket_kernel_scheduler);
                 stdout_handler(socket_kernel_scheduler, buffer_stdout);
                 liberar_buffer(buffer_stdout);
                 break;
-
+            }
             case CREAR_SEGMENTO:
             {
                 t_buffer* buffer = obtener_buffer(socket_kernel_scheduler);
@@ -62,24 +66,29 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
             }
             case VALIDAR_COMPACTACION:
+            {
+                t_buffer *buffer_compactacion = obtener_buffer(socket_kernel_scheduler);
+                liberar_buffer(buffer_compactacion);
                 ejecutar_rutina_compactacion();
                 enviar_op_code_mutex (socket_kernel_scheduler, COMPACTACION_TERMINADA, mutex_envio_ks);
                 break;
-
+            }
             case SUSPENDER_PROCESO:
+            {
                 t_buffer *buffer_suspension = obtener_buffer(socket_kernel_scheduler);
                 uint32_t pid_a_suspender = leer_uint32_de_buffer(buffer_suspension);
                 liberar_buffer(buffer_suspension);
                 suspender_proceso_handler(pid_a_suspender);
                 break;
-
+            }
             case DES_SUSPENDER_PROCESO:
+            {
                 t_buffer *buffer_desuspension = obtener_buffer(socket_kernel_scheduler);
                 uint32_t pid_a_desuspender = leer_uint32_de_buffer(buffer_desuspension);
                 liberar_buffer(buffer_desuspension);
                 desuspender_proceso_handler(pid_a_desuspender);
                 break;
-
+            }
             case HANDSHAKE_ERROR:
                 log_error(logger, "Se desconectó el kernel scheduler");
                 close(socket_kernel_scheduler);
