@@ -100,7 +100,11 @@ void atencion_io_sleep(int socket_kernel_scheduler){
  */
 t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code op){
     op_code codigo_operacion = recibir_operacion(socket_kernel_scheduler);
-    if (codigo_operacion == HANDSHAKE_ERROR || codigo_operacion==-1) {exit(1);}
+    if (codigo_operacion == HANDSHAKE_ERROR || codigo_operacion==-1) {
+        log_error(logger, "Kernel scheduler desconectado");
+        close(socket_kernel_scheduler);
+        exit(1);
+        }
     log_debug(logger,"Op. Recibida: %d", codigo_operacion);
 
     t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
@@ -116,7 +120,6 @@ t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code 
         case HANDSHAKE_OK:
         {
             liberar_buffer(buffer);
-
             log_debug(logger,"Handshake Exitoso");
             return NULL;
         }
@@ -125,8 +128,7 @@ t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code 
         {
             if (codigo_operacion != op)
             {
-                log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
-                close(socket_kernel_scheduler);
+                log_error(logger, "el codigo de operacion no es el correcto");
                 liberar_buffer(buffer);
                 return NULL;
             }
@@ -137,8 +139,7 @@ t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code 
         {
             if (codigo_operacion != op)
             {
-                log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
-                close(socket_kernel_scheduler);
+                log_error(logger, "el codigo de operacion no es el correcto");
                 liberar_buffer(buffer);
                 return NULL;
             }
@@ -149,8 +150,7 @@ t_buffer* obtener_buffer_y_chequear_opcode(int socket_kernel_scheduler, op_code 
         {
             if (codigo_operacion != op)
             {
-                log_error(logger, "el codigo de operacion no es el correcto. Abortando...");
-                close(socket_kernel_scheduler);
+                log_error(logger, "el codigo de operacion no es el correcto");
                 liberar_buffer(buffer);
                 return NULL;
             }
