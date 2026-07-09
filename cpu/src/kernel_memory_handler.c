@@ -82,6 +82,9 @@ void recibir_memory_stick(int socket_kernel_memory)
     uint32_t len;
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
+
+    log_debug(logger, "Nuevo stick recibido - ip: %s - puerto: %s - tamaño: %d", nuevo_memory_stick->ip, nuevo_memory_stick->puerto, nuevo_memory_stick->tamaño);
+
     pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
     sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
 
