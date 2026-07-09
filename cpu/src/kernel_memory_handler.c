@@ -159,6 +159,8 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
         return memory_stick->memory_stick_id == memory_stick_id;
     }
 
+    pthread_mutex_lock(&g_mx_lista_memory_sticks);
+
     t_memory_stick *memory_stick = list_find(lista_memory_sticks, (void *)_es_el_memory_stick);
     if (memory_stick == NULL)
     {
@@ -183,6 +185,7 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
         log_info(logger, "Conectado a Memory Stick");
         pthread_mutex_unlock(&g_mx_logg);
     }
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
     return memory_stick->socket;
 }
 
