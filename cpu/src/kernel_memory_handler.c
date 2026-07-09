@@ -31,7 +31,7 @@ void kernel_memory_handler()
         case TAM_MAX_SEMENTO:
         {
             t_buffer *buffer = obtener_buffer(socket_kernel_memory);
-            uitn32_t tam_max_segmento = leer_uint32_de_buffer(buffer);
+            uint32_t tam_max_segmento = leer_uint32_de_buffer(buffer);
             pthread_mutex_lock(&g_mx_tam_max_segmento);
             g_tam_max_segmento = tam_max_segmento;
             pthread_mutex_unlock(&g_mx_tam_max_segmento);
