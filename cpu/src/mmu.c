@@ -116,12 +116,11 @@ void *hilo_envio_mmu(void* arg)
     enviar_paquete(paquete, stick->socket);
     eliminar_paquete(paquete);
 
-    // 2. Nos dormimos hasta que el hilo receptor del stick nos despierte
-    sem_wait(&stick->sem_respuesta);
-
-    // 3. Liberamos el stick
+    // 2. Liberamos el stick
     pthread_mutex_unlock(&stick->mx_stick);
     
+    // 3. Nos dormimos hasta que el hilo receptor del stick nos despierte
+    sem_wait(&stick->sem_respuesta);
     return NULL;
 }
 

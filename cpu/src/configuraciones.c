@@ -77,13 +77,16 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
     memory_stick->socket = crear_conexion(memory_stick->ip, memory_stick->puerto);
     if (memory_stick->socket == -1)
     {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Error al conectar a Memory Stick");
+        pthread_mutex_ulock(&g_mx_logg);
         free(memory_stick->ip);
         free(memory_stick);
         return NULL;
     }
-
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "Conectado a Memory Stick");
+    pthread_mutex_ulock(&g_mx_logg);
 
     // ahora creo el handshake
 
@@ -93,19 +96,25 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
     ssize_t bytes = recv(memory_stick->socket, &respuesta, sizeof(op_code), MSG_WAITALL);
     if (bytes <= 0)
     {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Error recibiendo handshake");
+        pthread_mutex_ulock(&g_mx_logg);
         close(memory_stick->socket);
         free(memory_stick);
         return NULL;
     }
     if (respuesta != HANDSHAKE_OK)
     {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Handshake rechazado");
+        pthread_mutex_ulock(&g_mx_logg);
         close(memory_stick->socket);
         free(memory_stick);
         return NULL;
     }
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "Handshake OK con Memory Stick");
+    pthread_mutex_ulock(&g_mx_logg);
 
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
     list_add(lista_memory_sticks, memory_stick);
@@ -143,7 +152,9 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
         }
         case HANDSHAKE_ERROR:
         {
+            pthread_mutex_lock(&g_mx_logg);
             log_info(logger, "Memory Stick desconectado");
+            pthread_mutex_ulock(&g_mx_logg);
             pthread_mutex_lock(&g_mx_lista_memory_sticks);
             list_remove_element(lista_memory_sticks, memory_stick);
             pthread_mutex_unlock(&g_mx_lista_memory_sticks);
@@ -153,7 +164,9 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
         }
         default:
         {
+            pthread_mutex_lock(&g_mx_logg);
             log_info(logger, "Operacion no permitida");
+            pthread_mutex_ulock(&g_mx_logg);
             pthread_mutex_lock(&g_mx_lista_memory_sticks);
             list_remove_element(lista_memory_sticks, memory_stick);
             pthread_mutex_unlock(&g_mx_lista_memory_sticks);
