@@ -98,6 +98,7 @@ void *atender_memoria(void *arg)
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
                 iniciar_detencion_cpu(enviar_desalojo_compactacion);
+                break;
             }
             case COMPACTACION_TERMINADA:
             {
@@ -106,7 +107,7 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 disponibilidad estado_buscado = OCUPADO;
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_estado_en_cpu,&estado_buscado);
-                pthread_mutex_lock(&mtx_cpus);
+                pthread_mutex_unlock(&mtx_cpus);
                 if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
                     pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
                 }else{
@@ -228,9 +229,10 @@ void finalizar_procesos(){
 void iniciar_detencion_cpu(void (*operacion)(void*)){
     pthread_mutex_lock(&mtx_cpus);
     t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu);
+    pthread_mutex_unlock(&mtx_cpus);
     list_iterate(cpu_ocupadas,operacion);
     list_destroy(cpu_ocupadas);
-    pthread_mutex_unlock(&mtx_cpus);
+    
 }
 
 void evaluar_el_siguiente_desuspendido(){

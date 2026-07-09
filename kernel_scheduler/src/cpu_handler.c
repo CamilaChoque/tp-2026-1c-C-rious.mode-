@@ -324,8 +324,6 @@ void *atender_cpu(void *arg)
             
                 if( estan_libres == (cpus_totales-1)){ //menos uno xq no estamos contando a la CPU que marca como OCUPADO que del proceso-solicitante
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
-                }else{
-                    // sem_post(&sem_hay_cpu_libre);
                 }
                 
                 break;
