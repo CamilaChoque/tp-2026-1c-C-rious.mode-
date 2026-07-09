@@ -301,5 +301,4 @@ void ejecutar_bsod()
 {
     log_error(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
     enviar_op_code_mutex(socket_kernel_scheduler, PRAY, mutex_envio_ks);
-    exit(EXIT_FAILURE);
 }
