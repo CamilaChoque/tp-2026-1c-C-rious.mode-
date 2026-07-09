@@ -89,7 +89,7 @@ void *atender_cliente(void *arg)
         }
         default:
         {
-            log_error(logger, "Operacion desconocida.");
+            log_error(logger, "Operacion desconocida. La operacion obtenida es: %d, con el op_code: %d.", socket_cliente, cod_op);
             close(socket_cliente);
             return NULL;
         }

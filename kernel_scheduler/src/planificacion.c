@@ -116,10 +116,12 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
         if(proceso!=NULL){
             estados_t estado_anterior = proceso->estado;
 
+            pthread_mutex_lock(&mtx_cpus);
             proceso->estado=EXECUTE;
             cpu_disponible->estado=OCUPADO;
-
             cpu_disponible->proceso_actual = proceso;
+            pthread_mutex_unlock(&mtx_cpus);
+
             pthread_mutex_lock(&mtx_exec);
             list_add(l_exec,proceso);
             pthread_mutex_unlock(&mtx_exec);
@@ -319,7 +321,6 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
 
         i++;
     }
-    log_debug(logger,"El proceso encontrado es:%u",pcb_encontrado->pid);
     return pcb_encontrado;
 }
 
@@ -354,7 +355,9 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
 
     if(cpu_candidata_desalojo != NULL)
     {
+    
         t_pcb* proceso_desalojado = cpu_candidata_desalojo->proceso_actual;
+
 
         log_info(logger,"## (%u) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %u con prioridad %d",
                 proceso_desalojado->pid,
@@ -365,6 +368,8 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
         cancelar_quantum(cpu_candidata_desalojo);
 
         enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
+    
+        // liberar_cpu(cpu_candidata_desalojo);
     }
     pthread_mutex_unlock(&mtx_cpus);
 }
