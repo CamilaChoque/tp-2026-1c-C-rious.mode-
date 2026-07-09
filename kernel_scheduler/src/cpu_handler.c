@@ -42,6 +42,7 @@ void *atender_cpu(void *arg)
 
                 mutex_create(contexto);
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+
                 pasar_a_exec(proceso,cpu_actual);
 
                 
@@ -89,7 +90,9 @@ void *atender_cpu(void *arg)
                 break;
             }
             case SYSCALL_MEM_ALLOC:
-            {
+            {   
+                log_debug(logger,"la CPU : %d pidio syscall, su estado es: %d",socket,cpu_actual->estado);
+
                 t_cxt_memoria *contexto = recv_cxt_mem_alloc(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
@@ -325,7 +328,7 @@ void *atender_cpu(void *arg)
                 if( estan_libres == (cpus_totales-1)){ //menos uno xq no estamos contando a la CPU que marca como OCUPADO que del proceso-solicitante
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }else{
-                    sem_post(&sem_hay_cpu_libre);
+                    // sem_post(&sem_hay_cpu_libre);
                 }
                 
                 break;
@@ -373,7 +376,7 @@ void *atender_cpu(void *arg)
             }
             default:
             {
-                log_error(logger, "Operacion desconocida desde CPU socket %d", socket);
+                log_error(logger, "Operacion desconocida desde CPU socket %d y op_code %d", socket,cod_op);
                 break;
             }
             

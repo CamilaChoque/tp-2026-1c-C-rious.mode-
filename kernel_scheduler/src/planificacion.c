@@ -37,23 +37,28 @@ void planificador_corto_plazo()
         sem_wait(&sem_permitir_planificacion_CP);
         sem_post(&sem_permitir_planificacion_CP);
 
-        sem_wait(&sem_hay_cpu_libre);
+        // sem_wait(&sem_hay_cpu_conectada);
+        if(!list_is_empty(cpus_conectadas) && list_any_satisfy(cpus_conectadas,esta_disponible_cpu)){
+            sem_wait(&sem_hay_proceso_ready);
+            pcb = buscar_siguiente_proceso_CMN();
 
-        sem_wait(&sem_hay_proceso_ready);
-
-        pcb = buscar_siguiente_proceso_CMN();
- 
-        if(pcb != NULL)
-        {
-            ejecutar_algoritmo(pcb);        
-        /* 
-        Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
-        Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
-        Si llega por IO, creamos de nuevo el timer del quantum
-        */
-        } else {
-                sem_post(&sem_hay_cpu_libre);
+    
+            if(pcb != NULL)
+            {
+                ejecutar_algoritmo(pcb);        
+            /* 
+            Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
+            Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
+            Si llega por IO, creamos de nuevo el timer del quantum
+            */
+            } else
+            {
+                sem_post(&sem_hay_cpu_conectada);
                 sem_post(&sem_hay_proceso_ready); // Estos sem_post estan colocados para cuando pase otro proceso por planificador_corto_plazo, asi estan habilitados los sem_wait
+            }       
+        }
+        else{
+                // log_debug(logger, "No hay CPUs disponibles");
         }
     }
 }
@@ -87,7 +92,7 @@ void ejecutar_FIFO(t_pcb* pcb)
     {
         return;
     }
-    cpu->proceso_actual = pcb;
+    // cpu->proceso_actual = pcb;
 }
 
 void ejecutar_RR(t_pcb* pcb)
@@ -111,10 +116,12 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
         if(proceso!=NULL){
             estados_t estado_anterior = proceso->estado;
 
+            pthread_mutex_lock(&mtx_cpus);
             proceso->estado=EXECUTE;
             cpu_disponible->estado=OCUPADO;
-
             cpu_disponible->proceso_actual = proceso;
+            pthread_mutex_unlock(&mtx_cpus);
+
             pthread_mutex_lock(&mtx_exec);
             list_add(l_exec,proceso);
             pthread_mutex_unlock(&mtx_exec);
@@ -294,10 +301,12 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
         if(!queue_is_empty(colas_desalojados_compactacion[i]))
         {
             pcb_encontrado = (t_pcb*)queue_pop(colas_desalojados_compactacion[i]);
-            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
             break;
+            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
         }
-        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+        else{
+            pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+        }
 
         pthread_mutex_lock(&mtx_colas_ready[i]);
         if (!queue_is_empty(colas_ready[i]))
@@ -306,7 +315,10 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
             pthread_mutex_unlock(&mtx_colas_ready[i]);
             break;
         }
-        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        else{
+            pthread_mutex_unlock(&mtx_colas_ready[i]);
+        }
+
         i++;
     }
     return pcb_encontrado;
@@ -343,7 +355,9 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
 
     if(cpu_candidata_desalojo != NULL)
     {
+    
         t_pcb* proceso_desalojado = cpu_candidata_desalojo->proceso_actual;
+
 
         log_info(logger,"## (%u) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %u con prioridad %d",
                 proceso_desalojado->pid,
@@ -354,6 +368,8 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
         cancelar_quantum(cpu_candidata_desalojo);
 
         enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
+    
+        // liberar_cpu(cpu_candidata_desalojo);
     }
     pthread_mutex_unlock(&mtx_cpus);
 }

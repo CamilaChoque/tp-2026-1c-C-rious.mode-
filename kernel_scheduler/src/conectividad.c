@@ -36,12 +36,13 @@ void *atender_cliente(void *arg)
             cpu->socket = socket_cliente;
             cpu->id = (int)id_cpu;
             cpu->proceso_actual = NULL;
+            cpu->estado = LIBRE;
 
             pthread_mutex_lock(&mtx_cpus);
             list_add(cpus_conectadas, cpu);
             pthread_mutex_unlock(&mtx_cpus);
 
-            sem_post(&sem_hay_cpu_libre);
+            // sem_post(&sem_hay_cpu_conectada);
 
             log_info(logger, "## CPU %d Conectada", id_cpu);
             op_code saludo = HANDSHAKE_OK;
@@ -88,7 +89,7 @@ void *atender_cliente(void *arg)
         }
         default:
         {
-            log_error(logger, "Operacion desconocida.");
+            log_error(logger, "Operacion desconocida. La operacion obtenida es: %d, con el op_code: %d.", socket_cliente, cod_op);
             close(socket_cliente);
             return NULL;
         }
