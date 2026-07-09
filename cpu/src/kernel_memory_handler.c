@@ -50,15 +50,21 @@ void kernel_memory_handler()
             break;
         }
         case HANDSHAKE_OK:
+            pthread_mutex_lock(&g_mx_logg);
             log_info(logger, "Recibido Handshake OK: %d", operacion);
+            pthread_mutex_unlock(&g_mx_logg);
             break;
         case INSTRUCCION_FUERA_DE_RANGO:
         {
+            pthread_mutex_lock(&g_mx_logg);
             log_info(logger, "No se pudo recibir el PC: %d", g_contexto->registros->pc);
+            pthread_mutex_unlock(&g_mx_logg);
             break;
         }
         default:
+            pthread_mutex_lock(&g_mx_logg);
             log_error(logger, "Operacion no reconocida: %d", operacion);
+            pthread_mutex_unlock(&g_mx_logg);
             close(socket_kernel_memory);
             return;
         }
@@ -99,7 +105,9 @@ void recibir_memory_stick(int socket_kernel_memory)
     nuevo_memory_stick->base_global = acumulador_base;
     pthread_mutex_unlock(&g_mx_lista_memory_sticks);
 
+    pthread_mutex_lock(&g_mx_logg);
     log_debug(logger, "Nuevo stick recibido - ip: %s - puerto: %s - tamaño: %d - base global: %d", nuevo_memory_stick->ip, nuevo_memory_stick->puerto, nuevo_memory_stick->tamaño, nuevo_memory_stick->base_global);
+    pthread_mutex_unlock(&g_mx_logg);
 
     pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
     sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
@@ -154,7 +162,9 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
     t_memory_stick *memory_stick = list_find(lista_memory_sticks, (void *)_es_el_memory_stick);
     if (memory_stick == NULL)
     {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Memory Stick no encontrado");
+        pthread_mutex_unlock(&g_mx_logg);
         return EXIT_FAILURE;
     }
 
@@ -163,11 +173,15 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
         int socket = crear_conexion(memory_stick->ip, memory_stick->puerto);
         if (socket == -1)
         {
+            pthread_mutex_lock(&g_mx_logg);
             log_error(logger, "Error al conectar a Memory Stick");
+            pthread_mutex_unlock(&g_mx_logg);
             return EXIT_FAILURE;
         }
         memory_stick->socket = socket;
+        pthread_mutex_lock(&g_mx_logg);
         log_info(logger, "Conectado a Memory Stick");
+        pthread_mutex_unlock(&g_mx_logg);
     }
     return memory_stick->socket;
 }
@@ -209,7 +223,9 @@ t_memory_stick *ts_obtener_struct_memory_stick(uint32_t memory_stick_id)
 
     if (memory_stick == NULL)
     {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Error: No se encontró la estructura para el Memory Stick ID %d", memory_stick_id);
+        pthread_mutex_unlock(&g_mx_logg);
     }
 
     return memory_stick;
