@@ -157,7 +157,7 @@ void pasar_a_ready(t_pcb* pcb){
     pthread_mutex_lock(&mtx_colas_ready[indice_cola]);
     queue_push(colas_ready[indice_cola],pcb);
     pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
-
+    log_debug(logger,"proceso %d fue insertado a la cola %d",pcb->pid,indice_cola);
     log_info(logger, "## (%d) Pasa del estado %s al estado %s", pcb->pid,
             estado_a_string(estado_anterior),
             estado_a_string(pcb->estado));
