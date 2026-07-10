@@ -26,6 +26,8 @@ extern uint32_t g_tam_max_segmento;
 extern pthread_mutex_t g_mx_tam_max_segmento;
 extern pthread_mutex_t g_mx_logg;
 
+extern uint32_t g_pid_en_ejecucion;
+
 /**
  * @brief Estructura del memory stick.
  */

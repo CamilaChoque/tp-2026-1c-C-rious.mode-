@@ -1,4 +1,3 @@
-#include "../include/configuraciones.h"
 #include "../include/kernel_memory_handler.h"
 
 /**
@@ -88,25 +87,25 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
 
     // --- PROCESO DE HANDSHAKE ---
     op_code codigo = CPU;
-    send(memory_stick->socket, &codigo, sizeof(op_code), 0);
+    t_paquete *paquete = crear_paquete(codigo);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
+    enviar_paquete(paquete,memory_stick->socket);
+    eliminar_paquete(paquete);
     
-    op_code respuesta;
-    ssize_t bytes = recv(memory_stick->socket, &respuesta, sizeof(op_code), MSG_WAITALL);
-    if (bytes <= 0 || respuesta != HANDSHAKE_OK)
-    {
-        pthread_mutex_lock(&g_mx_logg);
-        log_error(logger, "Handshake fallido o rechazado con Memory Stick ID %d", memory_stick->memory_stick_id);
-        pthread_mutex_unlock(&g_mx_logg);
+    // op_code respuesta;
+    // ssize_t bytes = recv(memory_stick->socket, &respuesta, sizeof(op_code), MSG_WAITALL);
+    // if (bytes <= 0 || respuesta != HANDSHAKE_OK)
+    // {
+    //     pthread_mutex_lock(&g_mx_logg);
+    //     log_error(logger, "Handshake fallido o rechazado con Memory Stick ID %d", memory_stick->memory_stick_id);
+    //     pthread_mutex_unlock(&g_mx_logg);
         
-        close(memory_stick->socket);
-        memory_stick->socket = -1; // Marcamos en -1 para que la MMU sepa que no va
-        sem_post(&memory_stick->sem_respuesta); // Despierta a la MMU
-        return NULL;
-    }
-
-    pthread_mutex_lock(&g_mx_logg);
-    log_info(logger, "## Handshake OK con Memory Stick ID %d", memory_stick->memory_stick_id);
-    pthread_mutex_unlock(&g_mx_logg);
+    //     close(memory_stick->socket);
+    //     memory_stick->socket = -1; // Marcamos en -1 para que la MMU sepa que no va
+    //     sem_post(&memory_stick->sem_respuesta); // Despierta a la MMU
+    //     return NULL;
+    // }
 
     // Despertamos a la MMU. Ahora ts_obtener_socket_memory_stick 
     // va a retornar el socket_valido y el hilo MMU va a poder hacer el enviar_paquete()
@@ -118,6 +117,13 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
         op_code operacion = recibir_operacion(memory_stick->socket);
         switch (operacion)
         {
+        case HANDSHAKE_OK:
+        {
+            pthread_mutex_lock(&g_mx_logg);
+            log_info(logger, "## Handshake OK con Memory Stick ID %d", memory_stick->memory_stick_id);
+            pthread_mutex_unlock(&g_mx_logg);
+            break;
+        }
         case DATOS_LEIDOS:
         {
             t_buffer *buffer = obtener_buffer(memory_stick->socket);
