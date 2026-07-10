@@ -29,7 +29,8 @@ void* min_time_suspension(void* a, void* b);
 void actualizar_times_total_procesos();
 uint64_t obtener_time_actual_ms();
 uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido);
-bool esta_ocupada_cpu(void* arg);
+bool cpu_ocupada_no_causante(void* arg);
+bool es_causante_compactacion(void* arg);
 void finalizar_proceso_por_bsod(void* arg);
 t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido);
 
