@@ -307,7 +307,7 @@ void liberar_estructuras(void (*motivo)(void*)){
     pthread_mutex_destroy(&mtx_pid_nuevo);
 
 
-    sem_destroy(&sem_hay_cpu_conectada);
+    sem_destroy(&sem_hay_cpus_libre);
     sem_destroy(&sem_hay_proceso_ready);
     sem_destroy(&sem_hay_proceso_new);
     sem_destroy(&sem_hay_proceso_block);
