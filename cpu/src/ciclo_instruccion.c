@@ -66,6 +66,7 @@ void ejecutar_proceso()
         }
 
         string_array_destroy(instruccion_a_ejecutar->args);
+        free(instruccion_a_ejecutar);
     }
 
     pthread_mutex_lock(&g_mx_estado_cpu);
