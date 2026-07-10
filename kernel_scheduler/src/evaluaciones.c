@@ -176,30 +176,10 @@ bool no_fue_evaluado(void* arg) {
 void* min_time_suspension(void* a, void* b) {
     t_pcb* procesoA = (t_pcb*) a;
     t_pcb* procesoB = (t_pcb*) b;
-    actualizar_times_total_procesos();
+    
     return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
 }
-void actualizar_times_total_procesos(){
-    uint64_t time_actual = obtener_time_actual_ms();       
-    //necesario xq modifica a la lista de bloqueos, lista global 
-    pthread_mutex_lock(&mtx_block);
-    t_list_iterator* bloqueados = list_iterator_create(l_block);
-    
-    while(list_iterator_has_next(bloqueados)) {
-        t_pcb* bloqueado = list_iterator_next(bloqueados);
-        if(bloqueado->estado==SUSP_BLOCK){
-            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
-        }
-    }
-    list_iterator_destroy(bloqueados);
-    pthread_mutex_unlock(&mtx_block);
-}
 
-uint64_t obtener_time_actual_ms(){
-    struct timespec time;
-    clock_gettime(CLOCK_MONOTONIC,&time);
-    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
-}
 
 bool cpu_ocupada_no_causante(void* arg){ 
     t_cpu *cpu = (t_cpu*)arg;
