@@ -12,10 +12,11 @@ void leer_datos(int socket)
     // Obtengo el PID, tamaño a leer y la direccion
     t_buffer *buffer = obtener_buffer(socket);
     uint32_t pid = leer_uint32_de_buffer(buffer);
-    uint32_t len_lectura = leer_uint32_de_buffer(buffer);
     uint32_t direccion = leer_uint32_de_buffer(buffer);
+    uint32_t len_lectura = leer_uint32_de_buffer(buffer);
     liberar_buffer(buffer);
 
+    //TODO: agregar calculo de la direccion local de la memoria
     // Leo los datos de la memoria
     void *datos = malloc(len_lectura);
     pthread_mutex_lock(&mx_memoria);
@@ -47,12 +48,13 @@ void escribir_datos(int socket)
     // Obtengo el PID, tamaño a escribir, datos y la direccion
     t_buffer *buffer = obtener_buffer(socket);
     uint32_t pid = leer_uint32_de_buffer(buffer);
+    uint32_t direccion = leer_uint32_de_buffer(buffer);
     uint32_t len_escritura = leer_uint32_de_buffer(buffer);
     void *data = malloc(len_escritura);
     leer_buffer(buffer, data, len_escritura);
-    uint32_t direccion = leer_uint32_de_buffer(buffer);
     liberar_buffer(buffer);
 
+    //TODO: agregar calculo de la direccion local de la memoria
     // Escribo los datos de la memoria
     pthread_mutex_lock(&mx_memoria);
     memcpy((char *)g_memory + direccion, data, len_escritura);
