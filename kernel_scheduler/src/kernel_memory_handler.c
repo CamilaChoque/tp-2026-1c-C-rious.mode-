@@ -158,8 +158,15 @@ void *atender_memoria(void *arg)
                 
                 *ptr_pid = pid_recibido;
                 list_add(pid_susp_evaluados, ptr_pid);
-                if(list_size(pid_susp_evaluados)<list_size(l_susp_ready)){
+
+                pthread_mutex_lock(&mtx_susp_ready);
+                bool todavia_falta_evaluar = list_size(pid_susp_evaluados)<list_size(l_susp_ready);
+                pthread_mutex_unlock(&mtx_susp_ready);
+                if(todavia_falta_evaluar){
                     evaluar_el_siguiente_desuspendido(); //evalua hasta que haya alguno sino no pasa nada
+                }else{
+                    //si se rechazan todos
+                    list_clean_and_destroy_elements(pid_susp_evaluados, free);
                 }
                 break;
             }
