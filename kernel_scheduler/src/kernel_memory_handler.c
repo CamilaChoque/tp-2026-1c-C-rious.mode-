@@ -215,17 +215,26 @@ void finalizar_procesos(){
     if(estan_libres){
         
         liberar_estructuras(fin_por_bsod);
-        
+        pthread_mutex_lock(&mtx_desalojados_corrupcion);
         queue_clean_and_destroy_elements(cola_desalojados_corrupcion,fin_por_bsod);
+        pthread_mutex_unlock(&mtx_desalojados_corrupcion);
     
     }
     
 }
 
 void liberar_estructuras(void (*motivo)(void*)){
+    pthread_mutex_lock(&mtx_block);
     list_clean_and_destroy_elements(l_block,motivo);
+    pthread_mutex_unlock(&mtx_block);
+
+    pthread_mutex_lock(&mtx_exec);
     list_clean_and_destroy_elements(l_exec,motivo);
+    pthread_mutex_unlock(&mtx_exec);
+
+    pthread_mutex_lock(&mtx_new);
     queue_clean_and_destroy_elements(cola_new,motivo);
+    pthread_mutex_unlock(&mtx_new);
     int i = 0;
     while(i < cantidad_de_colas)
     {
