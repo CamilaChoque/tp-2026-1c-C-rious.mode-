@@ -203,8 +203,8 @@ void destruir_proceso(t_pcb_memoria *pcb)
         }
         list_destroy_and_destroy_elements(pcb->tabla_de_segmentos, free);
     }
-    free(pcb->registros);
-    free(pcb);
+    if(pcb->registros != NULL) free(pcb->registros);
+    if(pcb != NULL) free(pcb);
 }
 
 cpu_t* inicializar_cpu(uint32_t id, int socket){

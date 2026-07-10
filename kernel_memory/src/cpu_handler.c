@@ -143,7 +143,7 @@ void actualizar_contexto_handler(t_buffer *buffer)
     if (pcb == NULL)
     {
         pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "PID no encontrado al actualizar contexto");
+        log_debug(logger, "PCB eliminado, previo a actualizacion");
         liberar_contexto(contexto_recibido);
         return;
     }
@@ -176,7 +176,7 @@ t_list* crear_lista_segmentos_para_cpu (t_list* tabla_de_segmentos){
 
 void liberar_contexto(t_contexto* contexto){
     list_destroy_and_destroy_elements(contexto->tabla_segmentos->segmentos, free);
-    free(contexto->tabla_segmentos);
+    if(contexto->tabla_segmentos!=NULL) free(contexto->tabla_segmentos);
     free(contexto->registros);
     free(contexto);
 }

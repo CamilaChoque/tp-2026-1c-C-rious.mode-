@@ -39,9 +39,10 @@ memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket, char* ip
     ms->puerto = strdup(puerto);
     ms->estaActivo = true;
     ms->buffer = NULL;
-    ms->memory_stick_id = list_size(memoria_sistema->lista_memory_sticks);
     pthread_mutex_init(&ms->mutex_ms, NULL); 
     sem_init(&ms->sem_respuesta, 0, 0);
+    ms->memory_stick_id = list_size(memoria_sistema->lista_memory_sticks);
+    monitor_agregar_memory_stick_lista (ms);
 
     //crea el hilo de atencion
     pthread_t hilo_id;

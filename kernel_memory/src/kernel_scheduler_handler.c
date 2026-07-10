@@ -264,6 +264,7 @@ void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){
 }
 
 void suspender_proceso_handler(uint32_t pid){
+    log_debug(logger, "inicia suspension");
     pthread_mutex_lock(&mutex_procesos);
     t_pcb_memoria *pcb = buscar_en_lista_por_pid(lista_procesos, pid);
     //aca tendria que bloquear el mutex individual del proceso
@@ -278,9 +279,11 @@ void suspender_proceso_handler(uint32_t pid){
         segmento_t *segmento_actual = list_get(pcb->tabla_de_segmentos, i);
 
         void *buffer = malloc(segmento_actual->tamanio);
-        lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->tamanio, buffer);
-        enviar_segmento_a_swap(segmento_actual, buffer);       
-        free(buffer);
+        if(buffer !=NULL){
+            lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->tamanio, buffer);
+            enviar_segmento_a_swap(segmento_actual, buffer);       
+            free(buffer);
+        }
         //no elimino de lista global dado que el bool esta_en_swap es true, el segmento sigue existiendo pero se sabe que esta en swap
     }
     consolidar_huecos();

@@ -25,6 +25,7 @@ void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tama
         exit(1);
     }
     swap->bitmap_bloques = bitarray_create_with_mode (memoria_bitmap, tamanio, LSB_FIRST);
+    log_debug(logger, "Inicializo la estructura de swap");
 }
 
 void eliminar_swap(){
@@ -99,6 +100,7 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
         indice_bloque_actual++;
         bloques_restantes--;
     }
+    log_debug(logger, "Se escribieron todos los bloques del segmento en swap");
     segmento->esta_en_swap = true;
     hueco_t *nuevo_hueco = crear_hueco(segmento->base, segmento->tamanio);
     pthread_mutex_lock(&memoria_sistema->mutex);
@@ -157,6 +159,7 @@ bool traer_segmento_de_swap (segmento_t* segmento){
     segmento->bloques_swap = NULL;
     segmento->cantidad_bloques_swap = 0;
     segmento->esta_en_swap = false;
+    log_debug(logger, "se trajo segmento de swap");
 
     // busco hueco libre y asigno ese espacio al segmento
     pthread_mutex_lock(&memoria_sistema->mutex);
