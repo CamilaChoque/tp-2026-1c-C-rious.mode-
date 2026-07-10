@@ -196,22 +196,27 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid, cod_op_a_string(cod_op));
-                crear_proceso(contexto->prioridad, contexto->path_intrucciones);
+                log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid_solicitante, cod_op_a_string(cod_op));
+                crear_proceso(contexto->prioridad_nuevo_proc, contexto->path_intrucciones);
 
                 pthread_mutex_lock(&mtx_exec);
                 bool no_hay_exec = list_is_empty(l_exec);
                 if(!no_hay_exec){
-                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&(contexto->pid));
+                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&(contexto->pid_solicitante));
                     if(proceso_obtenido!=NULL){
                         pasar_a_ready(proceso_obtenido);
-                        log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid);
+                        log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid_solicitante);
                     }else{
                         log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
                     }
                     
                 }
                 pthread_mutex_unlock(&mtx_exec);
+
+                if (contexto->path_intrucciones != NULL) {
+                    free(contexto->path_intrucciones);
+                }
+                free(contexto);
                 break;
             }
             case SYSCALL_EXIT:
@@ -342,10 +347,30 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
+                if(proceso!=NULL){
+                    proceso->estado=EXIT;
+                    pthread_mutex_lock(&mtx_desalojados_corrupcion);
+                    queue_push(cola_desalojados_corrupcion,proceso);
+                    pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+                }
 
-                pthread_mutex_lock(&mtx_desalojados_corrupcion);
-                queue_push(cola_desalojados_corrupcion,proceso);
-                pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+                //se hace aqui por la cpu constantemente ira mandandonos este opcode y es la manera de poder analizar si se estan desalojando todas. NO analizamos esto en PRAY xq solo recibimos el mensaje una vez
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
+                int cpus_totales = list_size(cpus_conectadas);
+                pthread_mutex_unlock(&mtx_cpus);
+            
+                if( estan_libres == cpus_totales){
+                    
+                    liberar_estructuras(fin_por_bsod);
+                    config_destroy(config);
+                    log_destroy(logger);
+                    sem_post(&sem_fin_programa);
+                    exit(EXIT_FAILURE); //finalizamos KS
+                    
+                }
+                
                 break;
             }
             case SEGMENTATION_FAULT:
@@ -384,7 +409,7 @@ void *atender_cpu(void *arg)
     
     //preparamos datos para liberarlo
     t_pcb *proceso_afectado=NULL;
-    if(cpu_actual->proceso_actual != NULL){ //por si se descontecto con un proceso asignado
+    if(cpu_actual->proceso_actual != NULL){ //por si se desconecto con un proceso asignado
         uint32_t pid_afectado = cpu_actual->proceso_actual->pid;
         pthread_mutex_lock(&mtx_exec);
         proceso_afectado= extraer_elemento(l_exec,por_pid,&pid_afectado);
@@ -498,6 +523,7 @@ t_cxt_memoria *recv_cxt_mem_free(int socket_cliente)
 t_cxt_init *recv_contexto_init(int socket_cliente)
 {
     t_cxt_init *solicitud = malloc(sizeof(t_cxt_init));
+    memset(solicitud, 0, sizeof(t_cxt_init));
     t_buffer *buffer = obtener_buffer(socket_cliente); // bytes del sockets
 
     if(buffer->size==0){
@@ -506,7 +532,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
         return NULL;
     }
 
-    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+    leer_buffer(buffer, &(solicitud->pid_solicitante), sizeof(uint32_t));
     
     uint32_t longitud_path;
     leer_buffer(buffer, &longitud_path, sizeof(uint32_t));
@@ -518,7 +544,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
 
     uint8_t prioridad_recibida;
     leer_buffer(buffer, &prioridad_recibida, sizeof(uint8_t));
-    solicitud->prioridad = prioridad_recibida;
+    solicitud->prioridad_nuevo_proc = prioridad_recibida;
     
 
     liberar_buffer(buffer);

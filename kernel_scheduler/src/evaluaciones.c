@@ -190,7 +190,7 @@ bool es_causante_compactacion(void* arg){
     return cpu->causante_compactacion;
 }
 
-void finalizar_proceso_por_bsod(void* arg){
+void fin_por_bsod(void* arg){
     t_pcb *pcb = (t_pcb*) arg;
     if (pcb != NULL) {
 
@@ -208,8 +208,38 @@ void finalizar_proceso_por_bsod(void* arg){
     }
 }
 
+void fin_por_programa(void* arg){
+    t_pcb *pcb = (t_pcb*) arg;
+    if (pcb != NULL) {
+
+        log_debug(logger, "## (%d) finalizó su ejecución con motivo de fin programa derrepente",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
+
+        //al liberar el pcb, se libera todos los datos asociados al proceso, no necesitas llamar a pasar_a_exit
+        //EL path_instrucciones es lo ultimo que se crea a partir del proceso pero que no pertenecia al pcb y por lo que es necesario liberarlo especificamente
+        //Debido a la urgencia del BSOD, no podes usar pasar_a_exit porque realiza pasos innecesarios, como por ejemplo la preparacion del CPU.
+        
+        if(pcb->path_instrucciones != NULL)
+        {
+            free(pcb->path_instrucciones);
+        }
+        free(pcb);
+    }
+}
+
 t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
-    t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
+    
+    //t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
+    if (queue_is_empty(mutex_requerido->bloqueados)) {
+        return NULL;
+    }
+    t_list* lista_clonada = list_duplicate((t_list*) mutex_requerido->bloqueados);
+
+    list_sort(lista_clonada, mayor_prioridad);
+
+    t_pcb* proceso_prioritario = list_get(lista_clonada, 0);
+
+    list_destroy(lista_clonada);
+
     return proceso_prioritario;
 }
 

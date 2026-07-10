@@ -30,7 +30,8 @@ void* min_time_suspension(void* a, void* b);
 uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido);
 bool cpu_ocupada_no_causante(void* arg);
 bool es_causante_compactacion(void* arg);
-void finalizar_proceso_por_bsod(void* arg);
+void fin_por_bsod(void* arg);
+void fin_por_programa(void* arg);
 t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido);
 
 
