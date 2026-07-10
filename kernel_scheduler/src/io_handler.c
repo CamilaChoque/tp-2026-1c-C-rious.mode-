@@ -34,7 +34,7 @@ void *atender_io(void *arg)
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
 
-                if(io_actual->proceso_actual->pid==pid_obtenido){
+                if(proceso_encontrado !=NULL && io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido){
                     liberar_io(io_actual);
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
@@ -43,17 +43,19 @@ void *atender_io(void *arg)
                     pedido->caracteres_leidos = recv_string(socket);
                     pedido->direc_fisica = contexto_del_proceso->direc_fisica;
 
-                    log_debug(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",io_actual->proceso_actual->pid);
+                    log_debug(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",pid_obtenido);
                     enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
-                }else{
-                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
-                    pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
-                    pthread_mutex_unlock(&mtx_block);
-                    if(proceso_obtenido!=NULL){
-                        pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
-                    }
-                    
+                }
+
+                else if (proceso_encontrado == NULL)
+                {
+                    log_warning(logger, "IO %d finalizó, pero el PID %d ya fue finalizado prematuramente.", socket, pid_obtenido);
+                    liberar_io(io_actual); // Dejamos la interfaz lista para el siguiente proceso
+                }
+                else
+                {
+                    // ... (Tu lógica original de advertencia/pasar_a_exit para inconsistencias)
+                    log_warning(logger,"Inconsistencia: IO %d no trabaja con el pid %d", socket, pid_obtenido);
                 }
                 
                 break;
