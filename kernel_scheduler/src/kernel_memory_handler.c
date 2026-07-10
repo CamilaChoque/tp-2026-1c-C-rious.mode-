@@ -153,6 +153,8 @@ void *atender_memoria(void *arg)
                 if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
                     liberar_estructuras(fin_por_bsod);
                     sem_post(&sem_fin_programa);
+                    exit(EXIT_FAILURE); //finalizamos KS
+                    
                 } else {
                     // Si había CPUs activas, les mandamos el desalojo por red
                     list_iterate(cpu_ocupadas, enviar_desalojo_corrupcion);
