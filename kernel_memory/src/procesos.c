@@ -118,14 +118,24 @@ t_pcb_memoria *crear_proceso(uint32_t pid, char *path, char *directorio, t_log *
     auxiliar->registros = malloc(sizeof(t_registros));
     if(auxiliar->registros==NULL){
         log_error(logger, "fallo el malloc en la creacion del PCB en registros");
+        free(auxiliar);
         return NULL;
     }
     memset(auxiliar->registros, 0, sizeof(t_registros));
     auxiliar->instrucciones = obtener_lista_de_instrucciones(path, directorio);
-    auxiliar->tabla_de_segmentos = list_create();
     if (auxiliar->instrucciones == NULL)
     {
-        list_destroy(auxiliar->tabla_de_segmentos);
+        log_error(logger, "No se pudieron cargar las instrucciones del proceso");
+        free(auxiliar->registros);
+        free(auxiliar);
+        return NULL;
+    }
+    auxiliar->tabla_de_segmentos = list_create();
+    if (auxiliar->tabla_de_segmentos == NULL)
+    {
+        log_error(logger, "Falló la creación de la tabla de segmentos");
+        list_destroy_and_destroy_elements(auxiliar->instrucciones, free);
+        free(auxiliar->registros);
         free(auxiliar);
         return NULL;
     }
@@ -194,6 +204,7 @@ void destruir_proceso(t_pcb_memoria *pcb)
         list_destroy_and_destroy_elements(pcb->tabla_de_segmentos, free);
     }
     free(pcb);
+    free(pcb->registros);
 }
 
 cpu_t* inicializar_cpu(uint32_t id, int socket){

@@ -37,6 +37,7 @@ void *atender_cliente(void *arg)
             cpu->id = (int)id_cpu;
             cpu->proceso_actual = NULL;
             cpu->estado = LIBRE;
+            cpu->causante_compactacion=false;
 
             pthread_mutex_lock(&mtx_cpus);
             list_add(cpus_conectadas, cpu);
