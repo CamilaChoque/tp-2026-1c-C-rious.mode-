@@ -11,7 +11,7 @@ void liberar_cpu(t_cpu *cpu_actual){
         cpu_actual->estado = LIBRE;
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
-        // sem_post(&sem_hay_cpu_libre);
+        sem_post(&sem_hay_cpus_libre);
     }
     log_debug(logger,"cpu liberada");
 }
