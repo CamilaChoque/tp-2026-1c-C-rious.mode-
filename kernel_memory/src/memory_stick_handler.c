@@ -22,7 +22,7 @@ void* atender_memory_stick (void* arg){
                 (void) leer_uint32_de_buffer(buffer_respuesta); //consimo el pid, no se usa
                 uint32_t length_lectura;
                 char* datos_leidos = leer_string_de_buffer(buffer_respuesta, &length_lectura);
-                
+                log_debug(logger, "Datos leidos");
                 ms->buffer = datos_leidos;
                 ms->bytes_leidos = length_lectura;
 
@@ -34,6 +34,7 @@ void* atender_memory_stick (void* arg){
             {
                 t_buffer* buffer = obtener_buffer(ms->socket_ms);
                 ms->bytes_leidos = leer_uint32_de_buffer(buffer);
+                log_debug(logger, "Datos escritos");
                 liberar_buffer(buffer);
                 sem_post(&ms->sem_respuesta);
                 break;
@@ -57,6 +58,7 @@ memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica){
     for(int i = 0; i < list_size(memoria_sistema->lista_memory_sticks); i++) {
         memory_stick_t* ms = list_get(memoria_sistema->lista_memory_sticks, i);
         if(dir_fisica >= ms->base && dir_fisica < (ms->base + ms->tamanio)) {
+            log_debug(logger, "Encontre la MS de ID:%d", ms->memory_stick_id);
             return ms;
         }
     }
@@ -100,6 +102,7 @@ void lectura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32_t
         return;
     }
     enviar_lectura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna);
+    log_debug(logger, "lectura la escritura, espera respuesta");
     sem_wait(&ms->sem_respuesta);
     if (!ms->estaActivo) {
         pthread_mutex_unlock(&ms->mutex_ms);
@@ -130,7 +133,7 @@ void lectura_memory_stick_general(uint32_t pid, uint32_t direccion_fisica_inicia
     uint32_t bytes_pendientes = tamanio; //todo lo que debe leer
     uint32_t direccion_fisica_actual = direccion_fisica_inicial; //base desde la que comienza a leer
     uint32_t bytes_leidos = 0; //como contador
-
+    log_debug(logger, "Estoy por entrar al ciclo de lectura de ms");
     while (bytes_pendientes > 0) { //itera por si el segmento esta entre 2 ms distintos
         
         memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);
@@ -164,7 +167,7 @@ void lectura_memory_stick_general_mutex(uint32_t pid, uint32_t direccion_fisica_
     uint32_t bytes_pendientes = tamanio; //todo lo que debe leer
     uint32_t direccion_fisica_actual = direccion_fisica_inicial; //base desde la que comienza a leer
     uint32_t bytes_leidos = 0; //como contador
-
+    log_debug(logger, "Estoy por entrar al ciclo de lectura de ms");
     while (bytes_pendientes > 0) { //itera por si el segmento esta entre 2 ms distintos
         
         pthread_mutex_lock(&memoria_sistema->mutex);
@@ -227,6 +230,7 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
         return;
     }
     enviar_escritura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna, payload);
+    log_debug(logger, "escritura enviada, esperando respuesta");
     sem_wait(&ms->sem_respuesta);
     if (!ms->estaActivo) {
         pthread_mutex_unlock(&ms->mutex_ms);
@@ -254,7 +258,7 @@ void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, u
     uint32_t bytes_pendientes = tamanio_total;
     uint32_t direccion_fisica_actual = dir_fisica_inicial;
     uint32_t bytes_procesados = 0;
-
+    log_debug(logger, "Estoy por entrar al ciclo de escritura de ms");
     while (bytes_pendientes > 0) {
         memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);    
         if (memory_stick_actual == NULL) exit(EXIT_FAILURE); 
@@ -289,7 +293,7 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
     uint32_t bytes_pendientes = tamanio_total;
     uint32_t direccion_fisica_actual = dir_fisica_inicial;
     uint32_t bytes_procesados = 0;
-
+    log_debug(logger, "Estoy por entrar al ciclo de escritura de ms");
     while (bytes_pendientes > 0) {
         pthread_mutex_lock(&memoria_sistema->mutex);
         memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);  
