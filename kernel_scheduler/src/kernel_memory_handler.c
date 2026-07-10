@@ -259,15 +259,18 @@ void iniciar_detencion_cpu(void (*operacion)(void*)){
 }
 
 void evaluar_el_siguiente_desuspendido(){
-    if(!list_is_empty(l_susp_ready))
-    {
+    actualizar_times_total_procesos(); //frenamos cuanto tiempo han estado suspendidos ahora
+    if(!list_is_empty(l_susp_ready)){
         pthread_mutex_lock(&mtx_susp_ready);
         t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
+
+
         t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,mayor_prioridad);
         //evaluamos si la prioridad de este existe repetidos
         t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
-        
-        if(list_size(con_misma_prioridad)!=1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
+
+        if(list_size(con_misma_prioridad)>1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
+
             proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
             //el proceso no se extrae hasta confirmar que se puede
         }
@@ -278,4 +281,27 @@ void evaluar_el_siguiente_desuspendido(){
         list_destroy(con_misma_prioridad);
     }
 
+}
+
+void actualizar_times_total_procesos(){
+    uint64_t time_actual = obtener_time_actual_ms();       
+    //necesario xq modifica a la lista de bloqueos, lista global 
+    pthread_mutex_lock(&mtx_block);
+    t_list_iterator* bloqueados = list_iterator_create(l_block);
+    
+    while(list_iterator_has_next(bloqueados)) {
+        t_pcb* bloqueado = list_iterator_next(bloqueados);
+        if(bloqueado->estado==SUSP_BLOCK){
+            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
+            log_debug(logger,"El pid susp-ready %d tiene %d de tiempo_total_suspension",bloqueado->pid,bloqueado->tiempo_total_suspension);
+        }
+    }
+    list_iterator_destroy(bloqueados);
+    pthread_mutex_unlock(&mtx_block);
+}
+
+uint64_t obtener_time_actual_ms(){
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC,&time);
+    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
 }
