@@ -233,6 +233,13 @@ void informar_plug_a_todas_las_cpus(memory_stick_t* ms)
 }
 
 void enviar_sticks_a_nueva_cpu(cpu_t* cpu){
+    
+    t_paquete* paquete = crear_paquete(TAM_MAX_SEGMENTO);
+    paquete->buffer = crear_buffer(sizeof(uint32_t));
+    agregar_uint32_a_buffer(paquete->buffer, tamanio_maximo_segmento);
+    enviar_paquete(paquete, cpu->socket_cpu);
+    eliminar_paquete(paquete);
+
     pthread_mutex_lock(&memoria_sistema->mutex);
     int cantidad_ms = list_size(memoria_sistema->lista_memory_sticks);
     for(int i = 0; i<cantidad_ms; i++){

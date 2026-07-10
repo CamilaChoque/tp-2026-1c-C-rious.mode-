@@ -108,6 +108,7 @@ void *atender_memoria(void *arg)
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
                 iniciar_detencion_cpu(enviar_desalojo_compactacion);
+                break;
             }
             case COMPACTACION_TERMINADA:
             {
@@ -248,7 +249,7 @@ void iniciar_detencion_cpu(void (*operacion)(void*)){
     }
 
     list_destroy(cpu_ocupadas);
-    pthread_mutex_unlock(&mtx_cpus);
+    
 }
 
 void evaluar_el_siguiente_desuspendido(){

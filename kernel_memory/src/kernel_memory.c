@@ -1,11 +1,9 @@
 #include "../include/kernel_memory.h"
 
-//sockets, los cpu, ms y swap los podriamos sacar
+//sockets
 int socket_servidor;
-int socket_cpu;
-int socket_memory_stick;
 int socket_kernel_scheduler = -1;
-int socket_swap;
+
 //config 
 t_config *config;
 char *puerto;
@@ -66,9 +64,9 @@ int main(int argc, char *argv[])
     esperar_clientes(socket_servidor, logger);
 
 
-    // config_destroy(config);
-    // log_destroy(logger);
-    free(memoria_sistema);
+    config_destroy(config);
+    log_destroy(logger);
+    //Liberar estructuras
     return 0;
 }
 
@@ -84,6 +82,10 @@ void esperar_clientes(int socket_servidor, t_log *logger)
             pthread_t hilo_cliente; // crea un hilo generico
 
             int *socket_cliente_hilo = malloc(sizeof(int));
+            if(socket_cliente_hilo==NULL){
+                log_error(logger, "fallo el malloc en la creacion del socket del hilo");
+                exit(EXIT_FAILURE);
+            }
             *socket_cliente_hilo = socket_cliente;
 
             int result = pthread_create(&hilo_cliente, NULL, (void *)atender_cliente, socket_cliente_hilo);
@@ -113,6 +115,7 @@ void *atender_cliente(void *arg)
     switch (codigo_operacion)
     {
     case CPU:
+    {
         t_buffer* buffer_cpu = obtener_buffer(socket_cliente);
         uint32_t cpuID = leer_uint32_de_buffer(buffer_cpu);
         liberar_buffer(buffer_cpu);
@@ -123,8 +126,9 @@ void *atender_cliente(void *arg)
         atender_cpu(cpu);
         monitor_eliminar_cpu_de_lista(cpu);
         break;
-
+    }
     case KERNEL_SCHEDULER:
+    {
         enviar_op_code(socket_cliente, HANDSHAKE_OK);
         log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d\n", socket_cliente);
         pthread_mutex_lock(&mutex_socket_ks);
@@ -132,7 +136,7 @@ void *atender_cliente(void *arg)
         pthread_mutex_unlock(&mutex_socket_ks);
         atender_kernel_scheduler(socket_cliente);
         break;
-
+    }
     case PLUG: //asi lo mandan desde ms
     {
         log_debug(logger, "Memory Stick conectado");
@@ -160,9 +164,9 @@ void *atender_cliente(void *arg)
         else log_debug(logger, "no se envia info al kernel scheduler, dado que no se conecto.");
         log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_ms);
         break;
-        }
-
+    }
     case SWAP:
+    {
         t_buffer* buffer_swap = obtener_buffer(socket_cliente);
         uint32_t tamanio_bloque = leer_uint32_de_buffer(buffer_swap);
         uint32_t tamanio_total_swap = leer_uint32_de_buffer(buffer_swap);
@@ -170,12 +174,13 @@ void *atender_cliente(void *arg)
         inicializar_swap(socket_cliente, tamanio_bloque, tamanio_total_swap);
         log_info(logger, "Swap conectado");
         break;
-
+    }
     case HANDSHAKE_ERROR:
+    {
         log_error(logger, "Cliente desconectado");
         close(socket_cliente);
         return NULL;
-
+    }
     default:
         log_error(logger, "Operacion desconocida");
         close(socket_cliente);

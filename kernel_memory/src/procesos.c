@@ -116,6 +116,10 @@ t_pcb_memoria *crear_proceso(uint32_t pid, char *path, char *directorio, t_log *
     }
     auxiliar->pid = pid;
     auxiliar->registros = malloc(sizeof(t_registros));
+    if(auxiliar->registros==NULL){
+        log_error(logger, "fallo el malloc en la creacion del PCB en registros");
+        return NULL;
+    }
     memset(auxiliar->registros, 0, sizeof(t_registros));
     auxiliar->instrucciones = obtener_lista_de_instrucciones(path, directorio);
     auxiliar->tabla_de_segmentos = list_create();
@@ -233,6 +237,7 @@ void monitor_eliminar_cpu_de_lista(cpu_t* cpu)
     if (cpu_eliminada != NULL)
     {
         pthread_mutex_destroy(&cpu_eliminada->mutex_cpu);
+        close(cpu_eliminada->socket_cpu);
         free(cpu_eliminada);
     }
 }

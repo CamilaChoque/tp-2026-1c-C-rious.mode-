@@ -9,39 +9,33 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
         switch (codigo_operacion)
         {
             case CREAR_PROCESO:
+            {
 	            t_buffer * buffer_obtener_path = obtener_buffer(socket_kernel_scheduler);
                 obtener_path_handler (socket_kernel_scheduler, buffer_obtener_path);
                 liberar_buffer(buffer_obtener_path);
                 break;
-
+            }
             case FINALIZAR_PROCESO:
+            {
 	            t_buffer * buffer_finalizar_proceso = obtener_buffer(socket_kernel_scheduler);
                 finalizar_proceso_handler(socket_kernel_scheduler, buffer_finalizar_proceso, lista_procesos);
                 liberar_buffer(buffer_finalizar_proceso);
                 break;
-
-            case ENVIAR_MOCK:
-                uint32_t valor_fijo = 5;
-                t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t));
-                agregar_uint32_a_buffer(buffer_envio, valor_fijo);
-                t_paquete *paquete_envio = crear_paquete(ENVIAR_MOCK);
-                paquete_envio->buffer = buffer_envio;
-                enviar_paquete(paquete_envio, socket_kernel_scheduler);
-                eliminar_paquete(paquete_envio);
-                break;
-
+            }
             case SYSCALL_STDIN:
+            {
                 t_buffer *buffer_stdin = obtener_buffer(socket_kernel_scheduler);
                 stdin_handler(socket_kernel_scheduler, buffer_stdin);
                 liberar_buffer(buffer_stdin);
                 break;
-
+            }
             case SYSCALL_STDOUT:
+            {
                 t_buffer *buffer_stdout = obtener_buffer(socket_kernel_scheduler);
                 stdout_handler(socket_kernel_scheduler, buffer_stdout);
                 liberar_buffer(buffer_stdout);
                 break;
-
+            }
             case CREAR_SEGMENTO:
             {
                 t_buffer* buffer = obtener_buffer(socket_kernel_scheduler);
@@ -62,24 +56,29 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 break;
             }
             case VALIDAR_COMPACTACION:
+            {
+                t_buffer *buffer_compactacion = obtener_buffer(socket_kernel_scheduler);
+                liberar_buffer(buffer_compactacion);
                 ejecutar_rutina_compactacion();
                 enviar_op_code_mutex (socket_kernel_scheduler, COMPACTACION_TERMINADA, mutex_envio_ks);
                 break;
-
+            }
             case SUSPENDER_PROCESO:
+            {
                 t_buffer *buffer_suspension = obtener_buffer(socket_kernel_scheduler);
                 uint32_t pid_a_suspender = leer_uint32_de_buffer(buffer_suspension);
                 liberar_buffer(buffer_suspension);
                 suspender_proceso_handler(pid_a_suspender);
                 break;
-
+            }
             case DES_SUSPENDER_PROCESO:
+            {
                 t_buffer *buffer_desuspension = obtener_buffer(socket_kernel_scheduler);
                 uint32_t pid_a_desuspender = leer_uint32_de_buffer(buffer_desuspension);
                 liberar_buffer(buffer_desuspension);
                 desuspender_proceso_handler(pid_a_desuspender);
                 break;
-
+            }
             case HANDSHAKE_ERROR:
                 log_error(logger, "Se desconectó el kernel scheduler");
                 close(socket_kernel_scheduler);
@@ -115,14 +114,12 @@ void obtener_path_handler(int socket_cliente, t_buffer *buffer)
         list_add(lista_procesos, procesoNuevo);
         pthread_mutex_unlock(&mutex_procesos);
         log_debug(logger, "se agrego proceso, pid %u, a la lista de procesos", pid);
-        //enviar_op_code(socket_cliente,  pid, PROCESO_CREADO);
         enviar_paquete_con_pid_mutex (socket_cliente, PROCESO_CREADO, pid, mutex_envio_ks);
     }
     else
     {
         log_debug(logger, "algo fallo en la creacion del proceso");
         enviar_paquete_con_pid_mutex (socket_cliente, HANDSHAKE_ERROR, pid, mutex_envio_ks);
-        //enviar_op_code(socket_cliente, pid, HANDSHAKE_ERROR);
     }
     free(path);
 }
@@ -281,7 +278,7 @@ void suspender_proceso_handler(uint32_t pid){
         segmento_t *segmento_actual = list_get(pcb->tabla_de_segmentos, i);
 
         void *buffer = malloc(segmento_actual->tamanio);
-        lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->base, buffer);
+        lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->tamanio, buffer);
         enviar_segmento_a_swap(segmento_actual, buffer);       
         free(buffer);
         //no elimino de lista global dado que el bool esta_en_swap es true, el segmento sigue existiendo pero se sabe que esta en swap
