@@ -80,3 +80,27 @@ t_contexto *deserializar_contexto(t_buffer *buffer)
 
     return contexto;
 }
+
+/**
+ * @brief Libera los recursos del contexto
+ * @param contexto contexto a eliminar
+ */
+void eliminar_contexto(t_contexto *contexto) 
+{
+    if (contexto == NULL) {
+        return;
+    }
+
+    if (contexto->registros != NULL) {
+        free(contexto->registros);
+    }
+
+    if (contexto->tabla_segmentos != NULL) 
+    {
+        if (contexto->tabla_segmentos->segmentos != NULL) {
+            list_destroy_and_destroy_elements(contexto->tabla_segmentos->segmentos, free);
+        }
+        free(contexto->tabla_segmentos);
+    }
+    free(contexto);
+}

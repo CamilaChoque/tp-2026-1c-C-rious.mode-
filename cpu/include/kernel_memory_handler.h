@@ -7,6 +7,7 @@
 #include "../../utils/include/protocolo.h"
 #include "../../utils/include/serializacion.h"
 #include "../../utils/include/contexto.h"
+#include "configuraciones.h"
 
 extern t_registros *g_registros_cpu;
 extern sem_t sem_contexto;
@@ -24,6 +25,8 @@ extern t_contexto *g_contexto;
 extern uint32_t g_tam_max_segmento;
 extern pthread_mutex_t g_mx_tam_max_segmento;
 extern pthread_mutex_t g_mx_logg;
+
+extern uint32_t g_pid_en_ejecucion;
 
 /**
  * @brief Estructura del memory stick.
