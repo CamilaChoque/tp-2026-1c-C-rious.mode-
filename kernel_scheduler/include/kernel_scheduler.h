@@ -8,7 +8,7 @@
 #include "planificacion.h"
 //#include "evaluaciones.h"
 //#include "admin_mutex.h"
-void liberar_estructuras(int valor);
+void fin_programa(int valor);
 
 #endif
 

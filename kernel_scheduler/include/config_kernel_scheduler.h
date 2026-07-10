@@ -73,4 +73,7 @@ void inicializar(char* path_proceso_inicial);
 void crear_colas_multinivel();
 void inicializar_semaforos();
 void inicializar_mutex();
+
+void liberar_estructuras(void (*motivo)(void*));
+
 #endif

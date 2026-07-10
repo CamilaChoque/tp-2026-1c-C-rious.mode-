@@ -1,174 +1,31 @@
-==22037== Memcheck, a memory error detector
-==22037== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==22037== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==22037== Command: ./bin/kernel_scheduler PLANI_PRE_0.prc kernel_scheduler.config
-==22037== Parent PID: 11800
-==22037== 
-==22037== 
-==22037== HEAP SUMMARY:
-==22037==     in use at exit: 1,093 bytes in 35 blocks
-==22037==   total heap usage: 295 allocs, 260 frees, 26,573 bytes allocated
-==22037== 
-==22037== 5 bytes in 1 blocks are definitely lost in loss record 1 of 23
-==22037==    at 0x484DCD3: realloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486EEE3: string_trim_right (in /usr/lib/libcommons.so)
-==22037==    by 0x486EDCC: string_trim (in /usr/lib/libcommons.so)
-==22037==    by 0x486B194: add_cofiguration.0 (in /usr/lib/libcommons.so)
-==22037==    by 0x486F2F8: string_iterate_lines (in /usr/lib/libcommons.so)
-==22037==    by 0x486B38B: config_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E205: obtener_config (config_kernel_scheduler.c:64)
-==22037==    by 0x10E556: inicializar (config_kernel_scheduler.c:148)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 8 bytes in 1 blocks are still reachable in loss record 2 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C2D0: queue_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E58C: inicializar (config_kernel_scheduler.c:156)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 8 bytes in 1 blocks are still reachable in loss record 3 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C2D0: queue_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E598: inicializar (config_kernel_scheduler.c:157)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 4 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x486C2D9: queue_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E58C: inicializar (config_kernel_scheduler.c:156)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 5 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x486C2D9: queue_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E598: inicializar (config_kernel_scheduler.c:157)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 6 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E5A4: inicializar (config_kernel_scheduler.c:158)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 7 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E5B0: inicializar (config_kernel_scheduler.c:159)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 8 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E5BC: inicializar (config_kernel_scheduler.c:160)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 9 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E5C8: inicializar (config_kernel_scheduler.c:161)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 10 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E5D4: inicializar (config_kernel_scheduler.c:162)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 11 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E5E0: inicializar (config_kernel_scheduler.c:163)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 12 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x491D58E: strdup (strdup.c:42)
-==22037==    by 0x486E9A7: string_duplicate (in /usr/lib/libcommons.so)
-==22037==    by 0x11078B: crear_proceso (procesos.c:28)
-==22037==    by 0x10E873: inicializar (config_kernel_scheduler.c:213)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 16 bytes in 1 blocks are still reachable in loss record 13 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486D6C9: list_create_element (in /usr/lib/libcommons.so)
-==22037==    by 0x486D617: list_iterator_add (in /usr/lib/libcommons.so)
-==22037==    by 0x486C4EA: list_add (in /usr/lib/libcommons.so)
-==22037==    by 0x486C3CE: queue_push (in /usr/lib/libcommons.so)
-==22037==    by 0x10FE32: pasar_a_ready (planificacion.c:158)
-==22037==    by 0x10FA24: planificador_largo_plazo (planificacion.c:29)
-==22037==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==22037==    by 0x499AA83: clone (clone.S:100)
-==22037== 
-==22037== 32 bytes in 1 blocks are still reachable in loss record 14 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x10E675: inicializar (config_kernel_scheduler.c:177)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 32 bytes in 1 blocks are still reachable in loss record 15 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x10E690: inicializar (config_kernel_scheduler.c:178)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 32 bytes in 4 blocks are still reachable in loss record 16 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C2D0: queue_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E708: inicializar (config_kernel_scheduler.c:187)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 32 bytes in 4 blocks are still reachable in loss record 17 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C2D0: queue_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E74F: inicializar (config_kernel_scheduler.c:190)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 64 bytes in 1 blocks are still reachable in loss record 18 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x1106E5: crear_proceso (procesos.c:12)
-==22037==    by 0x10E873: inicializar (config_kernel_scheduler.c:213)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 64 bytes in 4 blocks are still reachable in loss record 19 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x486C2D9: queue_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E708: inicializar (config_kernel_scheduler.c:187)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 64 bytes in 4 blocks are still reachable in loss record 20 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x486C475: list_create (in /usr/lib/libcommons.so)
-==22037==    by 0x486C2D9: queue_create (in /usr/lib/libcommons.so)
-==22037==    by 0x10E74F: inicializar (config_kernel_scheduler.c:190)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 160 bytes in 1 blocks are still reachable in loss record 21 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x10E6B6: inicializar (config_kernel_scheduler.c:181)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 160 bytes in 1 blocks are still reachable in loss record 22 of 23
-==22037==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x10E6DC: inicializar (config_kernel_scheduler.c:182)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== 272 bytes in 1 blocks are possibly lost in loss record 23 of 23
-==22037==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==22037==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==22037==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==22037==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==22037==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==22037==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==22037==    by 0x10E847: inicializar (config_kernel_scheduler.c:205)
-==22037==    by 0x10B761: main (kernel_scheduler.c:13)
-==22037== 
-==22037== LEAK SUMMARY:
-==22037==    definitely lost: 5 bytes in 1 blocks
-==22037==    indirectly lost: 0 bytes in 0 blocks
-==22037==      possibly lost: 272 bytes in 1 blocks
-==22037==    still reachable: 816 bytes in 33 blocks
-==22037==         suppressed: 0 bytes in 0 blocks
-==22037== 
-==22037== For lists of detected and suppressed errors, rerun with: -s
-==22037== ERROR SUMMARY: 2 errors from 2 contexts (suppressed: 0 from 0)
+==26015== Memcheck, a memory error detector
+==26015== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==26015== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==26015== Command: ./bin/kernel_scheduler PLANI_PRE_0.prc kernel_scheduler.config
+==26015== Parent PID: 11800
+==26015== 
+==26015== 
+==26015== HEAP SUMMARY:
+==26015==     in use at exit: 5 bytes in 1 blocks
+==26015==   total heap usage: 308 allocs, 307 frees, 27,206 bytes allocated
+==26015== 
+==26015== 5 bytes in 1 blocks are definitely lost in loss record 1 of 1
+==26015==    at 0x484DCD3: realloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==26015==    by 0x486EEE3: string_trim_right (in /usr/lib/libcommons.so)
+==26015==    by 0x486EDCC: string_trim (in /usr/lib/libcommons.so)
+==26015==    by 0x486B194: add_cofiguration.0 (in /usr/lib/libcommons.so)
+==26015==    by 0x486F2F8: string_iterate_lines (in /usr/lib/libcommons.so)
+==26015==    by 0x486B38B: config_create (in /usr/lib/libcommons.so)
+==26015==    by 0x10E14B: obtener_config (config_kernel_scheduler.c:64)
+==26015==    by 0x10E49C: inicializar (config_kernel_scheduler.c:148)
+==26015==    by 0x10B7C1: main (kernel_scheduler.c:14)
+==26015== 
+==26015== LEAK SUMMARY:
+==26015==    definitely lost: 5 bytes in 1 blocks
+==26015==    indirectly lost: 0 bytes in 0 blocks
+==26015==      possibly lost: 0 bytes in 0 blocks
+==26015==    still reachable: 0 bytes in 0 blocks
+==26015==         suppressed: 0 bytes in 0 blocks
+==26015== 
+==26015== For lists of detected and suppressed errors, rerun with: -s
+==26015== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)

@@ -1,5 +1,6 @@
 #include "../include/kernel_scheduler.h"
 #include "../include/config_kernel_scheduler.h"
+#include "../include/evaluaciones.h"
 t_list *cpus_conectadas;
 t_list *ios_conectadas;
 pthread_mutex_t mtx_ios;
@@ -30,7 +31,7 @@ int main(int argc, char *argv[])
 
     while (1)
     {
-        signal(SIGINT, liberar_estructuras);
+        signal(SIGINT, fin_programa);
         int socket_cliente = esperar_conexion(socket_servidor);
 
         if (socket_cliente != -1)
@@ -43,13 +44,13 @@ int main(int argc, char *argv[])
     return 0;
 }
 
-void liberar_estructuras(int valor){
+void fin_programa(int valor){
+    
     
     if (queue_algorithms != NULL) {
         string_array_destroy(queue_algorithms); // Macro de las commons para romper char**
     }
-    config_destroy(config);
-    log_destroy(logger);
+    
     pthread_cancel(h_planificador_largo_plazo);
     pthread_cancel(h_planificador_corto_plazo);
     pthread_cancel(h_memory);
@@ -57,5 +58,9 @@ void liberar_estructuras(int valor){
     pthread_join(h_planificador_largo_plazo, NULL); // El join sí limpia la memoria en el acto
     pthread_join(h_planificador_corto_plazo, NULL);
 
+    liberar_estructuras(fin_por_programa);
+
+    config_destroy(config);
+    log_destroy(logger);
     exit(0);
 }

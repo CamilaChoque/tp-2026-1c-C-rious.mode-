@@ -223,33 +223,7 @@ void finalizar_procesos(){
     
 }
 
-void liberar_estructuras(void (*motivo)(void*)){
-    pthread_mutex_lock(&mtx_block);
-    list_clean_and_destroy_elements(l_block,motivo);
-    pthread_mutex_unlock(&mtx_block);
 
-    pthread_mutex_lock(&mtx_exec);
-    list_clean_and_destroy_elements(l_exec,motivo);
-    pthread_mutex_unlock(&mtx_exec);
-
-    pthread_mutex_lock(&mtx_new);
-    queue_clean_and_destroy_elements(cola_new,motivo);
-    pthread_mutex_unlock(&mtx_new);
-    int i = 0;
-    while(i < cantidad_de_colas)
-    {
-        pthread_mutex_lock(&mtx_colas_ready[i]);
-        queue_clean_and_destroy_elements(colas_ready[i],motivo);
-        pthread_mutex_unlock(&mtx_colas_ready[i]);
-        
-        //en caso de que tenga contenido
-        pthread_mutex_lock(&mtx_colas_desalojados[i]);
-        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],motivo);
-        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
-        i++;
-    }
-
-}
 
 void iniciar_detencion_cpu(void (*operacion)(void*)){
     pthread_mutex_lock(&mtx_cpus);
