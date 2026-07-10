@@ -384,19 +384,30 @@ void *atender_cpu(void *arg)
     
     //preparamos datos para liberarlo
     t_pcb *proceso_afectado=NULL;
-    if(cpu_actual->proceso_actual != NULL){ //por si se descontecto sin tener un proceso asignado
+    if(cpu_actual->proceso_actual != NULL){ //por si se descontecto con un proceso asignado
         uint32_t pid_afectado = cpu_actual->proceso_actual->pid;
         pthread_mutex_lock(&mtx_exec);
         proceso_afectado= extraer_elemento(l_exec,por_pid,&pid_afectado);
         pthread_mutex_unlock(&mtx_exec);
+
+        pasar_a_exit(proceso_afectado,"desconexión de cpu");
+        
+    }else{
+        // Se desconectó una CPU que estaba libre.
+        // Como esa CPU ya no existe --> decrementamos el semáforo de disponibles para el planif de corto plazo
+        sem_wait(&sem_hay_cpus_libre);
     }
+
     pthread_mutex_lock(&mtx_cpus);
     t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
     pthread_mutex_unlock(&mtx_cpus);
+    if(cpu_desconectada!=NULL){
+        free(cpu_desconectada);
+        close(socket);
+    }else{
+        log_warning(logger,"La cpu %d no existe en la lista para liberarla",cpu_actual->socket);
+    }
 
-    free(cpu_desconectada);
-    pasar_a_exit(proceso_afectado,"desconexión de cpu");
-    close(socket);
     return NULL;
 }
 
