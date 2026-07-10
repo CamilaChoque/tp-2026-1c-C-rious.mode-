@@ -34,5 +34,6 @@ typedef struct
 
 t_buffer *serializar_contexto(t_contexto *contexto);
 t_contexto *deserializar_contexto(t_buffer *buffer);
+void eliminar_contexto(t_contexto *contexto);
 
 #endif
