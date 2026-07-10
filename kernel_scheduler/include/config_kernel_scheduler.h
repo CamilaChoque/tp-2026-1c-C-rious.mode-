@@ -56,7 +56,7 @@ extern pthread_mutex_t mtx_mutex; //preguntar si este es igual que interrupcion.
 extern pthread_mutex_t mtx_pid_nuevo;
 extern pthread_mutex_t* mtx_colas_ready;
 extern pthread_mutex_t* mtx_colas_desalojados;
-extern sem_t sem_hay_cpu_conectada;
+extern sem_t sem_hay_cpus_libre;
 extern sem_t sem_hay_proceso_ready;
 extern sem_t sem_hay_proceso_new;
 extern sem_t sem_hay_proceso_block;

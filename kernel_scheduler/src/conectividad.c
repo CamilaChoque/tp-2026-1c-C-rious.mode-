@@ -43,7 +43,7 @@ void *atender_cliente(void *arg)
             list_add(cpus_conectadas, cpu);
             pthread_mutex_unlock(&mtx_cpus);
 
-            // sem_post(&sem_hay_cpu_conectada);
+            sem_post(&sem_hay_cpus_libre);
 
             log_info(logger, "## CPU %d Conectada", id_cpu);
             op_code saludo = HANDSHAKE_OK;

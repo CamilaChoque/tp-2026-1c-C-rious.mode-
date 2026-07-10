@@ -37,29 +37,21 @@ void planificador_corto_plazo()
         sem_wait(&sem_permitir_planificacion_CP);
         sem_post(&sem_permitir_planificacion_CP);
 
-        // sem_wait(&sem_hay_cpu_conectada);
-        if(!list_is_empty(cpus_conectadas) && list_any_satisfy(cpus_conectadas,esta_disponible_cpu)){
-            sem_wait(&sem_hay_proceso_ready);
-            pcb = buscar_siguiente_proceso_CMN();
-
-    
-            if(pcb != NULL)
-            {
+        sem_wait(&sem_hay_proceso_ready);
+        sem_wait(&sem_hay_cpus_libre);
+        pcb = buscar_siguiente_proceso_CMN();
+        if(pcb != NULL){ //si hay cpus libres vamos por aqui
                 ejecutar_algoritmo(pcb);        
-            /* 
-            Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
-            Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
-            Si llega por IO, creamos de nuevo el timer del quantum
-            */
-            } else
-            {
-                sem_post(&sem_hay_cpu_conectada);
-                sem_post(&sem_hay_proceso_ready); // Estos sem_post estan colocados para cuando pase otro proceso por planificador_corto_plazo, asi estan habilitados los sem_wait
-            }       
-        }
-        else{
-                // log_debug(logger, "No hay CPUs disponibles");
-        }
+                /* 
+                Si llega uno nuevo, le aplicamos su algoritmo correspondiente segun su cola/prioridad
+                Si llega por mutex, se vuelve a asignar un algoritmo, puede que sea distinto por la herencia de prioridades
+                Si llega por IO, creamos de nuevo el timer del quantum
+                */
+        } else{
+            // Estos sem_post estan colocados porque descontamos antes con el sem_wait y debemos restaurar su valor por si pcb==null
+            sem_post(&sem_hay_cpus_libre); 
+            sem_post(&sem_hay_proceso_ready); 
+        }      
     }
 }
 
@@ -112,7 +104,7 @@ void ejecutar_RR(t_pcb* pcb)
 // falta una funcion aux char* estado_a_string(estados_t estado) por ejemplo, para que me devuelva los estados en texto., sucede lo mismo en pasar_a_ready
 //
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
-
+    //el semaforo de cpu libres se desconto antes por el planif de corto plazo -> aca no descontamos la cant de cpus libres
         if(proceso!=NULL){
             estados_t estado_anterior = proceso->estado;
 
