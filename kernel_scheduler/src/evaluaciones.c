@@ -247,7 +247,19 @@ void fin_por_programa(void* arg){
 }
 
 t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
+    
     t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
+    if (queue_is_empty(mutex_requerido->bloqueados)) {
+        return NULL;
+    }
+    t_list* lista_clonada = list_duplicate((t_list*) mutex_requerido->bloqueados);
+
+    list_sort(lista_clonada, mayor_prioridad);
+
+    t_pcb* proceso_prioritario = list_get(lista_clonada, 0);
+
+    list_destroy(lista_clonada)
+
     return proceso_prioritario;
 }
 

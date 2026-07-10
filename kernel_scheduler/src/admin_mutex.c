@@ -17,7 +17,7 @@ void mutex_create(t_mutex* pedido){
         nuevo_mutex->nombre = malloc(strlen(pedido->nombre)+1);
         strcpy(nuevo_mutex->nombre, pedido->nombre);
         nuevo_mutex->habilitado = true;
-        nuevo_mutex->bloqueados = list_create();
+        nuevo_mutex->bloqueados = queue_create();
         
         pthread_mutex_lock(&mtx_mutex);
         list_add(lista_global_mutex, nuevo_mutex);
@@ -81,7 +81,8 @@ void mutex_unlock(t_mutex* pedido){
     }
 
     //seguimos el flujo
-    bool no_hay_bloqueados = list_is_empty(mutex_requerido->bloqueados);    
+    
+    bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);    
     pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready al proceso_mutex
     if(no_hay_bloqueados){
         log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);

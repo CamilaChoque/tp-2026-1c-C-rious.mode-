@@ -1,141 +1,31 @@
-==41803== Memcheck, a memory error detector
-==41803== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==41803== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==41803== Command: ./bin/kernel_scheduler PLANI_PRE_0.prc kernel_scheduler.config
-==41803== Parent PID: 28639
-==41803== 
-==41803== Thread 7:
-==41803== Use of uninitialised value of size 8
-==41803==    at 0x4907BDD: pthread_cancel@@GLIBC_2.34 (pthread_cancel.c:64)
-==41803==    by 0x1107C6: cancelar_quantum (planificacion.c:282)
-==41803==    by 0x110AC7: evaluar_desalojo_por_prioridad (planificacion.c:365)
-==41803==    by 0x1102EC: pasar_a_ready (planificacion.c:159)
-==41803==    by 0x10C9B7: atender_cpu (cpu_handler.c:207)
-==41803==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==41803==    by 0x499AA83: clone (clone.S:100)
-==41803==  Uninitialised value was created by a heap allocation
-==41803==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x10ABC5: atender_cliente (conectividad.c:35)
-==41803==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==41803==    by 0x499AA83: clone (clone.S:100)
-==41803== 
-==41803== Invalid read of size 4
-==41803==    at 0x4907BDD: pthread_cancel@@GLIBC_2.34 (pthread_cancel.c:64)
-==41803==    by 0x1107C6: cancelar_quantum (planificacion.c:282)
-==41803==    by 0x110AC7: evaluar_desalojo_por_prioridad (planificacion.c:365)
-==41803==    by 0x1102EC: pasar_a_ready (planificacion.c:159)
-==41803==    by 0x10C9B7: atender_cpu (cpu_handler.c:207)
-==41803==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==41803==    by 0x499AA83: clone (clone.S:100)
-==41803==  Address 0x2d0 is not stack'd, malloc'd or (recently) free'd
-==41803== 
-==41803== 
-==41803== Process terminating with default action of signal 11 (SIGSEGV)
-==41803==  Access not within mapped region at address 0x2D0
-==41803==    at 0x4907BDD: pthread_cancel@@GLIBC_2.34 (pthread_cancel.c:64)
-==41803==    by 0x1107C6: cancelar_quantum (planificacion.c:282)
-==41803==    by 0x110AC7: evaluar_desalojo_por_prioridad (planificacion.c:365)
-==41803==    by 0x1102EC: pasar_a_ready (planificacion.c:159)
-==41803==    by 0x10C9B7: atender_cpu (cpu_handler.c:207)
-==41803==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==41803==    by 0x499AA83: clone (clone.S:100)
-==41803==  If you believe this happened as a result of a stack
-==41803==  overflow in your program's main thread (unlikely but
-==41803==  possible), you can try to increase the size of the
-==41803==  main thread stack using the --main-stacksize= flag.
-==41803==  The main thread stack size used in this run was 8388608.
-==41803== 
-==41803== HEAP SUMMARY:
-==41803==     in use at exit: 9,264 bytes in 96 blocks
-==41803==   total heap usage: 690 allocs, 594 frees, 35,916 bytes allocated
-==41803== 
-==41803== Thread 1:
-==41803== 5 bytes in 1 blocks are definitely lost in loss record 1 of 55
-==41803==    at 0x484DCD3: realloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x486EEE3: string_trim_right (in /usr/lib/libcommons.so)
-==41803==    by 0x486EDCC: string_trim (in /usr/lib/libcommons.so)
-==41803==    by 0x486B194: add_cofiguration.0 (in /usr/lib/libcommons.so)
-==41803==    by 0x486F2F8: string_iterate_lines (in /usr/lib/libcommons.so)
-==41803==    by 0x486B38B: config_create (in /usr/lib/libcommons.so)
-==41803==    by 0x10E197: obtener_config (config_kernel_scheduler.c:64)
-==41803==    by 0x10E4E8: inicializar (config_kernel_scheduler.c:148)
-==41803==    by 0x10B7BF: main (kernel_scheduler.c:14)
-==41803== 
-==41803== 40 (24 direct, 16 indirect) bytes in 1 blocks are definitely lost in loss record 36 of 55
-==41803==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x10D622: recv_contexto_init (cpu_handler.c:500)
-==41803==    by 0x10C8C0: atender_cpu (cpu_handler.c:194)
-==41803==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==41803==    by 0x499AA83: clone (clone.S:100)
-==41803== 
-==41803== 272 bytes in 1 blocks are possibly lost in loss record 46 of 55
-==41803==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==41803==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==41803==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==41803==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==41803==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==41803==    by 0x10E7D9: inicializar (config_kernel_scheduler.c:205)
-==41803==    by 0x10B7BF: main (kernel_scheduler.c:14)
-==41803== 
-==41803== 272 bytes in 1 blocks are possibly lost in loss record 47 of 55
-==41803==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==41803==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==41803==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==41803==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==41803==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==41803==    by 0x10B800: main (kernel_scheduler.c:21)
-==41803== 
-==41803== 272 bytes in 1 blocks are possibly lost in loss record 48 of 55
-==41803==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==41803==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==41803==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==41803==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==41803==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==41803==    by 0x10B823: main (kernel_scheduler.c:26)
-==41803== 
-==41803== 272 bytes in 1 blocks are possibly lost in loss record 49 of 55
-==41803==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==41803==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==41803==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==41803==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==41803==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==41803==    by 0x10AE73: aceptar_conexion (conectividad.c:106)
-==41803==    by 0x10B878: main (kernel_scheduler.c:40)
-==41803== 
-==41803== 272 bytes in 1 blocks are possibly lost in loss record 50 of 55
-==41803==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==41803==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==41803==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==41803==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==41803==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==41803==    by 0x10ADC6: atender_cliente (conectividad.c:87)
-==41803==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==41803==    by 0x499AA83: clone (clone.S:100)
-==41803== 
-==41803== 272 bytes in 1 blocks are possibly lost in loss record 51 of 55
-==41803==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==41803==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==41803==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==41803==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==41803==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==41803==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==41803==    by 0x10ACB4: atender_cliente (conectividad.c:60)
-==41803==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==41803==    by 0x499AA83: clone (clone.S:100)
-==41803== 
-==41803== LEAK SUMMARY:
-==41803==    definitely lost: 29 bytes in 2 blocks
-==41803==    indirectly lost: 16 bytes in 1 blocks
-==41803==      possibly lost: 1,632 bytes in 6 blocks
-==41803==    still reachable: 7,587 bytes in 87 blocks
-==41803==         suppressed: 0 bytes in 0 blocks
-==41803== Reachable blocks (those to which a pointer was found) are not shown.
-==41803== To see them, rerun with: --leak-check=full --show-leak-kinds=all
-==41803== 
-==41803== For lists of detected and suppressed errors, rerun with: -s
-==41803== ERROR SUMMARY: 10 errors from 10 contexts (suppressed: 0 from 0)
+==43298== Memcheck, a memory error detector
+==43298== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==43298== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==43298== Command: ./bin/kernel_scheduler PLANI_PRE_0.prc kernel_scheduler.config
+==43298== Parent PID: 28639
+==43298== 
+==43298== 
+==43298== HEAP SUMMARY:
+==43298==     in use at exit: 5 bytes in 1 blocks
+==43298==   total heap usage: 321 allocs, 320 frees, 27,641 bytes allocated
+==43298== 
+==43298== 5 bytes in 1 blocks are definitely lost in loss record 1 of 1
+==43298==    at 0x484DCD3: realloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==43298==    by 0x486EEE3: string_trim_right (in /usr/lib/libcommons.so)
+==43298==    by 0x486EDCC: string_trim (in /usr/lib/libcommons.so)
+==43298==    by 0x486B194: add_cofiguration.0 (in /usr/lib/libcommons.so)
+==43298==    by 0x486F2F8: string_iterate_lines (in /usr/lib/libcommons.so)
+==43298==    by 0x486B38B: config_create (in /usr/lib/libcommons.so)
+==43298==    by 0x10E197: obtener_config (config_kernel_scheduler.c:64)
+==43298==    by 0x10E4E8: inicializar (config_kernel_scheduler.c:148)
+==43298==    by 0x10B7BF: main (kernel_scheduler.c:14)
+==43298== 
+==43298== LEAK SUMMARY:
+==43298==    definitely lost: 5 bytes in 1 blocks
+==43298==    indirectly lost: 0 bytes in 0 blocks
+==43298==      possibly lost: 0 bytes in 0 blocks
+==43298==    still reachable: 0 bytes in 0 blocks
+==43298==         suppressed: 0 bytes in 0 blocks
+==43298== 
+==43298== For lists of detected and suppressed errors, rerun with: -s
+==43298== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)

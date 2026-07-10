@@ -96,7 +96,7 @@ void *atender_memoria(void *arg)
             {
                 uint32_t pid_recv = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_causante = obtener_elemento(cpus_conectadas,por_pid_en_cpu,pid_recv);
+                t_cpu *cpu_causante = obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recv);
                 if (cpu_causante != NULL) {
                     cpu_causante->causante_compactacion = true; // La aislamos
                 }else{
@@ -114,8 +114,7 @@ void *atender_memoria(void *arg)
                 log_info(logger,"## Fin de compactación");
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
                 pthread_mutex_lock(&mtx_cpus);
-                disponibilidad estado_buscado = OCUPADO;
-                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,es_causante_compactacion,&estado_buscado);
+                t_cpu *cpu_obtenido = (t_cpu*)list_find(cpus_conectadas,es_causante_compactacion);
                 pthread_mutex_unlock(&mtx_cpus);
                 if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
                     cpu_obtenido->causante_compactacion=false;

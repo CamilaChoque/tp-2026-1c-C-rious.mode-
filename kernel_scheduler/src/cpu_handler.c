@@ -202,10 +202,10 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_exec);
                 bool no_hay_exec = list_is_empty(l_exec);
                 if(!no_hay_exec){
-                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&(contexto->pid));
+                    t_pcb *proceso_obtenido = (t_pcb *)extraer_elemento(l_exec,por_pid,&(contexto->pid_solicitante));
                     if(proceso_obtenido!=NULL){
                         pasar_a_ready(proceso_obtenido);
-                        log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid);
+                        log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid_solicitante);
                     }else{
                         log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
                     }
