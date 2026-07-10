@@ -19,6 +19,12 @@ bool esta_disponible_cpu(void* arg){
     return cpu->estado==LIBRE;
 }
 
+bool esta_ocupada_cpu(void* arg){
+    t_cpu* cpu = (t_cpu*)arg;
+    return cpu->estado==OCUPADO;
+}
+
+
 bool esta_disponible_io(void* arg){
     t_io* io = (t_io*)arg;
     return io->estado==LIBRE;
@@ -138,11 +144,18 @@ bool por_io_id(void* arg1, void* arg2){
     return io->tipo == id_buscado;
 }
 
-void* mayor_prioridad(void* a, void* b) {
+void* el_de_mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;
     
     return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
+}
+
+bool es_mayor_prioridad(void* a, void* b) {
+    t_pcb *procesoA = (t_pcb*) a;
+    t_pcb *procesoB = (t_pcb*) b;
+    
+    return procesoA->prioridad_actual <= procesoB->prioridad_actual;
 }
 
 t_list* filtrar_misma_prioridad(t_list* l_susp_ready, uint8_t prioridad) {
@@ -176,30 +189,10 @@ bool no_fue_evaluado(void* arg) {
 void* min_time_suspension(void* a, void* b) {
     t_pcb* procesoA = (t_pcb*) a;
     t_pcb* procesoB = (t_pcb*) b;
-    actualizar_times_total_procesos();
+    
     return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
 }
-void actualizar_times_total_procesos(){
-    uint64_t time_actual = obtener_time_actual_ms();       
-    //necesario xq modifica a la lista de bloqueos, lista global 
-    pthread_mutex_lock(&mtx_block);
-    t_list_iterator* bloqueados = list_iterator_create(l_block);
-    
-    while(list_iterator_has_next(bloqueados)) {
-        t_pcb* bloqueado = list_iterator_next(bloqueados);
-        if(bloqueado->estado==SUSP_BLOCK){
-            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
-        }
-    }
-    list_iterator_destroy(bloqueados);
-    pthread_mutex_unlock(&mtx_block);
-}
 
-uint64_t obtener_time_actual_ms(){
-    struct timespec time;
-    clock_gettime(CLOCK_MONOTONIC,&time);
-    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
-}
 
 bool cpu_ocupada_no_causante(void* arg){ 
     t_cpu *cpu = (t_cpu*)arg;
@@ -210,7 +203,7 @@ bool es_causante_compactacion(void* arg){
     return cpu->causante_compactacion;
 }
 
-void finalizar_proceso_por_bsod(void* arg){
+void fin_por_bsod(void* arg){
     t_pcb *pcb = (t_pcb*) arg;
     if (pcb != NULL) {
 
@@ -228,8 +221,38 @@ void finalizar_proceso_por_bsod(void* arg){
     }
 }
 
+void fin_por_programa(void* arg){
+    t_pcb *pcb = (t_pcb*) arg;
+    if (pcb != NULL) {
+
+        log_debug(logger, "## (%d) finalizó su ejecución con motivo de fin programa derrepente",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
+
+        //al liberar el pcb, se libera todos los datos asociados al proceso, no necesitas llamar a pasar_a_exit
+        //EL path_instrucciones es lo ultimo que se crea a partir del proceso pero que no pertenecia al pcb y por lo que es necesario liberarlo especificamente
+        //Debido a la urgencia del BSOD, no podes usar pasar_a_exit porque realiza pasos innecesarios, como por ejemplo la preparacion del CPU.
+        
+        if(pcb->path_instrucciones != NULL)
+        {
+            free(pcb->path_instrucciones);
+        }
+        free(pcb);
+    }
+}
+
 t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
-    t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
+    
+    //t_pcb* proceso_prioritario = (t_pcb*)list_get_minimum(mutex_requerido->bloqueados,mayor_prioridad);
+    if (queue_is_empty(mutex_requerido->bloqueados)) {
+        return NULL;
+    }
+    t_list* lista_clonada = list_duplicate((t_list*) mutex_requerido->bloqueados);
+
+    list_sort(lista_clonada, es_mayor_prioridad);
+
+    t_pcb* proceso_prioritario = list_get(lista_clonada, 0);
+
+    list_destroy(lista_clonada);
+
     return proceso_prioritario;
 }
 

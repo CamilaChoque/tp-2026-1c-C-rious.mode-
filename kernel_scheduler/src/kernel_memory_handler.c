@@ -96,7 +96,7 @@ void *atender_memoria(void *arg)
             {
                 uint32_t pid_recv = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
-                t_cpu *cpu_causante = obtener_elemento(cpus_conectadas,por_pid_en_cpu,pid_recv);
+                t_cpu *cpu_causante = obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recv);
                 if (cpu_causante != NULL) {
                     cpu_causante->causante_compactacion = true; // La aislamos
                 }else{
@@ -106,7 +106,19 @@ void *atender_memoria(void *arg)
                 //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
-                iniciar_detencion_cpu(enviar_desalojo_compactacion);
+
+                //iniciamos detencion cpu
+                pthread_mutex_lock(&mtx_cpus);
+                t_list *cpu_ocupadas = list_filter(cpus_conectadas,cpu_ocupada_no_causante); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
+                pthread_mutex_unlock(&mtx_cpus);
+                if (list_size(cpu_ocupadas) == 0) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
+                    enviar_KM(VALIDAR_COMPACTACION, NULL);
+                } else {
+                    // Si había CPUs activas, les mandamos el desalojo por red
+                    list_iterate(cpu_ocupadas, enviar_desalojo_compactacion);
+                }
+
+                list_destroy(cpu_ocupadas);
                 break;
             }
             case COMPACTACION_TERMINADA:
@@ -114,8 +126,7 @@ void *atender_memoria(void *arg)
                 log_info(logger,"## Fin de compactación");
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
                 pthread_mutex_lock(&mtx_cpus);
-                disponibilidad estado_buscado = OCUPADO;
-                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,es_causante_compactacion,&estado_buscado);
+                t_cpu *cpu_obtenido = (t_cpu*)list_find(cpus_conectadas,es_causante_compactacion);
                 pthread_mutex_unlock(&mtx_cpus);
                 if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
                     cpu_obtenido->causante_compactacion=false;
@@ -131,10 +142,25 @@ void *atender_memoria(void *arg)
             }
 
             case PRAY:{
-                finalizar_procesos();
-                config_destroy(config);
-                log_destroy(logger);
-                exit(EXIT_FAILURE); //finalizamos KS
+                //iniciamos detencion cpu
+                //si recibimos más de un PRAY esta el semaforo por si otro hilo la esta usando
+                sem_wait(&sem_fin_programa);
+                pthread_mutex_lock(&mtx_cpus);
+                t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
+                bool no_hay_ocupados = list_size(cpu_ocupadas) == 0;
+                pthread_mutex_unlock(&mtx_cpus);
+
+                if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
+                    liberar_estructuras(fin_por_bsod);
+                    sem_post(&sem_fin_programa);
+                    exit(EXIT_FAILURE); //finalizamos KS
+                    
+                } else {
+                    // Si había CPUs activas, les mandamos el desalojo por red
+                    list_iterate(cpu_ocupadas, enviar_desalojo_corrupcion);
+                }
+
+                list_destroy(cpu_ocupadas);
             }
             case SEGMENTO_CREADO:
             case SEGMENTO_ELIMINADO:{
@@ -158,8 +184,15 @@ void *atender_memoria(void *arg)
                 
                 *ptr_pid = pid_recibido;
                 list_add(pid_susp_evaluados, ptr_pid);
-                if(list_size(pid_susp_evaluados)<list_size(l_susp_ready)){
+
+                pthread_mutex_lock(&mtx_susp_ready);
+                bool todavia_falta_evaluar = list_size(pid_susp_evaluados)<list_size(l_susp_ready);
+                pthread_mutex_unlock(&mtx_susp_ready);
+                if(todavia_falta_evaluar){
                     evaluar_el_siguiente_desuspendido(); //evalua hasta que haya alguno sino no pasa nada
+                }else{
+                    //si se rechazan todos
+                    list_clean_and_destroy_elements(pid_susp_evaluados, free);
                 }
                 break;
             }
@@ -205,68 +238,46 @@ void enviar_desalojo_corrupcion(void* arg){
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
 }
 
-void finalizar_procesos(){
-    
-    iniciar_detencion_cpu(enviar_desalojo_corrupcion);
-    
-    pthread_mutex_lock(&mtx_cpus);
-    bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
-    pthread_mutex_unlock(&mtx_cpus);
-    if(estan_libres){
-        list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
-        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(cola_desalojados_corrupcion,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
-
-        int i = 0;
-        while(i < cantidad_de_colas)
-        {
-            pthread_mutex_lock(&mtx_colas_ready[i]);
-            queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
-            pthread_mutex_unlock(&mtx_colas_ready[i]);
-
-        pthread_mutex_lock(&mtx_colas_desalojados[i]);
-        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],finalizar_proceso_por_bsod);
-        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
-
-            i++;
-        }
-    
-    }
-    
-}
-
-void iniciar_detencion_cpu(void (*operacion)(void*)){
-    pthread_mutex_lock(&mtx_cpus);
-    t_list *cpu_ocupadas = list_filter(cpus_conectadas,cpu_ocupada_no_causante); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
-    
-    if (list_size(cpu_ocupadas) == 0) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
-        enviar_KM(VALIDAR_COMPACTACION, NULL);
-    } else {
-        // Si había CPUs activas, les mandamos el desalojo por red
-        list_iterate(cpu_ocupadas, operacion);
-    }
-
-    list_destroy(cpu_ocupadas);
-    
-}
 
 void evaluar_el_siguiente_desuspendido(){
-    if(!list_is_empty(l_susp_ready))
-    {
-    pthread_mutex_lock(&mtx_susp_ready);
-    t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
-    t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,mayor_prioridad);
-    pthread_mutex_unlock(&mtx_susp_ready);
-    //evaluamos si la prioridad de este existe repetidos
-    t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
+    actualizar_times_total_procesos(); //frenamos cuanto tiempo han estado suspendidos ahora
+    if(!list_is_empty(l_susp_ready)){
+        pthread_mutex_lock(&mtx_susp_ready);
+        t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
 
-    if(list_size(con_misma_prioridad)!=1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
-        proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
-        //el proceso no se extrae hasta confirmar que se puede
-    }
-    
-    enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid)); 
+
+        t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,el_de_mayor_prioridad);
+        //evaluamos si la prioridad de este existe repetidos
+        t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
+
+        if(list_size(con_misma_prioridad)>1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
+
+            proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
+            //el proceso no se extrae hasta confirmar que se puede
+        }
+        pthread_mutex_unlock(&mtx_susp_ready);
+        enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid)); 
+        //los elementos tienen referendica a l_susp_ready -> solo destruimos la lista y no los elementos
+        list_destroy(procesos_no_evaluados);
+        list_destroy(con_misma_prioridad);
     }
 
 }
+
+void actualizar_times_total_procesos(){
+    uint64_t time_actual = obtener_time_actual_ms();       
+    //necesario xq modifica a la lista de bloqueos, lista global 
+    pthread_mutex_lock(&mtx_block);
+    t_list_iterator* bloqueados = list_iterator_create(l_block);
+    
+    while(list_iterator_has_next(bloqueados)) {
+        t_pcb* bloqueado = list_iterator_next(bloqueados);
+        if(bloqueado->estado==SUSP_BLOCK){
+            bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
+            log_debug(logger,"El pid susp-ready %d tiene %d de tiempo_total_suspension",bloqueado->pid,bloqueado->tiempo_total_suspension);
+        }
+    }
+    list_iterator_destroy(bloqueados);
+    pthread_mutex_unlock(&mtx_block);
+}
+

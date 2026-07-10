@@ -7,7 +7,7 @@ void *atender_io(void *arg)
     t_io *io = (t_io *)arg;
     int socket = io->socket_fd;
 
-    log_debug(logger, "Se conecto io %d al kernel en socket %d",io->tipo, socket);
+    log_debug(logger, "Se conecto io %d al kernel en socket %d",io->tipo, socket); // Esto es necesario aun?
     pthread_mutex_lock(&mtx_ios);
     t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io, &socket);
     pthread_mutex_unlock(&mtx_ios);
@@ -63,6 +63,7 @@ void *atender_io(void *arg)
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
                 uint32_t pid_obtenido = recv_pid(socket);
+                
                 if(io_actual->proceso_actual->pid==pid_obtenido)
                 {
                     liberar_io(io_actual);

@@ -148,11 +148,12 @@ void pasar_a_ready(t_pcb* pcb){
     
     pthread_mutex_lock(&mtx_colas_ready[indice_cola]);
     queue_push(colas_ready[indice_cola],pcb);
-    pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
-
+    log_debug(logger,"proceso %d fue insertado a la cola %d",pcb->pid,indice_cola);
     log_info(logger, "## (%d) Pasa del estado %s al estado %s", pcb->pid,
             estado_a_string(estado_anterior),
             estado_a_string(pcb->estado));
+    pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
+    
 
     if(strcmp(planification_algorithm,"CMN") == 0)
     {
@@ -267,7 +268,7 @@ void* contador_espera(void *arg){
 
 void cancelar_quantum(t_cpu* cpu)
 {
-    if (cpu != NULL && cpu->proceso_actual != NULL)
+    if (cpu != NULL && cpu->proceso_actual != NULL && cpu->h_quantum != 0)
     {
 
         char* algoritmo_actual = planification_algorithm;
@@ -281,6 +282,7 @@ void cancelar_quantum(t_cpu* cpu)
         {
             pthread_cancel(cpu->h_quantum);
             log_debug(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
+            cpu->h_quantum = 0; // Lo reseteamos
         }
     }
 
