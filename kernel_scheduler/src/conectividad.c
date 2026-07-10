@@ -32,7 +32,9 @@ void *atender_cliente(void *arg)
             uint32_t id_cpu = *(uint32_t*)(buffer_recibido->stream);
             liberar_buffer(buffer_recibido);
 
+            
             t_cpu *cpu = malloc(sizeof(t_cpu));
+            memset(cpu, 0, sizeof(t_cpu));
             cpu->socket = socket_cliente;
             cpu->id = (int)id_cpu;
             cpu->proceso_actual = NULL;
