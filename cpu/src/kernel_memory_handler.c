@@ -24,14 +24,10 @@ void kernel_memory_handler()
             if (g_contexto != NULL) {
                eliminar_contexto(g_contexto);
             }
-            if (g_registros_cpu != NULL) {
-               free(g_registros_cpu);
-            }
             g_contexto = contexto;
             g_registros_cpu = contexto->registros;
             pthread_mutex_unlock(&g_mx_estado_cpu);
             sem_post(&sem_contexto);
-            // free(contexto);
             break;
         }
         case TAM_MAX_SEGMENTO:
