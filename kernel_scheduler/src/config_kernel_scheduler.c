@@ -43,7 +43,6 @@ pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
-pthread_mutex_t* mtx_contador_compactacion;
 
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
@@ -54,7 +53,7 @@ sem_t sem_hay_cpus_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
-//sem_t sem_hay_proceso_bloqueado;
+sem_t sem_fin_programa;
 sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
 sem_t sem_proceso_creado;
@@ -232,6 +231,8 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_mutex, NULL);
     pthread_mutex_init(&mtx_ios, NULL);
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
+
+    
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);
@@ -240,6 +241,7 @@ void inicializar_semaforos(){
     sem_init(&sem_hay_proceso_block,  0, 0);
     sem_init(&sem_permitir_planificacion_LP,0,1);
     sem_init(&sem_permitir_planificacion_CP,0,1);
+    sem_init(&sem_fin_programa,0,1);
     sem_init(&sem_proceso_creado, 0, 0);
 }
 
@@ -259,6 +261,11 @@ void liberar_estructuras(void (*motivo)(void*)){
     pthread_mutex_lock(&mtx_susp_ready);
     list_clean_and_destroy_elements(l_susp_ready, motivo);
     pthread_mutex_unlock(&mtx_susp_ready);
+
+    pthread_mutex_lock(&mtx_desalojados_corrupcion);
+    queue_clean_and_destroy_elements(cola_desalojados_corrupcion,motivo);
+    pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+
     int i = 0;
     while(i < cantidad_de_colas)
     {
