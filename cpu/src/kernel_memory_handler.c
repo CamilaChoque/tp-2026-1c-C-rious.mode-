@@ -50,15 +50,21 @@ void kernel_memory_handler()
             break;
         }
         case HANDSHAKE_OK:
+            pthread_mutex_lock(&g_mx_logg);
             log_info(logger, "Recibido Handshake OK: %d", operacion);
+            pthread_mutex_unlock(&g_mx_logg);
             break;
         case INSTRUCCION_FUERA_DE_RANGO:
         {
+            pthread_mutex_lock(&g_mx_logg);
             log_info(logger, "No se pudo recibir el PC: %d", g_contexto->registros->pc);
+            pthread_mutex_unlock(&g_mx_logg);
             break;
         }
         default:
+            pthread_mutex_lock(&g_mx_logg);
             log_error(logger, "Operacion no reconocida: %d", operacion);
+            pthread_mutex_unlock(&g_mx_logg);
             close(socket_kernel_memory);
             return;
         }
@@ -79,11 +85,29 @@ void recibir_memory_stick(int socket_kernel_memory)
 
     uint32_t memory_stick_id = leer_uint32_de_buffer(buffer);
     nuevo_memory_stick->memory_stick_id = memory_stick_id;
+    nuevo_memory_stick->tamaño = leer_uint32_de_buffer(buffer);
     uint32_t len;
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
 
-    log_debug(logger, "Nuevo stick recibido - ip: %s - puerto: %s - tamaño: %d", nuevo_memory_stick->ip, nuevo_memory_stick->puerto, nuevo_memory_stick->tamaño);
+    // --- CÁLCULO DE BASE GLOBAL (Bajo Mutex) ---
+    pthread_mutex_lock(&g_mx_lista_memory_sticks); // Aseguramos consistencia de la lista
+
+    uint32_t acumulador_base = 0;
+    int cantidad_sticks = list_size(lista_memory_sticks);
+    
+    for (int i = 0; i < cantidad_sticks; i++) {
+        t_memory_stick* stick_existente = list_get(lista_memory_sticks, i);
+        acumulador_base += stick_existente->tamaño;
+    }
+    
+    // El nuevo stick arranca donde termina el último de la memoria lineal acumulada
+    nuevo_memory_stick->base_global = acumulador_base;
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+
+    pthread_mutex_lock(&g_mx_logg);
+    log_debug(logger, "Nuevo stick recibido - ip: %s - puerto: %s - tamaño: %d - base global: %d", nuevo_memory_stick->ip, nuevo_memory_stick->puerto, nuevo_memory_stick->tamaño, nuevo_memory_stick->base_global);
+    pthread_mutex_unlock(&g_mx_logg);
 
     pthread_mutex_init(&nuevo_memory_stick->mx_stick, NULL);
     sem_init(&nuevo_memory_stick->sem_respuesta, 0, 0);
@@ -135,23 +159,34 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
         return memory_stick->memory_stick_id == memory_stick_id;
     }
 
+    pthread_mutex_lock(&g_mx_lista_memory_sticks);
     t_memory_stick *memory_stick = list_find(lista_memory_sticks, (void *)_es_el_memory_stick);
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+    
     if (memory_stick == NULL)
     {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Memory Stick no encontrado");
+        pthread_mutex_unlock(&g_mx_logg);
         return EXIT_FAILURE;
     }
 
     if (memory_stick->socket == -1)
     {
+        log_trace(logger, "DEBUG RED: Intentando conectar a MS %d usando IP: %s y Puerto: %s", 
+          memory_stick_id, memory_stick->ip, memory_stick->puerto);
         int socket = crear_conexion(memory_stick->ip, memory_stick->puerto);
         if (socket == -1)
         {
+            pthread_mutex_lock(&g_mx_logg);
             log_error(logger, "Error al conectar a Memory Stick");
+            pthread_mutex_unlock(&g_mx_logg);
             return EXIT_FAILURE;
         }
         memory_stick->socket = socket;
+        pthread_mutex_lock(&g_mx_logg);
         log_info(logger, "Conectado a Memory Stick");
+        pthread_mutex_unlock(&g_mx_logg);
     }
     return memory_stick->socket;
 }
@@ -193,7 +228,9 @@ t_memory_stick *ts_obtener_struct_memory_stick(uint32_t memory_stick_id)
 
     if (memory_stick == NULL)
     {
+        pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Error: No se encontró la estructura para el Memory Stick ID %d", memory_stick_id);
+        pthread_mutex_unlock(&g_mx_logg);
     }
 
     return memory_stick;

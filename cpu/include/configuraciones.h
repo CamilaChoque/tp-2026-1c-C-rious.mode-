@@ -16,6 +16,7 @@ extern char *ip_kernel_scheduler;
 extern char *puerto_kernel_scheduler;
 extern char *ip_kernel_memory;
 extern char *puerto_kernel_memory;
+extern pthread_mutex_t g_mx_logg;
 
 void obtener_config(char *ruta_config);
 int conectar_kernel_scheduler(uint32_t cpu_id);
