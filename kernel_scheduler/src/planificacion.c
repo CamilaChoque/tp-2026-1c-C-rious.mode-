@@ -232,6 +232,11 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
     {
         free(proceso->path_instrucciones);
     }
+    if(proceso->h_espera != 0)
+    {
+        pthread_cancel(proceso->h_espera);
+        proceso->h_espera = 0;
+    }
     
     free(proceso);
 }
