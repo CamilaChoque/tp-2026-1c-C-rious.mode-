@@ -30,7 +30,9 @@ t_list *dividir_solicitudes_a_sticks(size_t tamaño_total, uint32_t num_segmento
 
     for (int i = 0; i < list_size(lista_memory_sticks) && bytes_restantes > 0; i++)
     {
+        pthread_mutex_lock(&g_mx_lista_memory_sticks);
         t_memory_stick *stick = list_get(lista_memory_sticks, i);
+        pthread_mutex_unlock(&g_mx_lista_memory_sticks);
         uint32_t fin_stick_global = stick->base_global + stick->tamaño;
 
         // Verificar si la posición actual cae dentro del rango de este Memory Stick
@@ -42,8 +44,7 @@ t_list *dividir_solicitudes_a_sticks(size_t tamaño_total, uint32_t num_segmento
             t_sub_peticion *sub = malloc(sizeof(t_sub_peticion));
             sub->memory_stick_id = stick->memory_stick_id;
 
-            // ¡CAMBIO CLAVE!: Ahora guardamos la dirección física global directa
-            sub->direccion_fisica_global = posicion_actual_global;
+            sub->direccion_fisica_global = posicion_actual_global - stick->base_global;
 
             sub->tamaño_a_operar = bytes_a_operar;
             sub->offset_en_buffer_origen = bytes_operados;
