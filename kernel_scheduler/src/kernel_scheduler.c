@@ -29,6 +29,7 @@ int main(int argc, char *argv[])
 
     while (1)
     {
+        signal(SIGINT, liberar_estructuras);
         int socket_cliente = esperar_conexion(socket_servidor);
 
         if (socket_cliente != -1)
@@ -36,6 +37,17 @@ int main(int argc, char *argv[])
             log_info(logger, "Nueva conexión recibida en socket: %d", socket_cliente);
             aceptar_conexion(socket_cliente);
         }
+        
     }
     return 0;
+}
+
+void liberar_estructuras(int valor){
+    
+    if (queue_algorithms != NULL) {
+        string_array_destroy(queue_algorithms); // Macro de las commons para romper char**
+    }
+    config_destroy(config);
+    log_destroy(logger);
+    exit(0);
 }
