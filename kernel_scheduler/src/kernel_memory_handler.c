@@ -146,7 +146,7 @@ void *atender_memoria(void *arg)
                 //si recibimos más de un PRAY esta el semaforo por si otro hilo la esta usando
                 sem_wait(&sem_fin_programa);
                 pthread_mutex_lock(&mtx_cpus);
-                t_list *cpu_ocupadas = list_filter(cpus_conectadas,!esta_disponible_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
+                t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
                 bool no_hay_ocupados = list_size(cpu_ocupadas) == 0;
                 pthread_mutex_unlock(&mtx_cpus);
 
@@ -246,7 +246,7 @@ void evaluar_el_siguiente_desuspendido(){
         t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
 
 
-        t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,mayor_prioridad);
+        t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,el_de_mayor_prioridad);
         //evaluamos si la prioridad de este existe repetidos
         t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
 
@@ -281,8 +281,3 @@ void actualizar_times_total_procesos(){
     pthread_mutex_unlock(&mtx_block);
 }
 
-uint64_t obtener_time_actual_ms(){
-    struct timespec time;
-    clock_gettime(CLOCK_MONOTONIC,&time);
-    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
-}

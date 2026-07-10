@@ -219,3 +219,9 @@ void cargar_paquete_stdin(t_paquete *paquete, void *arg)
     agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
 }
+
+uint64_t obtener_time_actual_ms(){
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC,&time);
+    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
+}

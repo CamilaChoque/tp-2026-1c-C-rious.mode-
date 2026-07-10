@@ -19,6 +19,12 @@ bool esta_disponible_cpu(void* arg){
     return cpu->estado==LIBRE;
 }
 
+bool esta_ocupada_cpu(void* arg){
+    t_cpu* cpu = (t_cpu*)arg;
+    return cpu->estado==OCUPADO;
+}
+
+
 bool esta_disponible_io(void* arg){
     t_io* io = (t_io*)arg;
     return io->estado==LIBRE;
@@ -138,11 +144,18 @@ bool por_io_id(void* arg1, void* arg2){
     return io->tipo == id_buscado;
 }
 
-void* mayor_prioridad(void* a, void* b) {
+void* el_de_mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;
     
     return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
+}
+
+bool es_mayor_prioridad(void* a, void* b) {
+    t_pcb *procesoA = (t_pcb*) a;
+    t_pcb *procesoB = (t_pcb*) b;
+    
+    return procesoA->prioridad_actual <= procesoB->prioridad_actual;
 }
 
 t_list* filtrar_misma_prioridad(t_list* l_susp_ready, uint8_t prioridad) {
@@ -234,7 +247,7 @@ t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
     }
     t_list* lista_clonada = list_duplicate((t_list*) mutex_requerido->bloqueados);
 
-    list_sort(lista_clonada, mayor_prioridad);
+    list_sort(lista_clonada, es_mayor_prioridad);
 
     t_pcb* proceso_prioritario = list_get(lista_clonada, 0);
 
