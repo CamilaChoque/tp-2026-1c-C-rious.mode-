@@ -39,9 +39,9 @@ typedef struct
 } t_cxt_memoria;
 typedef struct
 {
-    uint32_t pid;
+    uint32_t pid_solicitante;
     char *path_intrucciones;
-    uint32_t prioridad;
+    uint32_t prioridad_nuevo_proc;
 }t_cxt_init;
 
 void liberar_cpu(t_cpu *cpu_actual);

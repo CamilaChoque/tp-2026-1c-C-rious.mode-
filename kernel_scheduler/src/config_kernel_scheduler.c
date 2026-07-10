@@ -32,6 +32,8 @@ t_list* l_exec;
 t_list* pid_susp_evaluados;
 t_list *lista_global_mutex;
 
+pthread_t h_memory;
+
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_susp_ready;
@@ -41,7 +43,6 @@ pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
-pthread_mutex_t* mtx_contador_compactacion;
 
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
@@ -52,7 +53,7 @@ sem_t sem_hay_cpus_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
-//sem_t sem_hay_proceso_bloqueado;
+sem_t sem_fin_programa;
 sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
 sem_t sem_proceso_creado;
@@ -198,7 +199,6 @@ void inicializar(char* path_proceso_inicial)
     
     if (socket_kernel_memory != -1)
     {
-        pthread_t h_memory;
         int *socket_kernel_memory_h = malloc(sizeof(int));
         *socket_kernel_memory_h = socket_kernel_memory;
         pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);
@@ -231,6 +231,8 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_mutex, NULL);
     pthread_mutex_init(&mtx_ios, NULL);
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
+
+    
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);
@@ -239,5 +241,85 @@ void inicializar_semaforos(){
     sem_init(&sem_hay_proceso_block,  0, 0);
     sem_init(&sem_permitir_planificacion_LP,0,1);
     sem_init(&sem_permitir_planificacion_CP,0,1);
+    sem_init(&sem_fin_programa,0,1);
     sem_init(&sem_proceso_creado, 0, 0);
+}
+
+void liberar_estructuras(void (*motivo)(void*)){
+    pthread_mutex_lock(&mtx_block);
+    list_clean_and_destroy_elements(l_block,motivo);
+    pthread_mutex_unlock(&mtx_block);
+
+    pthread_mutex_lock(&mtx_exec);
+    list_clean_and_destroy_elements(l_exec,motivo);
+    pthread_mutex_unlock(&mtx_exec);
+
+    pthread_mutex_lock(&mtx_new);
+    queue_clean_and_destroy_elements(cola_new,motivo);
+    pthread_mutex_unlock(&mtx_new);
+
+    pthread_mutex_lock(&mtx_susp_ready);
+    list_clean_and_destroy_elements(l_susp_ready, motivo);
+    pthread_mutex_unlock(&mtx_susp_ready);
+
+    pthread_mutex_lock(&mtx_desalojados_corrupcion);
+    queue_clean_and_destroy_elements(cola_desalojados_corrupcion,motivo);
+    pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+
+    int i = 0;
+    while(i < cantidad_de_colas)
+    {
+        pthread_mutex_lock(&mtx_colas_ready[i]);
+        queue_clean_and_destroy_elements(colas_ready[i],motivo);
+        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        queue_destroy(colas_ready[i]);
+        
+        //en caso de que tenga contenido
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],motivo);
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+        queue_destroy(colas_desalojados_compactacion[i]);
+
+        pthread_mutex_destroy(&mtx_colas_ready[i]);
+        pthread_mutex_destroy(&mtx_colas_desalojados[i]);
+        i++;
+    }
+
+    queue_destroy(cola_new);
+    queue_destroy(cola_desalojados_corrupcion);
+    list_destroy(l_susp_ready);
+    list_destroy(l_block);
+    list_destroy(l_exec);
+    list_destroy(cpus_conectadas);
+    list_destroy(ios_conectadas);
+    list_destroy(lista_global_mutex);
+
+
+    free(colas_ready);
+    free(colas_desalojados_compactacion);
+    free(mtx_colas_ready);
+    free(mtx_colas_desalojados);
+
+
+    pthread_mutex_destroy(&mtx_susp_ready);
+    pthread_mutex_destroy(&mtx_cpus);
+    pthread_mutex_destroy(&mtx_block);
+    pthread_mutex_destroy(&mtx_exec);
+    pthread_mutex_destroy(&mtx_new);
+    pthread_mutex_destroy(&mtx_desalojados);
+    pthread_mutex_destroy(&mtx_desalojados_corrupcion);
+    pthread_mutex_destroy(&mtx_interrupcion);
+    pthread_mutex_destroy(&mtx_mutex);
+    pthread_mutex_destroy(&mtx_ios);
+    pthread_mutex_destroy(&mtx_pid_nuevo);
+
+
+    sem_destroy(&sem_hay_cpus_libre);
+    sem_destroy(&sem_hay_proceso_ready);
+    sem_destroy(&sem_hay_proceso_new);
+    sem_destroy(&sem_hay_proceso_block);
+    sem_destroy(&sem_permitir_planificacion_LP);
+    sem_destroy(&sem_permitir_planificacion_CP);
+    sem_destroy(&sem_proceso_creado);
+
 }
