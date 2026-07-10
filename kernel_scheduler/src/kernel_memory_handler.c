@@ -213,27 +213,33 @@ void finalizar_procesos(){
     bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
     pthread_mutex_unlock(&mtx_cpus);
     if(estan_libres){
-        list_clean_and_destroy_elements(l_block,finalizar_proceso_por_bsod);
-        list_clean_and_destroy_elements(l_exec,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(cola_desalojados_corrupcion,finalizar_proceso_por_bsod);
-        queue_clean_and_destroy_elements(cola_new,finalizar_proceso_por_bsod);
-
-        int i = 0;
-        while(i < cantidad_de_colas)
-        {
-            pthread_mutex_lock(&mtx_colas_ready[i]);
-            queue_clean_and_destroy_elements(colas_ready[i],finalizar_proceso_por_bsod);
-            pthread_mutex_unlock(&mtx_colas_ready[i]);
-
-        pthread_mutex_lock(&mtx_colas_desalojados[i]);
-        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],finalizar_proceso_por_bsod);
-        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
-
-            i++;
-        }
+        
+        liberar_estructuras(fin_por_bsod);
+        
+        queue_clean_and_destroy_elements(cola_desalojados_corrupcion,fin_por_bsod);
     
     }
     
+}
+
+void liberar_estructuras(void (*motivo)(void*)){
+    list_clean_and_destroy_elements(l_block,motivo);
+    list_clean_and_destroy_elements(l_exec,motivo);
+    queue_clean_and_destroy_elements(cola_new,motivo);
+    int i = 0;
+    while(i < cantidad_de_colas)
+    {
+        pthread_mutex_lock(&mtx_colas_ready[i]);
+        queue_clean_and_destroy_elements(colas_ready[i],motivo);
+        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        
+        //en caso de que tenga contenido
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],motivo);
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+        i++;
+    }
+
 }
 
 void iniciar_detencion_cpu(void (*operacion)(void*)){

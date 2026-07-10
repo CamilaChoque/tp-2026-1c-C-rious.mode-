@@ -32,6 +32,8 @@ t_list* l_exec;
 t_list* pid_susp_evaluados;
 t_list *lista_global_mutex;
 
+pthread_t h_memory;
+
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_susp_ready;
@@ -198,7 +200,6 @@ void inicializar(char* path_proceso_inicial)
     
     if (socket_kernel_memory != -1)
     {
-        pthread_t h_memory;
         int *socket_kernel_memory_h = malloc(sizeof(int));
         *socket_kernel_memory_h = socket_kernel_memory;
         pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);

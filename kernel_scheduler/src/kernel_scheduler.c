@@ -1,9 +1,10 @@
 #include "../include/kernel_scheduler.h"
-
+#include "../include/config_kernel_scheduler.h"
 t_list *cpus_conectadas;
 t_list *ios_conectadas;
 pthread_mutex_t mtx_ios;
-
+pthread_t h_planificador_largo_plazo;
+pthread_t h_planificador_corto_plazo;
 
 int main(int argc, char *argv[])
 {
@@ -15,14 +16,14 @@ int main(int argc, char *argv[])
     //sem_init(&sem_proceso_creado, 0, 0);
 
     // creamos un hilo que mande a ready el primer proceso creado como NEW y despues si llegan mas proceso en NEW pasa aca
-    pthread_t h_planificador_largo_plazo;
+    
     pthread_create(&h_planificador_largo_plazo, NULL, (void *)planificador_largo_plazo, NULL);
-    pthread_detach(h_planificador_largo_plazo);
+    //pthread_detach(h_planificador_largo_plazo);
 
     // creamos un hilo que mande a ejeucta el primer proceso creado y despues si llegan mas proceso en ready tambien los ejecute
-    pthread_t h_planificador_corto_plazo;
+    
     pthread_create(&h_planificador_corto_plazo, NULL, (void *)planificador_corto_plazo, NULL);
-    pthread_detach(h_planificador_corto_plazo);
+    //pthread_detach(h_planificador_corto_plazo);
     // creado asi xq si ponho un while(1) nunca ira al next while(1)
 
 
@@ -49,5 +50,12 @@ void liberar_estructuras(int valor){
     }
     config_destroy(config);
     log_destroy(logger);
+    pthread_cancel(h_planificador_largo_plazo);
+    pthread_cancel(h_planificador_corto_plazo);
+    pthread_cancel(h_memory);
+
+    pthread_join(h_planificador_largo_plazo, NULL); // El join sí limpia la memoria en el acto
+    pthread_join(h_planificador_corto_plazo, NULL);
+
     exit(0);
 }

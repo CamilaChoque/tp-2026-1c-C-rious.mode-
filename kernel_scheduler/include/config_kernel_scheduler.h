@@ -26,6 +26,8 @@ extern uint32_t pid_global;
 extern t_config *config;
 extern t_log_level log_level;
 
+extern pthread_t h_memory;
+
 extern t_queue* cola_new;
 extern t_queue** colas_ready;
 extern t_queue** colas_desalojados_compactacion;

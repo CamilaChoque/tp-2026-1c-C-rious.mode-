@@ -210,7 +210,7 @@ bool es_causante_compactacion(void* arg){
     return cpu->causante_compactacion;
 }
 
-void finalizar_proceso_por_bsod(void* arg){
+void fin_por_bsod(void* arg){
     t_pcb *pcb = (t_pcb*) arg;
     if (pcb != NULL) {
 
