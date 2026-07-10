@@ -160,8 +160,9 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
     }
 
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
-
     t_memory_stick *memory_stick = list_find(lista_memory_sticks, (void *)_es_el_memory_stick);
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+    
     if (memory_stick == NULL)
     {
         pthread_mutex_lock(&g_mx_logg);
@@ -172,6 +173,8 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
 
     if (memory_stick->socket == -1)
     {
+        log_trace(logger, "DEBUG RED: Intentando conectar a MS %d usando IP: %s y Puerto: %s", 
+          memory_stick_id, memory_stick->ip, memory_stick->puerto);
         int socket = crear_conexion(memory_stick->ip, memory_stick->puerto);
         if (socket == -1)
         {
@@ -185,7 +188,6 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
         log_info(logger, "Conectado a Memory Stick");
         pthread_mutex_unlock(&g_mx_logg);
     }
-    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
     return memory_stick->socket;
 }
 
