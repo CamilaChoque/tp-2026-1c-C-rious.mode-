@@ -178,8 +178,10 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
     free(buffer_lectura);
 
     // LOG Obligatorio de la CPU
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %u", 
              g_pid_en_ejecucion, resultado_traduccion, valor_consolidado);
+    pthread_mutex_unlock(&g_mx_logg);
 
     (g_registros_cpu->pc)++;
     return NULL;
@@ -218,8 +220,10 @@ t_paquete *ejecutar_mov_out(char *registro_datos)
     enviar_solicitudes_a_sticks(sub_peticiones, MMU_ESCRIBIR, &valor_a_escribir);
 
     // LOG Obligatorio de la CPU
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u", 
              g_pid_en_ejecucion, resultado_traduccion, valor_a_escribir);
+    pthread_mutex_unlock(&g_mx_logg);
 
     (g_registros_cpu->pc)++;
     return NULL;
@@ -327,8 +331,10 @@ t_paquete *ejecutar_copy_mem(char *registro_size)
     (g_registros_cpu->pc)++;
 
     // LOG Obligatorio
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "PID: %d - Acción: COPY_MEM - DF Origen: %d - DF Destino: %d - Tamaño: %u", 
              g_pid_en_ejecucion, df_origen, df_destino, bytes_a_copiar);
+    pthread_mutex_unlock(&g_mx_logg);
 
     return NULL;
 }

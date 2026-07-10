@@ -63,7 +63,7 @@ void conectar_kernel_memory()
     agregar_string_a_buffer(paquete->buffer, len_ip, configuraciones->ip_memory_stick);
     agregar_string_a_buffer(paquete->buffer, len_port, configuraciones->puerto_memory_stick);
     agregar_uint32_a_buffer(paquete->buffer, g_memory_size);
-    log_debug(logger,"tamanio ms: %d",g_memory_size);
+    log_debug(logger,"Memory Stick enviada - Ip: %s - Puerto: %s - tamanio ms: %d", configuraciones->ip_memory_stick, configuraciones->puerto_memory_stick, g_memory_size);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
