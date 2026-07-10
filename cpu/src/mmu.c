@@ -82,22 +82,21 @@ void *hilo_envio_mmu(void* arg)
     t_sub_peticion *sub = datos->sub_peticion;
     t_memory_stick *stick = datos->stick_asociado;
 
-    // 1. Bloqueamos el stick para que otro hilo no superponga envíos en el mismo socket
     if (stick == NULL) {
         pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Hilo MMU: Stick desconectado o inválido. Abortando sub-petición.");
         pthread_mutex_unlock(&g_mx_logg);
         return NULL;
     }
-    pthread_mutex_lock(&stick->mx_stick);
-
-    int socket_valido = ts_obtener_socket_memory_stick(stick->memory_stick_id);
     
+    int socket_valido = ts_obtener_socket_memory_stick(stick->memory_stick_id);
     if (socket_valido == -1)
     {
-        pthread_mutex_unlock(&stick->mx_stick);
         return NULL; 
     }
+    
+    // 1. Bloqueamos el stick para que otro hilo no superponga envíos en el mismo socket
+    pthread_mutex_lock(&stick->mx_stick);
 
     t_paquete *paquete;
     if (datos->operacion == MMU_ESCRIBIR) 

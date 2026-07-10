@@ -161,34 +161,38 @@ int ts_obtener_socket_memory_stick(uint32_t memory_stick_id)
 
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
     t_memory_stick *memory_stick = list_find(lista_memory_sticks, (void *)_es_el_memory_stick);
-    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
-    
-    if (memory_stick == NULL)
-    {
-        pthread_mutex_lock(&g_mx_logg);
-        log_error(logger, "Memory Stick no encontrado");
-        pthread_mutex_unlock(&g_mx_logg);
-        return EXIT_FAILURE;
+    if (memory_stick == NULL) {
+        pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+        return -1;
     }
 
-    if (memory_stick->socket == -1)
+    // Si el socket está en -1, significa que es la primera vez que se lo usa
+    if (memory_stick->socket == -1) 
     {
-        log_trace(logger, "DEBUG RED: Intentando conectar a MS %d usando IP: %s y Puerto: %s", 
-          memory_stick_id, memory_stick->ip, memory_stick->puerto);
-        int socket = crear_conexion(memory_stick->ip, memory_stick->puerto);
-        if (socket == -1)
-        {
-            pthread_mutex_lock(&g_mx_logg);
-            log_error(logger, "Error al conectar a Memory Stick");
-            pthread_mutex_unlock(&g_mx_logg);
-            return EXIT_FAILURE;
+        pthread_t identificador_hilo_ms;
+        
+        // Creamos el hilo de escucha pasándole el puntero del stick
+        pthread_create(&identificador_hilo_ms, NULL, hilo_de_conexiones_memory_stick, memory_stick);
+        pthread_detach(identificador_hilo_ms);
+
+        // Bloqueamos la MMU momentáneamente liberando la lista
+        pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+
+        // Esperamos que el hilo_de_conexiones apruebe el Handshake con éxito
+        sem_wait(&memory_stick->sem_respuesta); 
+
+        // Una vez despierto, volvemos a bloquear para verificar si se conectó bien
+        pthread_mutex_lock(&g_mx_lista_memory_sticks);
+        if (memory_stick->socket == -1) { // Si falló el connect o handshake
+            pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+            return -1;
         }
-        memory_stick->socket = socket;
-        pthread_mutex_lock(&g_mx_logg);
-        log_info(logger, "Conectado a Memory Stick");
-        pthread_mutex_unlock(&g_mx_logg);
     }
-    return memory_stick->socket;
+    
+    int socket_retorno = memory_stick->socket;
+    pthread_mutex_unlock(&g_mx_lista_memory_sticks);
+    
+    return socket_retorno;
 }
 
 /**
