@@ -255,7 +255,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     if(tamanio > tamanio_maximo_segmento)
     {
         log_error(logger,"El segmento solicitado supera SEGMENT_MAX_SIZE");
-        enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+        enviar_op_code_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, mutex_envio_ks);
         return;
     }
     
@@ -265,7 +265,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     if(tamanio > memoria_sistema->tamanio_total)
     {
         log_error(logger, "Segmento mayor al tamaño total de memoria");
-        enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+        enviar_op_code_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, mutex_envio_ks);
         return;
     }
     //seccion critica, 
@@ -302,11 +302,11 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     {
         log_debug(logger, "Hay memoria libre suficiente (%u) pero fragmentada. Solicito compactacion.", memoria_sistema->tamanio_libre);
         pthread_mutex_unlock(&memoria_sistema->mutex);
-        enviar_op_code(socket_kernel_scheduler,SOLICITUD_COMPACTACION);
+        enviar_op_code_mutex(socket_kernel_scheduler,SOLICITUD_COMPACTACION, mutex_envio_ks);
         return;
     }
     pthread_mutex_unlock(&memoria_sistema->mutex);
-    enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+    enviar_op_code_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, mutex_envio_ks);
 }
 
 /**
