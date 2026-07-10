@@ -196,8 +196,8 @@ void *atender_cpu(void *arg)
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
-                log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid, cod_op_a_string(cod_op));
-                crear_proceso(contexto->prioridad, contexto->path_intrucciones);
+                log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid_solicitante, cod_op_a_string(cod_op));
+                crear_proceso(contexto->prioridad_nuevo_proc, contexto->path_intrucciones);
 
                 pthread_mutex_lock(&mtx_exec);
                 bool no_hay_exec = list_is_empty(l_exec);
@@ -212,6 +212,11 @@ void *atender_cpu(void *arg)
                     
                 }
                 pthread_mutex_unlock(&mtx_exec);
+
+                if (contexto->path_intrucciones != NULL) {
+                    free(contexto->path_intrucciones);
+                }
+                free(contexto);
                 break;
             }
             case SYSCALL_EXIT:
@@ -498,6 +503,7 @@ t_cxt_memoria *recv_cxt_mem_free(int socket_cliente)
 t_cxt_init *recv_contexto_init(int socket_cliente)
 {
     t_cxt_init *solicitud = malloc(sizeof(t_cxt_init));
+    memset(solicitud, 0, sizeof(t_cxt_init));
     t_buffer *buffer = obtener_buffer(socket_cliente); // bytes del sockets
 
     if(buffer->size==0){
@@ -506,7 +512,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
         return NULL;
     }
 
-    leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
+    leer_buffer(buffer, &(solicitud->pid_solicitante), sizeof(uint32_t));
     
     uint32_t longitud_path;
     leer_buffer(buffer, &longitud_path, sizeof(uint32_t));
@@ -518,7 +524,7 @@ t_cxt_init *recv_contexto_init(int socket_cliente)
 
     uint8_t prioridad_recibida;
     leer_buffer(buffer, &prioridad_recibida, sizeof(uint8_t));
-    solicitud->prioridad = prioridad_recibida;
+    solicitud->prioridad_nuevo_proc = prioridad_recibida;
     
 
     liberar_buffer(buffer);
