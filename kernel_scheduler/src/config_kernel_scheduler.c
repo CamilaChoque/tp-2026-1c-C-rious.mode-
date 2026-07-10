@@ -115,7 +115,7 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
     op_code respuesta;
     size_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
 
-    log_debug(logger,"No llega el socket kernel_memory");
+    // log_debug(logger,"No llega el socket kernel_memory");
     
     if (bytes_recibidos <= 0)
     {

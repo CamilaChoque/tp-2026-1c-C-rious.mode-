@@ -63,6 +63,7 @@ t_cpu *despachar_proceso(t_pcb *pcb)
         // pasar_a_ready(pcb);
         return NULL;
     }
+    log_debug(logger,"El proceso despachado es:%u",pcb->pid);
     pasar_a_exec(pcb, cpu);
     return cpu;
 }
