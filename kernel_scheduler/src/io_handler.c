@@ -49,7 +49,7 @@ void *atender_io(void *arg)
 
                 else if (proceso_encontrado == NULL)
                 {
-                    log_warning(logger, "IO %d finalizó, pero el PID %d ya fue finalizado prematuramente.", socket, pid_obtenido);
+                    log_warning(logger, "IO %d finalizó, pero el PID %d no está en la cola de block/susp_block", socket, pid_obtenido);
                     liberar_io(io_actual); // Dejamos la interfaz lista para el siguiente proceso
                 }
                 else
