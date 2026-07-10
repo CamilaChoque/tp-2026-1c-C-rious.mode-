@@ -267,7 +267,7 @@ void* contador_espera(void *arg){
 
 void cancelar_quantum(t_cpu* cpu)
 {
-    if (cpu != NULL && cpu->proceso_actual != NULL)
+    if (cpu != NULL && cpu->proceso_actual != NULL && cpu->h_quantum != 0)
     {
 
         char* algoritmo_actual = planification_algorithm;
@@ -281,6 +281,7 @@ void cancelar_quantum(t_cpu* cpu)
         {
             pthread_cancel(cpu->h_quantum);
             log_debug(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
+            cpu->h_quantum = 0; // Lo reseteamos
         }
     }
 
