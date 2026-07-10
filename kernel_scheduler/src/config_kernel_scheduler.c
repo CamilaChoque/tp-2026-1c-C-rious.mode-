@@ -48,7 +48,7 @@ pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
 pthread_mutex_t mtx_pid_nuevo;
 
-sem_t sem_hay_cpu_conectada;
+sem_t sem_hay_cpus_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
@@ -233,7 +233,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
 }
 void inicializar_semaforos(){
-    sem_init(&sem_hay_cpu_conectada,      0, 0);
+    sem_init(&sem_hay_cpus_libre,      0, 0);
     sem_init(&sem_hay_proceso_ready,  0, 0);
     sem_init(&sem_hay_proceso_new,    0, 0);
     sem_init(&sem_hay_proceso_block,  0, 0);
