@@ -209,14 +209,15 @@ void finalizar_procesos(){
     iniciar_detencion_cpu(enviar_desalojo_corrupcion);
     
     pthread_mutex_lock(&mtx_cpus);
-    bool estan_libres = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
+    int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
+    int cpus_totales = list_size(cpus_conectadas);
     pthread_mutex_unlock(&mtx_cpus);
     if(estan_libres){
         
-        liberar_estructuras(fin_por_bsod);
         pthread_mutex_lock(&mtx_desalojados_corrupcion);
         queue_clean_and_destroy_elements(cola_desalojados_corrupcion,fin_por_bsod);
         pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+        liberar_estructuras(fin_por_bsod);
     
     }
     
