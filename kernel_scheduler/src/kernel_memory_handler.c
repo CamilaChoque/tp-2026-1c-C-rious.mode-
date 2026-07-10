@@ -98,6 +98,11 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_causante = obtener_elemento(cpus_conectadas,por_pid_en_cpu,pid_recv);
                 cpu_causante->causante_compactacion=true;
+                if (cpu_causante != NULL) {
+                    cpu_causante->causante_compactacion = true; // La aislamos
+                }else{
+                    log_warning(logger,"No se encontró cpu que haya ejecutado al proceso %d",pid_recv);
+                }
                 pthread_mutex_unlock(&mtx_cpus);
                 //ITERAR cada cpu CONECTADA-DISPONIBLE y decirle que desaloje
                 sem_wait(&sem_permitir_planificacion_LP);
@@ -110,10 +115,11 @@ void *atender_memoria(void *arg)
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
                 pthread_mutex_lock(&mtx_cpus);
                 disponibilidad estado_buscado = OCUPADO;
-                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_estado_en_cpu,&estado_buscado);
+                t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,es_causante_compactacion,&estado_buscado);
                 pthread_mutex_lock(&mtx_cpus);
                 if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
-                    pasar_a_exec(cpu_obtenido->proceso_actual,cpu_obtenido);
+                    cpu_obtenido->causante_compactacion=false;
+                    enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
                 }else{
                     log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
                 }
@@ -170,7 +176,7 @@ void *atender_memoria(void *arg)
                 uint32_t pid_recibido = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
-                pthread_mutex_lock(&mtx_cpus);
+                pthread_mutex_unlock(&mtx_cpus);
                 if(cpu_obtenido!=NULL){
                     pasar_a_exit(cpu_obtenido->proceso_actual,"OUT_OF_MEMORY");
                     liberar_cpu(cpu_obtenido);
@@ -234,7 +240,13 @@ void iniciar_detencion_cpu(void (*operacion)(void*)){
     pthread_mutex_lock(&mtx_cpus);
     t_list *cpu_ocupadas = list_filter(cpus_conectadas,cpu_ocupada_no_causante); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
     
-    list_iterate(cpu_ocupadas,operacion);
+    if (list_size(cpu_ocupadas) == 0) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
+        enviar_KM(VALIDAR_COMPACTACION, NULL);
+    } else {
+        // Si había CPUs activas, les mandamos el desalojo por red
+        list_iterate(cpu_ocupadas, operacion);
+    }
+
     list_destroy(cpu_ocupadas);
     pthread_mutex_unlock(&mtx_cpus);
 }

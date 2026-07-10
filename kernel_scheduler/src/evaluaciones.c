@@ -201,9 +201,9 @@ uint64_t obtener_time_actual_ms(){
     return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
 }
 
-bool esta_ocupada_cpu(void* arg){
+bool cpu_ocupada_no_causante(void* arg){ 
     t_cpu *cpu = (t_cpu*)arg;
-    return cpu->estado==OCUPADO;
+    return cpu->estado==OCUPADO && !es_causante_compactacion(cpu);
 }
 bool es_causante_compactacion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;

@@ -19,7 +19,7 @@ char** queue_algorithms;
 char* queue_preemption;
 int rr_quantum;
 int suspension_timeout;
-
+int cpus_a_desalojar;
 
 int cantidad_de_colas = 1;
 uint32_t pid_global=0;
@@ -42,6 +42,7 @@ pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
+pthread_mutex_t* mtx_contador_compactacion;
 
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;

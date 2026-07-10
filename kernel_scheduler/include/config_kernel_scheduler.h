@@ -19,6 +19,7 @@ extern char* queue_preemption;
 extern int cantidad_de_colas;
 extern int rr_quantum;
 extern int suspension_timeout;
+extern int cpus_a_desalojar;
 
 extern uint32_t pid_global;
 
