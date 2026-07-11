@@ -335,8 +335,21 @@ void eliminar_segmento(int socket_kernel_scheduler,uint32_t pid,uint32_t id_segm
         pthread_mutex_unlock(&memoria_sistema->mutex);
         return;
     }
-    liberar_segmento(segmento, proceso);
+    eliminar_segmento_lista_local(segmento, proceso);
+    liberar_segmento(segmento);
+    consolidar_huecos();
     pthread_mutex_unlock(&mutex_procesos);
     pthread_mutex_unlock(&memoria_sistema->mutex);
     enviar_paquete_con_pid_mutex(socket_kernel_scheduler, SEGMENTO_ELIMINADO,pid,mutex_envio_ks);
+}
+
+void eliminar_segmento_lista_local(segmento_t* segmento, t_pcb_memoria* pcb){
+    int cantidad_segmentos = list_size(pcb->tabla_de_segmentos);
+    for(int i = 0; i < cantidad_segmentos; i++){
+        segmento_t* seg_auxiliar = list_get(pcb->tabla_de_segmentos, i);
+        if(seg_auxiliar->id_segmento == segmento->id_segmento){
+            list_remove(pcb->tabla_de_segmentos, i);
+            break;
+        }
+    }
 }

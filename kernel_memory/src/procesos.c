@@ -211,27 +211,22 @@ void destruir_proceso(t_pcb_memoria *pcb)
     free(pcb);
 }
 
-void liberar_segmento(segmento_t* segmento, t_pcb_memoria* proceso)
+void liberar_segmento(segmento_t* segmento)
 {
     hueco_t* nuevo_hueco = crear_hueco(segmento->base, segmento->tamanio);
     list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     liberar_memoria(segmento->tamanio);
     eliminar_segmento_lista_global(segmento);
-    // Eliminar de la tabla del proceso
-    int indice = -1;
-    for(int i = 0; i < list_size(proceso->tabla_de_segmentos); i++)
-    {
-        if(list_get(proceso->tabla_de_segmentos, i) == segmento)
-        {
-            indice = i;
-            break;
+    if(segmento->bloques_swap != NULL){
+        pthread_mutex_lock(&swap->mutex_bitmap);
+        for (int i = 0; i < segmento->cantidad_bloques_swap; i++){
+            int bloque_a_liberar = segmento->bloques_swap[i];
+            bitarray_clean_bit(swap->bitmap_bloques, bloque_a_liberar);
         }
+        pthread_mutex_unlock(&swap->mutex_bitmap);
+        free(segmento->bloques_swap);
     }
-    if(indice != -1)  list_remove(proceso->tabla_de_segmentos, indice);
-    // Liberar bloques de swap si existieran
-    if(segmento->bloques_swap != NULL) free(segmento->bloques_swap);
     free(segmento);
-    consolidar_huecos();
 }
 
 
