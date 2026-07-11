@@ -206,6 +206,8 @@ void liberar_memory_stick(t_memory_stick *memory_stick)
 {
     free(memory_stick->ip);
     free(memory_stick->puerto);
+    pthread_mutex_destroy(&(memory_stick->mx_stick));
+    sem_destroy(&(memory_stick->sem_respuesta));
     free(memory_stick);
 }
 
