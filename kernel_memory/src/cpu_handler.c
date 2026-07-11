@@ -109,9 +109,6 @@ void enviar_instruccion_handler(cpu_t* cpu, t_buffer *buffer)
         t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t) + len);
         agregar_string_a_buffer(buffer_envio, len, instruccion);
         op_code envio = ENVIAR_INSTRUCCION;
-        if (pc == (cantidad_instrucciones-1)){
-            envio = ULTIMA_INSTRUCCION;
-        }
         t_paquete *paquete = crear_paquete(envio);
         paquete->buffer = buffer_envio;
         pthread_mutex_lock(&cpu->mutex_cpu);
