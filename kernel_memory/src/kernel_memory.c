@@ -152,7 +152,6 @@ void *atender_cliente(void *arg)
         memory_stick_t* ms = inicializar_memory_stick(tamanio_ms, socket_cliente, ip_ms, puerto_ms);
         free(ip_ms);
         free(puerto_ms);
-        monitor_agregar_memory_stick_lista (ms);
         informar_plug_a_todas_las_cpus(ms);
 
         pthread_mutex_lock(&mutex_socket_ks);
@@ -172,7 +171,7 @@ void *atender_cliente(void *arg)
         uint32_t tamanio_total_swap = leer_uint32_de_buffer(buffer_swap);
         liberar_buffer(buffer_swap);
         inicializar_swap(socket_cliente, tamanio_bloque, tamanio_total_swap);
-        log_info(logger, "Swap conectado");
+        log_info(logger, "Swap Conectado");
         break;
     }
     case HANDSHAKE_ERROR:

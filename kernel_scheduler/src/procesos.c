@@ -25,6 +25,7 @@ t_pcb *crear_proceso(uint8_t prioridad, char *path)
     pcb->estado = NEW;
     pcb->prioridad_actual = prioridad;
     pcb->prioridad_original_reservada=-1;
+    pcb->consumiendo_io = false;
     pcb->path_instrucciones = string_duplicate(path); //duplico el valor del path por si la estructura donde esta el path se libera.
     
     pthread_mutex_lock(&mtx_new);
@@ -44,8 +45,7 @@ void enviar_proceso_a_km(t_pcb *pcb_nuevo, char *path_instrucciones)
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pcb_nuevo->pid);
     agregar_string_a_buffer(paquete->buffer, len_path, path_instrucciones);
     
-    //Aca falta un mutex
-    enviar_paquete(paquete, socket_kernel_memory);
+    enviar_a_memoria_protegido(paquete);
     eliminar_paquete(paquete);
 }
 

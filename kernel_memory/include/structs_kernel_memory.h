@@ -40,6 +40,10 @@ typedef struct
     uint32_t base;
     uint32_t tamanio;
     pthread_mutex_t mutex_ms;
+    bool estaActivo;
+    sem_t sem_respuesta;
+    void* buffer;
+    uint32_t bytes_leidos;
 } memory_stick_t;
 
 typedef struct 
@@ -67,6 +71,7 @@ typedef struct
     uint32_t cantidad_bloques;
     t_bitarray *bitmap_bloques;
     pthread_mutex_t mutex_bitmap; 
+    pthread_mutex_t mutex_envio;
 } swap_t;
 
 

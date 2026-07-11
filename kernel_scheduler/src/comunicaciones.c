@@ -21,14 +21,17 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
     t_io *io_indicada = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion);                            
     pthread_mutex_unlock(&mtx_ios);
     if(io_indicada==NULL){
-        log_warning(logger, "no hay IO's disponibles para enviar mensaje");
+        log_warning(logger, "no hay IO %s disponible para enviar mensaje",cod_op_a_string(operacion));
         return;
     }
 
     if (io_indicada->estado==LIBRE)
     {
+        pthread_mutex_lock(&mtx_ios);
         io_indicada->proceso_actual = proceso;
+        proceso->consumiendo_io=true;
         io_indicada->estado = OCUPADO;
+        pthread_mutex_unlock(&mtx_ios);
 
         t_paquete *paquete = crear_paquete(operacion);
 
@@ -150,7 +153,7 @@ void enviar_KM(op_code operacion, void *arg)
 
         if (paquete != NULL)
         {
-            enviar_paquete(paquete, socket_kernel_memory);
+            enviar_a_memoria_protegido(paquete);
             eliminar_paquete(paquete);
         }
 }
@@ -224,4 +227,10 @@ uint64_t obtener_time_actual_ms(){
     struct timespec time;
     clock_gettime(CLOCK_MONOTONIC,&time);
     return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
+}
+
+void enviar_a_memoria_protegido(t_paquete* paquete){
+    pthread_mutex_lock(&mtx_socket_memoria);
+    enviar_paquete(paquete, socket_kernel_memory);
+    pthread_mutex_unlock(&mtx_socket_memoria);
 }

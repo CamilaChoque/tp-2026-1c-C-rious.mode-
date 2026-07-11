@@ -32,12 +32,26 @@ memory_stick_t* inicializar_memory_stick (uint32_t tamanio, int socket, char* ip
     log_debug(logger, "inicializando MS");
     memory_stick_t* ms = malloc(sizeof (memory_stick_t));
     if(ms == NULL) return NULL;
+
     ms->tamanio = tamanio;
     ms->socket_ms = socket;
     ms->ip = strdup(ip);
     ms->puerto = strdup(puerto);
-    ms->memory_stick_id = list_size(memoria_sistema->lista_memory_sticks);
+    ms->estaActivo = true;
+    ms->buffer = NULL;
     pthread_mutex_init(&ms->mutex_ms, NULL); 
+    sem_init(&ms->sem_respuesta, 0, 0);
+    ms->memory_stick_id = list_size(memoria_sistema->lista_memory_sticks);
+    monitor_agregar_memory_stick_lista (ms);
+
+    //crea el hilo de atencion
+    pthread_t hilo_id;
+    if (pthread_create(&hilo_id, NULL, atender_memory_stick, ms) != 0) {
+        log_error(logger, "Fallo al crear hilo listener para MS");
+        exit(EXIT_FAILURE);
+    }
+    pthread_detach(hilo_id);
+
     return ms;
 }
 

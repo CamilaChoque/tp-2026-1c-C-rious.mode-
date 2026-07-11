@@ -28,9 +28,9 @@ void liberar_contexto(t_contexto* contexto);
 void actualizar_segmentos_con_contexto(t_list* lista_seg_cpu, t_pcb_memoria* pcb);
 
 //del MS
+void* atender_memory_stick (void* arg);
 memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica);
 void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lectura, uint32_t dir_base);
-void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t pid);
 void lectura_memory_stick_individual(memory_stick_t* ms, uint32_t pid, uint32_t dir_fisica_interna, uint32_t tamanio, void* buffer);
 void lectura_memory_stick_general(uint32_t pid, uint32_t direccion_fisica_inicial, uint32_t tamanio, void* buffer);
 void lectura_memory_stick_general_mutex(uint32_t pid, uint32_t direccion_fisica_inicial, uint32_t tamanio, void* buffer);
@@ -39,7 +39,6 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
 void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura);
 void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inicial, uint32_t tamanio_total, void* payload_escritura);
 void ejecutar_bsod(void);
-op_code recibir_operacion_y_validar(int socket_ms);
 
 //del SWAP
 void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tamanio_swap);
