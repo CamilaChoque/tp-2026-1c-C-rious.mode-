@@ -28,6 +28,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
     if (io_indicada->estado==LIBRE)
     {
         io_indicada->proceso_actual = proceso;
+        proceso->consumiendo_io=true;
         io_indicada->estado = OCUPADO;
 
         t_paquete *paquete = crear_paquete(operacion);
