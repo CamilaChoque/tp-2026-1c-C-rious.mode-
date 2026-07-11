@@ -190,22 +190,41 @@ t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
 void destruir_proceso(t_pcb_memoria *pcb)
 {
     list_destroy_and_destroy_elements(pcb->instrucciones, free);
-    if (pcb->tabla_de_segmentos != NULL)
+
+    if(pcb->tabla_de_segmentos != NULL)
     {
-        int cantidad_segmentos = list_size(pcb->tabla_de_segmentos);
-        for (int i = 0; i < cantidad_segmentos; i++)
-        {
-            segmento_t *segmento = list_get(pcb->tabla_de_segmentos, i);
-            if (segmento->bloques_swap != NULL)
-            {
-                free(segmento->bloques_swap);
-            }
-        }
-        list_destroy_and_destroy_elements(pcb->tabla_de_segmentos, free);
+        list_destroy(pcb->tabla_de_segmentos);
     }
-    free(pcb);
     free(pcb->registros);
+    free(pcb);
 }
+
+void liberar_segmento(segmento_t* segmento, t_pcb_memoria* proceso)
+{
+    hueco_t* nuevo_hueco = crear_hueco(segmento->base, segmento->tamanio);
+    list_add(memoria_sistema->lista_huecos, nuevo_hueco);
+    liberar_memoria(segmento->tamanio);
+    eliminar_segmento_lista_global(segmento);
+    // Eliminar de la tabla del proceso
+    int indice = -1;
+    for(int i = 0; i < list_size(proceso->tabla_de_segmentos); i++)
+    {
+        if(list_get(proceso->tabla_de_segmentos, i) == segmento)
+        {
+            indice = i;
+            break;
+        }
+    }
+    if(indice != -1)  list_remove(proceso->tabla_de_segmentos, indice);
+    // Liberar bloques de swap si existieran
+    if(segmento->bloques_swap != NULL) free(segmento->bloques_swap);
+    free(segmento);
+    consolidar_huecos();
+}
+
+
+
+
 
 cpu_t* inicializar_cpu(uint32_t id, int socket){
     cpu_t* cpu = malloc(sizeof(cpu_t));
