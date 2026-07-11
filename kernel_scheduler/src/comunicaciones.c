@@ -21,15 +21,17 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
     t_io *io_indicada = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion);                            
     pthread_mutex_unlock(&mtx_ios);
     if(io_indicada==NULL){
-        log_warning(logger, "no hay IO's disponibles para enviar mensaje");
+        log_warning(logger, "no hay IO %s disponible para enviar mensaje",cod_op_a_string(operacion));
         return;
     }
 
     if (io_indicada->estado==LIBRE)
     {
+        pthread_mutex_lock(&mtx_ios);
         io_indicada->proceso_actual = proceso;
         proceso->consumiendo_io=true;
         io_indicada->estado = OCUPADO;
+        pthread_mutex_unlock(&mtx_ios);
 
         t_paquete *paquete = crear_paquete(operacion);
 
