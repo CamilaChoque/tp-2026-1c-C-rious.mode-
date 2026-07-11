@@ -300,8 +300,8 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
         if(!queue_is_empty(colas_desalojados_compactacion[i]))
         {
             pcb_encontrado = (t_pcb*)queue_pop(colas_desalojados_compactacion[i]);
-            break;
             pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+            break;
         }
         else{
             pthread_mutex_unlock(&mtx_colas_desalojados[i]);

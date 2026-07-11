@@ -91,6 +91,7 @@ void recibir_memory_stick(int socket_kernel_memory)
     uint32_t len;
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
+    nuevo_memory_stick->esta_activo = true;
 
     // --- CÁLCULO DE BASE GLOBAL (Bajo Mutex) ---
     pthread_mutex_lock(&g_mx_lista_memory_sticks); // Aseguramos consistencia de la lista
@@ -144,7 +145,7 @@ void ts_eliminar_memory_stick(t_memory_stick *memory_stick)
         return ms->memory_stick_id == memory_stick->memory_stick_id;
     }
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
-    list_remove_and_destroy_by_condition(lista_memory_sticks, (void *)memory_stick, (void *)_es_el_memory_stick);
+    list_remove_by_condition(lista_memory_sticks, (void *)_es_el_memory_stick);
     pthread_mutex_unlock(&g_mx_lista_memory_sticks);
 }
 
@@ -206,6 +207,8 @@ void liberar_memory_stick(t_memory_stick *memory_stick)
 {
     free(memory_stick->ip);
     free(memory_stick->puerto);
+    pthread_mutex_destroy(&(memory_stick->mx_stick));
+    sem_destroy(&(memory_stick->sem_respuesta));
     free(memory_stick);
 }
 
