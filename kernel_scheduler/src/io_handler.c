@@ -141,8 +141,10 @@ void *atender_io(void *arg)
 
 void liberar_io(t_io *io_actual){
     log_debug(logger,"La io %s se libera",cod_op_a_string(io_actual->tipo));
+    pthread_mutex_lock(&mtx_ios);
     io_actual->estado=LIBRE;
     io_actual->proceso_actual=NULL;
+    pthread_mutex_unlock(&mtx_ios);
 }
 
 void atender_siguiente_en_espera(t_io *io_actual){
@@ -152,7 +154,13 @@ void atender_siguiente_en_espera(t_io *io_actual){
     pthread_mutex_unlock(&mtx_block);
     if(proceso!=NULL){
         log_debug(logger,"EL proceso %d es el siguiente en espera: %s",proceso->pid,cod_op_a_string(io_actual->tipo));
+        
+        pthread_mutex_lock(&mtx_ios);
+        io_actual->proceso_actual = proceso;
+        pthread_mutex_unlock(&mtx_ios);
+        
         enviar_IO((io_actual->tipo), proceso);
+
     }else{
         liberar_io(io_actual);
     }
