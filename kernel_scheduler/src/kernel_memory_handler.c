@@ -24,10 +24,12 @@ void *atender_memoria(void *arg)
         switch (cod_op)
         {
 
-            case RESPUESTA_LECTURA_MEMORIA: // STDIN
+            case RESPUESTA_ESCRITURA_MEMORIA: // STDIN
             {
                 uint32_t pid = recv_pid(socket);
+                pthread_mutex_lock(&mtx_block);
                 t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
+                pthread_mutex_unlock(&mtx_block);
 
                 if (proceso != NULL)
                 {
@@ -36,7 +38,9 @@ void *atender_memoria(void *arg)
                         if(proceso->h_espera != 0)
                         {
                             pthread_cancel(proceso->h_espera);
+                            proceso->h_espera=0;
                             log_debug(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
+
                         }  
                         pasar_a_ready(proceso);  
                         log_debug(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
@@ -46,7 +50,6 @@ void *atender_memoria(void *arg)
                         pasar_a_susp_ready(proceso);
                         log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
                     }
-                
                     
                 }
                 else
@@ -56,9 +59,11 @@ void *atender_memoria(void *arg)
                 break;
             }
 
-            case RESPUESTA_ESCRITURA_MEMORIA: // del STDOUT
+            case RESPUESTA_LECTURA_MEMORIA: // del STDOUT
             {
                 t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
+                memset(pedido, 0, sizeof(t_pedido_io_stdout));
+
                 pedido->pid=recv_pid(socket);
                 pedido->bytes=recv_string(socket);
                 
