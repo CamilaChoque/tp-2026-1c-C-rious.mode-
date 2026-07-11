@@ -420,6 +420,7 @@ void *atender_cpu(void *arg)
     }else{
         // Se desconectó una CPU que estaba libre.
         // Como esa CPU ya no existe --> decrementamos el semáforo de disponibles para el planif de corto plazo
+       
         sem_wait(&sem_hay_cpus_libre);
     }
 
@@ -478,6 +479,8 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
     }
     t_mutex *solicitud = malloc(sizeof(t_mutex));
     
+    solicitud->proceso_actual = malloc(sizeof(t_pcb));
+
     leer_buffer(buffer, &solicitud->proceso_actual->pid, sizeof(uint32_t));
 
     uint32_t len_nombre;
