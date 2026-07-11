@@ -44,8 +44,7 @@ void enviar_proceso_a_km(t_pcb *pcb_nuevo, char *path_instrucciones)
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pcb_nuevo->pid);
     agregar_string_a_buffer(paquete->buffer, len_path, path_instrucciones);
     
-    //Aca falta un mutex
-    enviar_paquete(paquete, socket_kernel_memory);
+    enviar_a_memoria_protegido(paquete);
     eliminar_paquete(paquete);
 }
 

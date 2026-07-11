@@ -150,7 +150,7 @@ void enviar_KM(op_code operacion, void *arg)
 
         if (paquete != NULL)
         {
-            enviar_paquete(paquete, socket_kernel_memory);
+            enviar_a_memoria_protegido(paquete);
             eliminar_paquete(paquete);
         }
 }
@@ -227,5 +227,7 @@ uint64_t obtener_time_actual_ms(){
 }
 
 void enviar_a_memoria_protegido(t_paquete* paquete){
+    pthread_mutex_lock(&mtx_socket_memoria);
     enviar_paquete(paquete, socket_kernel_memory);
+    pthread_mutex_unlock(&mtx_socket_memoria);
 }

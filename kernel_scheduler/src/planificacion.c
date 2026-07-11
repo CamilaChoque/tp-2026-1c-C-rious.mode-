@@ -220,7 +220,7 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)proceso->pid);
 
-    enviar_paquete(paquete, socket_kernel_memory);
+    enviar_a_memoria_protegido(paquete);
     eliminar_paquete(paquete);
 
     if(proceso->path_instrucciones != NULL)
