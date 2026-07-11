@@ -48,6 +48,7 @@ pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
 pthread_mutex_t mtx_pid_nuevo;
+pthread_mutex_t mtx_socket_memoria;
 
 sem_t sem_hay_cpus_libre;
 sem_t sem_hay_proceso_ready;
@@ -231,8 +232,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_mutex, NULL);
     pthread_mutex_init(&mtx_ios, NULL);
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
-
-    
+    pthread_mutex_init(&mtx_socket_memoria, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);

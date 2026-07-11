@@ -225,3 +225,7 @@ uint64_t obtener_time_actual_ms(){
     clock_gettime(CLOCK_MONOTONIC,&time);
     return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
 }
+
+void enviar_a_memoria_protegido(t_paquete* paquete){
+    enviar_paquete(paquete, socket_kernel_memory);
+}
