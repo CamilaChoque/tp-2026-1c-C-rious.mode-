@@ -442,6 +442,7 @@ void *atender_cpu(void *arg)
 t_cxt_std *recv_contexto_std(int socket_cliente)
 {
     t_cxt_std *solicitud = malloc(sizeof(t_cxt_std));
+    memset(solicitud, 0, sizeof(t_cxt_std));
     t_buffer *buffer = obtener_buffer(socket_cliente); // bytes del sockets
     if(buffer->size==0){
         liberar_buffer(buffer);
@@ -462,6 +463,7 @@ t_cxt_sleep *recv_contexto_sleep(int socket_cliente)
         return NULL;
     }
     t_cxt_sleep *solicitud = malloc(sizeof(t_cxt_sleep));
+    memset(solicitud, 0, sizeof(t_cxt_sleep));
 
     leer_buffer(buffer, &(solicitud->pid), sizeof(uint32_t));
     leer_buffer(buffer, &(solicitud->tiempo), sizeof(int));
@@ -478,8 +480,10 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
         return NULL;
     }
     t_mutex *solicitud = malloc(sizeof(t_mutex));
+    memset(solicitud, 0, sizeof(t_mutex));
     
     solicitud->proceso_actual = malloc(sizeof(t_pcb));
+    memset(solicitud->proceso_actual, 0, sizeof(t_pcb));
 
     leer_buffer(buffer, &solicitud->proceso_actual->pid, sizeof(uint32_t));
 
@@ -497,6 +501,7 @@ t_mutex *recv_contexto_mutex(int socket_cliente)
 t_cxt_memoria *recv_cxt_mem_alloc(int socket_cliente)
 {
     t_cxt_memoria *solicitud = malloc(sizeof(t_cxt_memoria));
+    memset(solicitud, 0, sizeof(t_cxt_memoria));
     t_buffer *buffer= obtener_buffer(socket_cliente); // bytes del sockets
     if(buffer->size==0){
         liberar_buffer(buffer);
@@ -512,6 +517,8 @@ t_cxt_memoria *recv_cxt_mem_alloc(int socket_cliente)
 t_cxt_memoria *recv_cxt_mem_free(int socket_cliente)
 {
     t_cxt_memoria *solicitud = malloc(sizeof(t_cxt_memoria));
+    memset(solicitud, 0, sizeof(t_cxt_memoria));
+
     t_buffer *buffer= obtener_buffer(socket_cliente); // bytes del sockets
     if(buffer->size==0){
         liberar_buffer(buffer);
