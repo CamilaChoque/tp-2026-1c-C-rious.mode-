@@ -72,31 +72,37 @@ void *atender_io(void *arg)
 
                     atender_siguiente_en_espera(io_actual);
                     
+                    if(proceso_extraido != NULL){
 
-                    if(proceso_extraido != NULL && proceso_extraido->h_espera != 0)
+                        if(proceso_extraido->h_espera != 0)
+                        {
+                            pthread_cancel(proceso_extraido->h_espera);
+                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                        }
+
+                        if(proceso_extraido->contexto_io != NULL)
+                        {
+                            free(proceso_extraido->contexto_io);
+                            proceso_extraido->contexto_io = NULL;
+                        }
+                        
+                        
+                        if(proceso_extraido->estado==BLOCK){
+                            log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid_obtenido);
+                            //io_actual->estado = LIBRE;
+                            pasar_a_ready(proceso_extraido);
+                        }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
+                            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid_obtenido);
+                            pasar_a_susp_ready(proceso_extraido);
+                        }
+                    }
+                    else
                     {
-                        pthread_cancel(proceso_extraido->h_espera);
-                        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
+                        log_warning(logger, "La IO %s finalizó, pero el proceso %d ya no existe o fue movido", cod_op_a_string(cod_op), pid_obtenido);
                     }
-
-                    if(proceso_extraido->contexto_io != NULL)
-                    {
-                        free(proceso_extraido->contexto_io);
-                        proceso_extraido->contexto_io = NULL;
-                    }
+                }
                     
-                    
-                    if(proceso_extraido->estado==BLOCK){
-                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid_obtenido);
-                        //io_actual->estado = LIBRE;
-                        pasar_a_ready(proceso_extraido);
-                    }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
-                        log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid_obtenido);
-                        pasar_a_susp_ready(proceso_extraido);
-                    }
-                    
-
-                }else{
+                else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
