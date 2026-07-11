@@ -128,7 +128,7 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)list_find(cpus_conectadas,es_causante_compactacion);
                 pthread_mutex_unlock(&mtx_cpus);
-                if(cpu_obtenido!=NULL || cpu_obtenido->proceso_actual!=NULL){
+                if(cpu_obtenido!=NULL && cpu_obtenido->proceso_actual!=NULL){
                     cpu_obtenido->causante_compactacion=false;
                     enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
                 }else{

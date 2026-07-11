@@ -1,6 +1,53 @@
 #include "../include/handlers.h"
 
 
+void* atender_memory_stick (void* arg){
+    memory_stick_t* ms = (memory_stick_t*) arg;
+
+    while(1){
+        op_code codigo_operacion = recibir_operacion(ms->socket_ms);
+        
+        if (codigo_operacion == HANDSHAKE_ERROR) {
+            log_debug(logger, "Desconexión detectada en Memory Stick ID: %d", ms->memory_stick_id);
+            ms->estaActivo = false;
+            sem_post(&ms->sem_respuesta); 
+            ejecutar_bsod();
+            pthread_exit(NULL); 
+        }
+
+        switch(codigo_operacion){
+            case DATOS_LEIDOS:
+            {
+                t_buffer* buffer_respuesta = obtener_buffer(ms->socket_ms);
+                (void) leer_uint32_de_buffer(buffer_respuesta); //consimo el pid, no se usa
+                uint32_t length_lectura;
+                char* datos_leidos = leer_string_de_buffer(buffer_respuesta, &length_lectura);
+                log_debug(logger, "Datos leidos");
+                ms->buffer = datos_leidos;
+                ms->bytes_leidos = length_lectura;
+
+                liberar_buffer(buffer_respuesta);
+                sem_post(&ms->sem_respuesta);
+                break;
+            }
+            case DATOS_ESCRITOS:
+            {
+                t_buffer* buffer = obtener_buffer(ms->socket_ms);
+                ms->bytes_leidos = leer_uint32_de_buffer(buffer);
+                log_debug(logger, "Datos escritos");
+                liberar_buffer(buffer);
+                sem_post(&ms->sem_respuesta);
+                break;
+            }
+            default:
+                log_warning(logger, "Operacion no reconocida por el hilo de atencion de memory stick");
+                break;
+        }
+        
+    }
+    return NULL;
+}
+
 /**
  * @brief NO BLOQUEA MUTEX devuelve el ms de la lista que tiene esa direccion fisica, PARA USARLA RECORDA LOCKEAR EL MUTEX GLOBAL
  * 
@@ -11,6 +58,7 @@ memory_stick_t* obtener_stick_de_direccion (uint32_t dir_fisica){
     for(int i = 0; i < list_size(memoria_sistema->lista_memory_sticks); i++) {
         memory_stick_t* ms = list_get(memoria_sistema->lista_memory_sticks, i);
         if(dir_fisica >= ms->base && dir_fisica < (ms->base + ms->tamanio)) {
+            log_debug(logger, "Encontre la MS de ID:%d", ms->memory_stick_id);
             return ms;
         }
     }
@@ -39,37 +87,6 @@ void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lec
 }
 
 /**
- * @brief NO BLOQUEA MUTEX, recibe el paquete de datos leidos, retorna el sring de los datos leidos 
- * 
- * @param socket_cliente  
- * @param  bytes_leidos 
- * @return void* 
- */
-void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t pid){
-    op_code respuesta = recibir_operacion_y_validar(socket_cliente);
-    if(respuesta != DATOS_LEIDOS)
-    {
-        log_error(logger, "Se esperaba DATOS_LEIDOS y llego %d", respuesta);
-        ejecutar_bsod();
-        return NULL;
-    }
-    else{
-        t_buffer* buffer = obtener_buffer(socket_cliente);
-        uint32_t pid_recibido = leer_uint32_de_buffer(buffer); 
-        uint32_t length_lectura;
-        char* datos_leidos = leer_string_de_buffer(buffer, &length_lectura);
-
-        if(pid_recibido != pid){
-            log_error(logger, "PID incorrecto. Esperado: %u - Recibido: %u", pid, pid_recibido);
-            ejecutar_bsod();
-            }
-        if (bytes_leidos != NULL) *bytes_leidos = length_lectura;
-        liberar_buffer(buffer);
-        return datos_leidos;
-    }
-}
-
-/**
  * @brief bloquea mutex ms, no bloquea mutex mem_sistema, realiza la operacion lectura_datos y su recepcion
  * 
  * @param ms 
@@ -80,17 +97,26 @@ void* recibir_lectura_datos(int socket_cliente, uint32_t* bytes_leidos, uint32_t
  */
 void lectura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32_t dir_fisica_interna, uint32_t tamanio, void* buffer){
     pthread_mutex_lock(&ms->mutex_ms);
+    if (!ms->estaActivo) {
+        pthread_mutex_unlock(&ms->mutex_ms);
+        return;
+    }
     enviar_lectura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna);
-
-    uint32_t bytes_recibidos = 0;
-    void* datos_temporales = recibir_lectura_datos(ms->socket_ms, &bytes_recibidos, pid);
+    log_debug(logger, "lectura la escritura, espera respuesta");
+    sem_wait(&ms->sem_respuesta);
+    if (!ms->estaActivo) {
+        pthread_mutex_unlock(&ms->mutex_ms);
+        return;
+    }
+    
     //chequeo con los bytes recibidos y el tamaño
     uint32_t bytes_a_copiar;
-    if (bytes_recibidos < tamanio) bytes_a_copiar = bytes_recibidos;
+    if (ms->bytes_leidos < tamanio) bytes_a_copiar = ms->bytes_leidos;
     else bytes_a_copiar = tamanio;
 
-    memcpy(buffer, datos_temporales, bytes_a_copiar);
-    free(datos_temporales);
+    memcpy(buffer, ms->buffer, bytes_a_copiar);
+    free(ms->buffer);
+    ms->buffer = NULL;
 
     pthread_mutex_unlock(&ms->mutex_ms);
 }
@@ -107,7 +133,7 @@ void lectura_memory_stick_general(uint32_t pid, uint32_t direccion_fisica_inicia
     uint32_t bytes_pendientes = tamanio; //todo lo que debe leer
     uint32_t direccion_fisica_actual = direccion_fisica_inicial; //base desde la que comienza a leer
     uint32_t bytes_leidos = 0; //como contador
-
+    log_debug(logger, "Estoy por entrar al ciclo de lectura de ms");
     while (bytes_pendientes > 0) { //itera por si el segmento esta entre 2 ms distintos
         
         memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);
@@ -141,7 +167,7 @@ void lectura_memory_stick_general_mutex(uint32_t pid, uint32_t direccion_fisica_
     uint32_t bytes_pendientes = tamanio; //todo lo que debe leer
     uint32_t direccion_fisica_actual = direccion_fisica_inicial; //base desde la que comienza a leer
     uint32_t bytes_leidos = 0; //como contador
-
+    log_debug(logger, "Estoy por entrar al ciclo de lectura de ms");
     while (bytes_pendientes > 0) { //itera por si el segmento esta entre 2 ms distintos
         
         pthread_mutex_lock(&memoria_sistema->mutex);
@@ -199,16 +225,23 @@ void enviar_escritura_datos(int socket_cliente, uint32_t pid, uint32_t length_es
  */
 void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32_t dir_fisica_interna, uint32_t tamanio, void* payload){
     pthread_mutex_lock(&ms->mutex_ms);
-    enviar_escritura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna, payload);
-
-    op_code confirmacion = recibir_operacion_y_validar(ms->socket_ms);
-    if (confirmacion != DATOS_ESCRITOS) exit(EXIT_FAILURE); 
-    t_buffer* buffer = obtener_buffer (ms->socket_ms);
-    uint32_t pid_recibido = leer_uint32_de_buffer(buffer); 
-    if (pid_recibido != pid) {
-        log_error(logger, "me mandaron confirmacion de un pid equivocado");
+    if (!ms->estaActivo) {
+        pthread_mutex_unlock(&ms->mutex_ms);
+        return;
     }
-    liberar_buffer(buffer);
+    enviar_escritura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna, payload);
+    log_debug(logger, "escritura enviada, esperando respuesta");
+    sem_wait(&ms->sem_respuesta);
+    if (!ms->estaActivo) {
+        pthread_mutex_unlock(&ms->mutex_ms);
+        return;
+    }
+    if(ms->bytes_leidos == pid){
+        log_warning(logger, "El MS me envio un PID distinto");
+        pthread_mutex_unlock(&ms->mutex_ms);
+        return;
+    }
+
     pthread_mutex_unlock(&ms->mutex_ms);
 }
 
@@ -225,7 +258,7 @@ void escritura_memory_stick_general(uint32_t pid, uint32_t dir_fisica_inicial, u
     uint32_t bytes_pendientes = tamanio_total;
     uint32_t direccion_fisica_actual = dir_fisica_inicial;
     uint32_t bytes_procesados = 0;
-
+    log_debug(logger, "Estoy por entrar al ciclo de escritura de ms");
     while (bytes_pendientes > 0) {
         memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);    
         if (memory_stick_actual == NULL) exit(EXIT_FAILURE); 
@@ -260,7 +293,7 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
     uint32_t bytes_pendientes = tamanio_total;
     uint32_t direccion_fisica_actual = dir_fisica_inicial;
     uint32_t bytes_procesados = 0;
-
+    log_debug(logger, "Estoy por entrar al ciclo de escritura de ms");
     while (bytes_pendientes > 0) {
         pthread_mutex_lock(&memoria_sistema->mutex);
         memory_stick_t* memory_stick_actual = obtener_stick_de_direccion(direccion_fisica_actual);  
@@ -284,23 +317,8 @@ void escritura_memory_stick_general_mutex(uint32_t pid, uint32_t dir_fisica_inic
     log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica_inicial, tamanio_total);
 }
 
-
-op_code recibir_operacion_y_validar(int socket_ms){
-    op_code op = recibir_operacion(socket_ms);
-    if(op == HANDSHAKE_ERROR)
-    {
-        log_error(logger, "Se desconecto Memory Stick");
-        ejecutar_bsod();
-    }
-    return op;
-}
-
-
-
 void ejecutar_bsod()
 {
     log_error(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
     enviar_op_code_mutex(socket_kernel_scheduler, PRAY, mutex_envio_ks);
-    usleep(6000000);
-    exit(EXIT_FAILURE);
 }
