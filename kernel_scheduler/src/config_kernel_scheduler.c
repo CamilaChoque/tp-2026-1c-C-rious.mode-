@@ -19,6 +19,7 @@ char** queue_algorithms;
 char* queue_preemption;
 int rr_quantum;
 int suspension_timeout;
+int cpus_liberadas_por_compactacion;
 
 int cantidad_de_colas = 1;
 uint32_t pid_global=0;
