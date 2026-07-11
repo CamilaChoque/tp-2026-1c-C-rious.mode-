@@ -91,6 +91,7 @@ void recibir_memory_stick(int socket_kernel_memory)
     uint32_t len;
     nuevo_memory_stick->ip = leer_string_de_buffer(buffer, &len);
     nuevo_memory_stick->puerto = leer_string_de_buffer(buffer, &len);
+    nuevo_memory_stick->esta_activo = true;
 
     // --- CÁLCULO DE BASE GLOBAL (Bajo Mutex) ---
     pthread_mutex_lock(&g_mx_lista_memory_sticks); // Aseguramos consistencia de la lista
