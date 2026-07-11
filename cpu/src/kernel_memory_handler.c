@@ -1,5 +1,4 @@
 #include "../include/kernel_memory_handler.h"
-#include "kernel_memory_handler.h"
 
 /**
  * @brief Manejador de conexiones con el kernel memory.
