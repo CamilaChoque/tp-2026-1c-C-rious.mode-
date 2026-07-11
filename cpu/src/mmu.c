@@ -132,6 +132,16 @@ void ejecutar_sub_peticion_mmu(t_sub_peticion *sub, t_mmu_op operacion, void *bu
     // 5. Frenamos de forma sincrónica el flujo de la CPU hasta que la escucha de red
     // reciba la respuesta de este Stick específico (DATOS_LEIDOS u DATOS_ESCRITOS)
     sem_wait(&stick->sem_respuesta);
+
+    // Verificamos si nos despertaron por desconexión
+    if (!stick->esta_activo)
+    {
+        pthread_mutex_lock(&g_mx_logg);
+        log_error(logger, "MMU: Error de E/S. El Memory Stick se desconectó durante la operación.");
+        pthread_mutex_unlock(&g_mx_logg);
+        // Abortar operacion y retornar error de red o desalojo por error de hardware
+        return; 
+    }
 }
 
 void enviar_solicitudes_a_sticks(t_list *lista_sub_peticiones, t_mmu_op operacion, void *buffer_datos_total)

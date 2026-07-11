@@ -150,7 +150,7 @@ void enviar_KM(op_code operacion, void *arg)
 
         if (paquete != NULL)
         {
-            enviar_paquete(paquete, socket_kernel_memory);
+            enviar_a_memoria_protegido(paquete);
             eliminar_paquete(paquete);
         }
 }
@@ -218,4 +218,16 @@ void cargar_paquete_stdin(t_paquete *paquete, void *arg)
     t_cxt_std *contexto = (t_cxt_std *)arg;
     agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
+}
+
+uint64_t obtener_time_actual_ms(){
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC,&time);
+    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
+}
+
+void enviar_a_memoria_protegido(t_paquete* paquete){
+    pthread_mutex_lock(&mtx_socket_memoria);
+    enviar_paquete(paquete, socket_kernel_memory);
+    pthread_mutex_unlock(&mtx_socket_memoria);
 }

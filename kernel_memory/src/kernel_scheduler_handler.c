@@ -224,7 +224,7 @@ void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_li
         pthread_mutex_unlock(&mutex_procesos);
         pthread_mutex_unlock(&memoria_sistema->mutex);
         log_error(logger, "PID no encontrado");
-        enviar_op_code(socket_kernel_scheduler, HANDSHAKE_ERROR);
+        enviar_op_code_mutex(socket_kernel_scheduler, HANDSHAKE_ERROR, mutex_envio_ks);
         return;
     }
     while(list_size(pcb->tabla_de_segmentos) > 0)
@@ -274,13 +274,12 @@ void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){
 }
 
 void suspender_proceso_handler(uint32_t pid){
+    log_debug(logger, "inicia suspension");
     pthread_mutex_lock(&mutex_procesos);
     t_pcb_memoria *pcb = buscar_en_lista_por_pid(lista_procesos, pid);
-    //aca tendria que bloquear el mutex individual del proceso
-    pthread_mutex_unlock(&mutex_procesos);
-
     if(pcb==NULL) {
         log_error(logger, "No se encontro el pcb en la lista con pid %d", pid);
+        pthread_mutex_unlock(&mutex_procesos);
         return;
     }
     int tamanio_tabla_segmentos = list_size(pcb->tabla_de_segmentos);
@@ -288,25 +287,26 @@ void suspender_proceso_handler(uint32_t pid){
         segmento_t *segmento_actual = list_get(pcb->tabla_de_segmentos, i);
 
         void *buffer = malloc(segmento_actual->tamanio);
-        lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->tamanio, buffer);
-        enviar_segmento_a_swap(segmento_actual, buffer);       
-        free(buffer);
-        //no elimino de lista global dado que el bool esta_en_swap es true, el segmento sigue existiendo pero se sabe que esta en swap
+        if(buffer !=NULL){
+            lectura_memory_stick_general_mutex(pid, segmento_actual->base, segmento_actual->tamanio, buffer);
+            enviar_segmento_a_swap(segmento_actual, buffer);       
+            free(buffer);
+        }
     }
+    pthread_mutex_unlock(&mutex_procesos);
+    pthread_mutex_lock(&memoria_sistema->mutex);
     consolidar_huecos();
+    pthread_mutex_unlock(&memoria_sistema->mutex);
 }
 
 void desuspender_proceso_handler(uint32_t pid){
     pthread_mutex_lock(&mutex_procesos);
     t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_procesos, pid);
-    
     if (pcb == NULL) {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PID %d no encontrado para desuspender.\n", pid);
         return;
     }
-    //aca bloquearias el mutex individual
-    pthread_mutex_unlock(&mutex_procesos);
     bool exito_total = true;
 
     int tamanio_tabla_segmentos = list_size(pcb->tabla_de_segmentos);
@@ -320,6 +320,7 @@ void desuspender_proceso_handler(uint32_t pid){
             }
         }
     }
+    pthread_mutex_unlock(&mutex_procesos);
     op_code codigo = DES_SUSPENSION_OK;
     if(!exito_total) codigo = DES_SUSPENSION_NEGADA;
     enviar_paquete_con_pid_mutex (socket_kernel_scheduler, codigo, pid, mutex_envio_ks);

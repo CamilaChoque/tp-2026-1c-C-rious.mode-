@@ -34,11 +34,13 @@ void planificador_corto_plazo()
 {
     t_pcb* pcb;
     while(1) {
-        sem_wait(&sem_permitir_planificacion_CP);
-        sem_post(&sem_permitir_planificacion_CP);
 
         sem_wait(&sem_hay_proceso_ready);
         sem_wait(&sem_hay_cpus_libre);
+
+        //iniciamos la planificación ya que los primeros dos semaforos se cumplen
+        sem_wait(&sem_permitir_planificacion_CP);
+        sem_post(&sem_permitir_planificacion_CP);
         pcb = buscar_siguiente_proceso_CMN();
         if(pcb != NULL){ //si hay cpus libres vamos por aqui
                 ejecutar_algoritmo(pcb);        
@@ -148,11 +150,12 @@ void pasar_a_ready(t_pcb* pcb){
     
     pthread_mutex_lock(&mtx_colas_ready[indice_cola]);
     queue_push(colas_ready[indice_cola],pcb);
-    pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
-
+    log_debug(logger,"proceso %d fue insertado a la cola %d",pcb->pid,indice_cola);
     log_info(logger, "## (%d) Pasa del estado %s al estado %s", pcb->pid,
             estado_a_string(estado_anterior),
             estado_a_string(pcb->estado));
+    pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
+    
 
     if(strcmp(planification_algorithm,"CMN") == 0)
     {
@@ -217,7 +220,7 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer,(uint32_t)proceso->pid);
 
-    enviar_paquete(paquete, socket_kernel_memory);
+    enviar_a_memoria_protegido(paquete);
     eliminar_paquete(paquete);
 
     if(proceso->path_instrucciones != NULL)
@@ -267,7 +270,7 @@ void* contador_espera(void *arg){
 
 void cancelar_quantum(t_cpu* cpu)
 {
-    if (cpu != NULL && cpu->proceso_actual != NULL)
+    if (cpu != NULL && cpu->proceso_actual != NULL && cpu->h_quantum != 0)
     {
 
         char* algoritmo_actual = planification_algorithm;
@@ -281,6 +284,7 @@ void cancelar_quantum(t_cpu* cpu)
         {
             pthread_cancel(cpu->h_quantum);
             log_debug(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
+            cpu->h_quantum = 0; // Lo reseteamos
         }
     }
 
@@ -298,8 +302,8 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
         if(!queue_is_empty(colas_desalojados_compactacion[i]))
         {
             pcb_encontrado = (t_pcb*)queue_pop(colas_desalojados_compactacion[i]);
-            break;
             pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+            break;
         }
         else{
             pthread_mutex_unlock(&mtx_colas_desalojados[i]);

@@ -5,7 +5,8 @@
 
 
 void *atender_io(void *arg);
-void atender_siguiente_en_espera(op_code peticion);
+void liberar_io(t_io *io_actual);
+void atender_siguiente_en_espera(t_io *io_actual);
 
 
 #endif

@@ -7,7 +7,7 @@ void *atender_io(void *arg)
     t_io *io = (t_io *)arg;
     int socket = io->socket_fd;
 
-    log_debug(logger, "Se conecto io %d al kernel en socket %d",io->tipo, socket);
+    log_debug(logger, "Se conecto io %d al kernel en socket %d",io->tipo, socket); // Esto es necesario aun?
     pthread_mutex_lock(&mtx_ios);
     t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io, &socket);
     pthread_mutex_unlock(&mtx_ios);
@@ -35,7 +35,7 @@ void *atender_io(void *arg)
                 pthread_mutex_unlock(&mtx_block);
 
                 if(proceso_encontrado !=NULL && io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido){
-                    liberar_io(io_actual);
+                    atender_siguiente_en_espera(io_actual);
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
                     t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
@@ -63,9 +63,10 @@ void *atender_io(void *arg)
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
                 uint32_t pid_obtenido = recv_pid(socket);
+                
                 if(io_actual->proceso_actual->pid==pid_obtenido)
                 {
-                    liberar_io(io_actual);
+                    atender_siguiente_en_espera(io_actual);
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &io_actual->proceso_actual->pid);
                     pthread_mutex_unlock(&mtx_block);
@@ -139,28 +140,28 @@ void *atender_io(void *arg)
 }
 
 void liberar_io(t_io *io_actual){
-    if(io_actual->tipo == FIN_IO_STDIN || io_actual->tipo == FIN_IO_SLEEP || io_actual->tipo == FIN_IO_STDOUT){
-            io_actual->proceso_actual = NULL;
-            io_actual->estado = LIBRE;
-            atender_siguiente_en_espera(io_actual->tipo);
-    }
+    log_debug(logger,"La io %s se libera",cod_op_a_string(io_actual->tipo));
+    pthread_mutex_lock(&mtx_ios);
+    io_actual->estado=LIBRE;
+    io_actual->proceso_actual=NULL;
+    pthread_mutex_unlock(&mtx_ios);
 }
 
-void atender_siguiente_en_espera(op_code operacion_liberada)
-{
-
+void atender_siguiente_en_espera(t_io *io_actual){
     // buscamos al 1er proceso que este esperando esa peticion
     pthread_mutex_lock(&mtx_block);
-    t_pcb *proceso = extraer_elemento(l_block, por_operacion, &operacion_liberada);
+    t_pcb *proceso = extraer_elemento(l_block, por_operacion, &(io_actual->tipo));
     pthread_mutex_unlock(&mtx_block);
     if(proceso!=NULL){
-        enviar_IO(operacion_liberada, proceso->contexto_io);
-    }else{
+        log_debug(logger,"EL proceso %d es el siguiente en espera: %s",proceso->pid,cod_op_a_string(io_actual->tipo));
+        
         pthread_mutex_lock(&mtx_ios);
-        t_io *io_actual = (t_io*)obtener_elemento(ios_conectadas, por_io_id, &operacion_liberada);
+        io_actual->proceso_actual = proceso;
         pthread_mutex_unlock(&mtx_ios);
-        io_actual->estado=LIBRE;
-        io_actual->proceso_actual=NULL;
+        
+        enviar_IO((io_actual->tipo), proceso);
+
+    }else{
+        liberar_io(io_actual);
     }
-    
 }

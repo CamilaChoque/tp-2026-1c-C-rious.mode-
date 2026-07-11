@@ -124,7 +124,7 @@ t_paquete *pedir_syscall_io(char *registro_direccion_logica, char *registro_size
  */
 t_paquete *ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
 {
-    t_paquete *paquete = pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDOUT);
+    t_paquete *paquete = pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_IO_STDOUT);
     return paquete;
 }
 
@@ -136,7 +136,7 @@ t_paquete *ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
  */
 t_paquete *ejecutar_stdin(char *registro_direccion_logica, char *registro_size)
 {
-    t_paquete *paquete = pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDIN);
+    t_paquete *paquete = pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_IO_STDIN);
     return paquete;
 }
 
