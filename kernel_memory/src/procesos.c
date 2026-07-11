@@ -174,10 +174,22 @@ t_pcb_memoria *buscar_en_lista_por_pid(t_list *lista_procesos, uint32_t pid_busc
 t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
 {
     t_contexto *auxiliar = malloc(sizeof(t_contexto));
+    if(auxiliar==NULL){
+        log_error(logger, "fallo el malloc");
+        exit(EXIT_FAILURE);
+    }
     auxiliar->registros = malloc(sizeof(t_registros));
+    if(auxiliar->registros==NULL){
+        log_error(logger, "fallo el malloc");
+        exit(EXIT_FAILURE);
+    }
+    auxiliar->tabla_segmentos = malloc(sizeof(*(auxiliar->tabla_segmentos)));
+    if(auxiliar->tabla_segmentos==NULL){
+        log_error(logger, "fallo el malloc");
+        exit(EXIT_FAILURE);
+    }
     auxiliar->pid = pcb->pid;
     memcpy(auxiliar->registros, pcb->registros, sizeof(t_registros));
-    auxiliar->tabla_segmentos = malloc(sizeof(auxiliar->tabla_segmentos));
     auxiliar->tabla_segmentos->segmentos = crear_lista_segmentos_para_cpu(pcb->tabla_de_segmentos);
     return auxiliar;
 }

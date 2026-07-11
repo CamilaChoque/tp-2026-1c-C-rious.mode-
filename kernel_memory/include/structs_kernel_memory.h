@@ -71,6 +71,7 @@ typedef struct
     uint32_t cantidad_bloques;
     t_bitarray *bitmap_bloques;
     pthread_mutex_t mutex_bitmap; 
+    pthread_mutex_t mutex_envio;
 } swap_t;
 
 
