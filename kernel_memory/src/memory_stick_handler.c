@@ -78,8 +78,8 @@ void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lec
     t_paquete *paquete = crear_paquete(LEER_DATOS);
 
     agregar_uint32_a_buffer(buffer, pid);
-    agregar_uint32_a_buffer(buffer, tamanio_lectura);
     agregar_uint32_a_buffer(buffer, dir_base);
+    agregar_uint32_a_buffer(buffer, tamanio_lectura);
 
     paquete->buffer = buffer;
     enviar_paquete(paquete, socket_cliente);
@@ -206,8 +206,8 @@ void enviar_escritura_datos(int socket_cliente, uint32_t pid, uint32_t length_es
     t_paquete *paquete = crear_paquete(ESCRIBIR_DATOS);
 
     agregar_uint32_a_buffer(buffer, pid);
-    agregar_string_a_buffer(buffer, length_escritura, (char*) payload);
     agregar_uint32_a_buffer(buffer, dir_base);
+    agregar_string_a_buffer(buffer, length_escritura, (char*) payload);
 
     paquete->buffer = buffer;
     enviar_paquete(paquete, socket_cliente);
