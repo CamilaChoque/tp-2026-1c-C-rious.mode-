@@ -1,4 +1,4 @@
-#include "../include/kernel_memory_handler.h"
+#include "../include/configuraciones.h"
 
 /**
  * @brief Conecta al Kernel Scheduler.
@@ -142,13 +142,16 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
             log_error(logger, "Memory Stick ID %d desconectado o error de protocolo", memory_stick->memory_stick_id);
             pthread_mutex_unlock(&g_mx_logg);
             
-            pthread_mutex_lock(&g_mx_lista_memory_sticks);
-            // ts_eliminar_memory_stick limpia el elemento de la lista usando tu funcion segura
-            ts_eliminar_memory_stick(memory_stick); 
-            pthread_mutex_unlock(&g_mx_lista_memory_sticks);
-            
+            pthread_mutex_lock(&memory_stick->mx_stick);
+            memory_stick->esta_activo = false;
             close(memory_stick->socket);
-            liberar_memory_stick(memory_stick); // Libera ip, puerto y el struct
+            memory_stick->socket = -1;
+            pthread_mutex_unlock(&memory_stick->mx_stick);
+
+            sem_post(&memory_stick->sem_respuesta);
+
+            ts_eliminar_memory_stick(memory_stick); 
+            
             return NULL;
         }
     }
