@@ -57,6 +57,7 @@ extern pthread_mutex_t mtx_pid_nuevo;
 extern pthread_mutex_t mtx_fin_programa;
 extern pthread_mutex_t* mtx_colas_ready;
 extern pthread_mutex_t* mtx_colas_desalojados;
+extern pthread_mutex_t mtx_socket_memoria;
 
 extern sem_t sem_hay_cpus_libre;
 extern sem_t sem_hay_proceso_ready;
