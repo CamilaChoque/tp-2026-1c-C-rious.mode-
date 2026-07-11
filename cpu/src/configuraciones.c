@@ -1,4 +1,4 @@
-#include "../include/kernel_memory_handler.h"
+#include "../include/configuraciones.h"
 
 /**
  * @brief Conecta al Kernel Scheduler.
