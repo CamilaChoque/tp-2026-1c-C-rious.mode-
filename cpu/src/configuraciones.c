@@ -150,16 +150,28 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
             log_error(logger, "Memory Stick ID %d desconectado o error de protocolo", memory_stick->memory_stick_id);
             pthread_mutex_unlock(&g_mx_logg);
             
+            // 1. Quitar el stick de la lista global inmediatamente para evitar nuevas traducciones
+            ts_eliminar_memory_stick(memory_stick); 
+
+            // 2. Marcar como inactivo y guardar el socket localmente para cerrarlo bajo mutex
             pthread_mutex_lock(&memory_stick->mx_stick);
             memory_stick->esta_activo = false;
-            close(memory_stick->socket);
+            int socket_a_cerrar = memory_stick->socket;
             memory_stick->socket = -1;
             pthread_mutex_unlock(&memory_stick->mx_stick);
 
+            // 3. Cerrar la conexión física
+            if (socket_a_cerrar != -1) close(socket_a_cerrar);
+
+            // 4. Despertar al hilo MMU que pudiera estar esperando respuesta en este stick
             sem_post(&memory_stick->sem_respuesta);
 
-            ts_eliminar_memory_stick(memory_stick); 
-            
+            // 5. Esperar un breve lapso (ej. 10ms) para garantizar que el hilo MMU
+            // se haya despertado, leído el flag "esta_activo" y salido de la sección crítica
+            // antes de liberar la memoria (evitando Use-After-Free).
+            usleep(10000);
+            liberar_memory_stick(memory_stick);
+
             return NULL;
         }
     }
