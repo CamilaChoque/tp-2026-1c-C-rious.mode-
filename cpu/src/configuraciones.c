@@ -149,11 +149,8 @@ void *hilo_de_conexiones_memory_stick(void *argumento)
             pthread_mutex_lock(&g_mx_logg);
             log_error(logger, "Memory Stick ID %d desconectado o error de protocolo", memory_stick->memory_stick_id);
             pthread_mutex_unlock(&g_mx_logg);
-            
             ts_eliminar_memory_stick(memory_stick); 
             
-            close(memory_stick->socket);
-            liberar_memory_stick(memory_stick); // Libera ip, puerto y el struct
             return NULL;
         }
     }
