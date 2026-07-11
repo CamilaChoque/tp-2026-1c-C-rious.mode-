@@ -52,6 +52,7 @@ void ejecutar_proceso()
                     op_code oc_desalojo = g_respuesta_por_desalojo;
                     pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
                     t_paquete *respuesta_desalojo = crear_paquete(oc_desalojo);
+                    respuesta_desalojo->buffer = crear_buffer(sizeof(uint32t_));
                     agregar_uint32_a_buffer(respuesta_desalojo->buffer, pid);
                     enviar_paquete(respuesta_desalojo, socket_kernel_scheduler);
                     eliminar_paquete(respuesta_desalojo);
