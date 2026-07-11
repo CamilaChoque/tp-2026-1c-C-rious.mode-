@@ -42,6 +42,7 @@ typedef struct
     pthread_mutex_t mx_stick; /*!< Mutex del stick */
     sem_t sem_respuesta;      /*!< Semaforo para sincronizar las respuestas de los sticks */
     void *buffer_destino;     /*!< Buffer enviado a los sticks */
+    bool esta_activo;         /*!< Flag de memory stick activo */
 } t_memory_stick;
 
 void kernel_memory_handler(void);

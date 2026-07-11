@@ -33,7 +33,7 @@ void kernel_scheduler_handler()
 
                 pthread_t atender_ejecucion;
                 pthread_create(&atender_ejecucion, NULL, (void *)ejecutar_proceso, NULL);
-                pthread_join(atender_ejecucion, NULL);
+                pthread_detach(atender_ejecucion);
             }
             break;
         }
@@ -56,7 +56,7 @@ void kernel_scheduler_handler()
         case DESALOJAR_POR_PRIORIDAD:
         {
             pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
-            g_respuesta_por_desalojo = PROCESO_DESALOJADO_COMPACTACION;
+            g_respuesta_por_desalojo = PROCESO_DESALOJADO_PRIORIDAD;
             pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
             recibir_interrupcion(socket_kernel_scheduler);
             break;

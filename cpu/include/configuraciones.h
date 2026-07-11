@@ -4,6 +4,7 @@
 #include <commons/error.h>
 #include "../../utils/include/utils.h"
 #include "../../utils/include/serializacion.h"
+#include "kernel_memory_handler.h"
 
 extern int socket_kernel_scheduler;
 extern int socket_kernel_memory;
