@@ -201,35 +201,46 @@ void enviar_paquete_con_pid (int socket_cliente, op_code codigo, uint32_t pid){
  * @param lista_procesos
  */
 
-void finalizar_proceso_handler(int socket_kernel_scheduler, t_buffer *buffer, t_list *lista_procesos)
+void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_list *lista_procesos)
 {
     uint32_t pid = leer_uint32_de_buffer(buffer);
     t_pcb_memoria *pcb = NULL;
     int indice = -1;
+    pthread_mutex_lock(&memoria_sistema->mutex);
     pthread_mutex_lock(&mutex_procesos);
     int cantidad = list_size(lista_procesos);
-    for (int i = 0; i < cantidad; i++)
+    for(int i = 0; i < cantidad; i++)
     {
         t_pcb_memoria *actual = list_get(lista_procesos, i);
-        if (actual->pid == pid)
+        if(actual->pid == pid)
         {
             pcb = actual;
             indice = i;
             break;
         }
     }
-    if (pcb == NULL)
+    if(pcb == NULL)
     {
         pthread_mutex_unlock(&mutex_procesos);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
         log_error(logger, "PID no encontrado");
         enviar_op_code_mutex(socket_kernel_scheduler, HANDSHAKE_ERROR, mutex_envio_ks);
         return;
     }
+    while(list_size(pcb->tabla_de_segmentos) > 0)
+    {
+        segmento_t* segmento = list_remove(pcb->tabla_de_segmentos, 0);
+        liberar_segmento(segmento);
+    }
+    consolidar_huecos();
     list_remove(lista_procesos, indice);
     pthread_mutex_unlock(&mutex_procesos);
+    pthread_mutex_unlock(&memoria_sistema->mutex);
     destruir_proceso(pcb);
     log_debug(logger, "## PID: %d - Proceso Finalizado", pid);
 }
+
+
 
 void stdin_handler(int socket_cliente, t_buffer *buffer_stdin){
     uint32_t pid = leer_uint32_de_buffer(buffer_stdin);

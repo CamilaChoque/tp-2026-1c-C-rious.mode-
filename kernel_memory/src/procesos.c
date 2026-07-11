@@ -202,22 +202,36 @@ t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
 void destruir_proceso(t_pcb_memoria *pcb)
 {
     list_destroy_and_destroy_elements(pcb->instrucciones, free);
-    if (pcb->tabla_de_segmentos != NULL)
+
+    if(pcb->tabla_de_segmentos != NULL)
     {
-        int cantidad_segmentos = list_size(pcb->tabla_de_segmentos);
-        for (int i = 0; i < cantidad_segmentos; i++)
-        {
-            segmento_t *segmento = list_get(pcb->tabla_de_segmentos, i);
-            if (segmento->bloques_swap != NULL)
-            {
-                free(segmento->bloques_swap);
-            }
-        }
-        list_destroy_and_destroy_elements(pcb->tabla_de_segmentos, free);
+        list_destroy(pcb->tabla_de_segmentos);
     }
-    if(pcb->registros != NULL) free(pcb->registros);
-    if(pcb != NULL) free(pcb);
+    free(pcb->registros);
+    free(pcb);
 }
+
+void liberar_segmento(segmento_t* segmento)
+{
+    hueco_t* nuevo_hueco = crear_hueco(segmento->base, segmento->tamanio);
+    list_add(memoria_sistema->lista_huecos, nuevo_hueco);
+    liberar_memoria(segmento->tamanio);
+    eliminar_segmento_lista_global(segmento);
+    if(segmento->bloques_swap != NULL){
+        pthread_mutex_lock(&swap->mutex_bitmap);
+        for (int i = 0; i < segmento->cantidad_bloques_swap; i++){
+            int bloque_a_liberar = segmento->bloques_swap[i];
+            bitarray_clean_bit(swap->bitmap_bloques, bloque_a_liberar);
+        }
+        pthread_mutex_unlock(&swap->mutex_bitmap);
+        free(segmento->bloques_swap);
+    }
+    free(segmento);
+}
+
+
+
+
 
 cpu_t* inicializar_cpu(uint32_t id, int socket){
     cpu_t* cpu = malloc(sizeof(cpu_t));
