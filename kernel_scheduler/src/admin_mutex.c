@@ -29,6 +29,7 @@ void mutex_create(t_mutex* pedido){
 
     free(pedido);
 }
+
 void mutex_lock(t_mutex* pedido){
     
     //validamos el mutex
@@ -121,7 +122,7 @@ void mutex_unlock(t_mutex* pedido){
             
 void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solicitante){
     if(proceso_solicitante->prioridad_actual < proceso_del_mutex->prioridad_actual ){  //si solicitante es mayor prioridad   
-            guardar_prioridad_original(proceso_solicitante);   
+            guardar_prioridad_original(proceso_del_mutex);   
             cambiar_prioridad(proceso_del_mutex,proceso_solicitante->prioridad_actual);
     } else{
         log_debug(logger,"Resultado de aplicacion herencia: proceso_del_mutex %d no cambia su prioridad",proceso_del_mutex->pid);
