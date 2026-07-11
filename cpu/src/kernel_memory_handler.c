@@ -144,7 +144,7 @@ void ts_eliminar_memory_stick(t_memory_stick *memory_stick)
         return ms->memory_stick_id == memory_stick->memory_stick_id;
     }
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
-    list_remove_and_destroy_by_condition(lista_memory_sticks, (void *)memory_stick, (void *)_es_el_memory_stick);
+    list_remove_and_destroy_by_condition(lista_memory_sticks, (void *)_es_el_memory_stick, (void *)memory_stick);
     pthread_mutex_unlock(&g_mx_lista_memory_sticks);
 }
 
