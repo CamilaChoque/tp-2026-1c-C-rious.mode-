@@ -33,7 +33,7 @@ void kernel_scheduler_handler()
 
                 pthread_t atender_ejecucion;
                 pthread_create(&atender_ejecucion, NULL, (void *)ejecutar_proceso, NULL);
-                pthread_join(atender_ejecucion, NULL);
+                pthread_detach(atender_ejecucion);
             }
             break;
         }
