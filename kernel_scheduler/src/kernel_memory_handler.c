@@ -12,7 +12,7 @@ void *atender_memoria(void *arg)
     // socket_kernel_memory = socket;
     if(socket_kernel_memory != socket){
         log_debug(logger,"No se ingreso correctamente el socket kernel_memory");
-    return;
+        return NULL;
     }
     
     free(arg);
@@ -274,7 +274,7 @@ void actualizar_times_total_procesos(){
         t_pcb* bloqueado = list_iterator_next(bloqueados);
         if(bloqueado->estado==SUSP_BLOCK){
             bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
-            log_debug(logger,"El pid susp-ready %d tiene %d de tiempo_total_suspension",bloqueado->pid,bloqueado->tiempo_total_suspension);
+            log_debug(logger,"El pid susp-ready %d tiene %ld de tiempo_total_suspension",bloqueado->pid,bloqueado->tiempo_total_suspension);
         }
     }
     list_iterator_destroy(bloqueados);
