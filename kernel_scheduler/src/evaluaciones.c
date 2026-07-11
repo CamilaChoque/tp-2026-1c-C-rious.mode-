@@ -89,10 +89,10 @@ int obtener_indice(t_list* lista,bool(*condicion)(void*,void*),void* valor_busca
     return -1;
 }
 
-bool por_operacion(void* arg1, void* arg2){
+bool por_operacion_no_atendida(void* arg1, void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
     op_code operacion = *(op_code*)arg2;
-    return proceso->peticion_externa==operacion;
+    return (proceso->peticion_externa==operacion) && (!proceso->consumiendo_io);
 }
 bool por_mutex(void* arg1, void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
