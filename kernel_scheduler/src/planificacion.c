@@ -34,11 +34,13 @@ void planificador_corto_plazo()
 {
     t_pcb* pcb;
     while(1) {
-        sem_wait(&sem_permitir_planificacion_CP);
-        sem_post(&sem_permitir_planificacion_CP);
 
         sem_wait(&sem_hay_proceso_ready);
         sem_wait(&sem_hay_cpus_libre);
+
+        //iniciamos la planificación ya que los primeros dos semaforos se cumplen
+        sem_wait(&sem_permitir_planificacion_CP);
+        sem_post(&sem_permitir_planificacion_CP);
         pcb = buscar_siguiente_proceso_CMN();
         if(pcb != NULL){ //si hay cpus libres vamos por aqui
                 ejecutar_algoritmo(pcb);        
