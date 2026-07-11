@@ -145,9 +145,9 @@ void ts_eliminar_memory_stick(t_memory_stick *memory_stick)
         return ms->memory_stick_id == memory_stick->memory_stick_id;
     }
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
-    list_remove_by_condition(lista_memory_sticks, (void *)_es_el_memory_stick);
+    t_memory_stick *ms_remove = list_remove_by_condition(lista_memory_sticks, (void *)_es_el_memory_stick);
     pthread_mutex_unlock(&g_mx_lista_memory_sticks);
-}
+} 
 
 /**
  * @brief Obtiene el socket de un memory stick, si no existe lo conecta.
