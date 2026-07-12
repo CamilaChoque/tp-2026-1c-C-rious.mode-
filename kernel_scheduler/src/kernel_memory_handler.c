@@ -51,8 +51,7 @@ void *atender_memoria(void *arg)
                         log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
                     }
                     
-                }
-                else
+                }else
                 {
                     log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", pid);
                 }
@@ -132,13 +131,14 @@ void *atender_memoria(void *arg)
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)list_find(cpus_conectadas,es_causante_compactacion);
-                pthread_mutex_unlock(&mtx_cpus);
+                
                 if(cpu_obtenido!=NULL && cpu_obtenido->proceso_actual!=NULL){
                     cpu_obtenido->causante_compactacion=false;
                     enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
                 }else{
                     log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
                 }
+                pthread_mutex_unlock(&mtx_cpus);
                 sem_post(&sem_permitir_planificacion_LP);
                 sem_post(&sem_permitir_planificacion_CP);
 
@@ -172,13 +172,14 @@ void *atender_memoria(void *arg)
                 uint32_t pid_recibido = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
-                pthread_mutex_unlock(&mtx_cpus);
+                
                 if(cpu_obtenido!=NULL){
                     enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
                     log_debug(logger,"El pid volvio a la misma CPU(%d) a ejecutarse, el pid es: %d.",cpu_obtenido->socket,pid_recibido);
                 }else{
                     log_warning(logger,"La cpu buscada no está conectada para asignar proceso %d",pid_recibido);
                 }
+                pthread_mutex_unlock(&mtx_cpus);
                 
                 break;
             }
@@ -188,6 +189,7 @@ void *atender_memoria(void *arg)
                 uint32_t *ptr_pid = malloc(sizeof(uint32_t));
                 
                 *ptr_pid = pid_recibido;
+                //pthread_mutex_unlock(&mtx_);
                 list_add(pid_susp_evaluados, ptr_pid);
 
                 pthread_mutex_lock(&mtx_susp_ready);
