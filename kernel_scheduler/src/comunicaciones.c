@@ -5,21 +5,18 @@
 #include "../include/procesos.h"
 
 
-t_pcb* liberar_cpu(t_cpu *cpu_actual){
+void liberar_cpu(t_cpu *cpu_actual){
     if(cpu_actual!=NULL){
-        t_pcb *proceso_asociado = cpu_actual->proceso_actual;
         pthread_mutex_lock(&mtx_cpus);
         cpu_actual->estado = LIBRE;
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
         sem_post(&sem_hay_cpus_libre);
         log_debug(logger,"cpu liberada");
-        return proceso_asociado;
     }else{
         log_warning(logger,"No se recibió ninguna cpu para liberar");
         return NULL;
     }
-    
 }
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {

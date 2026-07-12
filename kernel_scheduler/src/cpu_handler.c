@@ -26,7 +26,7 @@ void *atender_cpu(void *arg)
         switch (cod_op)
         {
 
-            case SYSCALL_MUTEX_CREATE:
+            case SYSCALL_MUTEX_CREATE: //corregir en otra rama
             {
                 //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
                 t_mutex *contexto = recv_contexto_mutex(socket);
@@ -49,7 +49,7 @@ void *atender_cpu(void *arg)
                 break;
                 
             }
-            case SYSCALL_MUTEX_UNLOCK:
+            case SYSCALL_MUTEX_UNLOCK: //corregir en otra rama
             {
                 //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
 
@@ -132,7 +132,7 @@ void *atender_cpu(void *arg)
             {
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
-                pthread_mutex_ulock(&mtx_cpus);
+                pthread_mutex_unlock(&mtx_cpus);
 
                 liberar_cpu(cpu_actual);
                 t_cxt_sleep *contexto = recv_contexto_sleep(socket);
@@ -144,13 +144,17 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &(contexto->pid));
                 pthread_mutex_unlock(&mtx_exec);
+                if(proceso!=NULL){
+                    proceso->peticion_externa = IO_SLEEP;
+                    proceso->contexto_io = contexto;
+                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
 
-                proceso->peticion_externa = IO_SLEEP;
-                proceso->contexto_io = contexto;
-                log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-
-                enviar_IO(IO_SLEEP, proceso);
-                pasar_a_block(proceso);
+                    enviar_IO(IO_SLEEP, proceso);
+                    pasar_a_block(proceso);
+                }else{
+                    log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
+                }
+                
                 break;
             }
 
@@ -169,15 +173,18 @@ void *atender_cpu(void *arg)
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &(contexto->pid));
                 pthread_mutex_unlock(&mtx_exec);
-
-                proceso->peticion_externa = IO_STDIN;
-                proceso->contexto_io = contexto;
-                log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-                pthread_mutex_unlock(&mtx_cpus);
+                if(proceso!=NULL){
+                    proceso->peticion_externa = IO_STDIN;
+                    proceso->contexto_io = contexto;
+                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                    
+                    
+                    enviar_IO(IO_STDIN,proceso);
+                    pasar_a_block(proceso);
+                }else{
+                    log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
+                }
                 
-                
-                enviar_IO(IO_STDIN,proceso);
-                pasar_a_block(proceso);
                 break;
         }
 
@@ -437,7 +444,10 @@ void *atender_cpu(void *arg)
     
     //preparamos datos para liberarlo
     t_pcb *proceso_afectado=NULL;
-    if(cpu_actual->proceso_actual != NULL){ //Es un CPU que se esta desconectando teniendo un proceso asignado
+    pthread_mutex_lock(&mtx_cpus);
+    bool cpu_con_proc_asignado = cpu_actual->proceso_actual != NULL
+    pthread_mutex_unlock(&mtx_cpus);
+    if(cpu_con_proc_asignado){ //Es un CPU que se esta desconectando teniendo un proceso asignado
         uint32_t pid_afectado = cpu_actual->proceso_actual->pid;
         pthread_mutex_lock(&mtx_exec);
         proceso_afectado= extraer_elemento(l_exec,por_pid,&pid_afectado);
