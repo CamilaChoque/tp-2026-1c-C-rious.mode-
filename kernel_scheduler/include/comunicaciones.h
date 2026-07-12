@@ -44,7 +44,7 @@ typedef struct
     uint32_t prioridad_nuevo_proc;
 }t_cxt_init;
 
-void liberar_cpu(t_cpu *cpu_actual);
+t_pcb* liberar_cpu(t_cpu *cpu_actual); //libera la CPU y devuelve el proceso que tenía vinculado
 void enviar_IO(op_code operacion, t_pcb* proceso);
 void enviar_KM(op_code operacion, void *arg);
 

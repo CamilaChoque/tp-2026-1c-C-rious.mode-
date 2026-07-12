@@ -71,6 +71,7 @@ void *atender_cpu(void *arg)
             case SYSCALL_MUTEX_LOCK:
             {
                 liberar_cpu(cpu_actual);
+                
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -119,22 +120,20 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_SLEEP:
             {
-                t_pcb *proceso = cpu_actual->proceso_actual;
-
                 liberar_cpu(cpu_actual);
-                pthread_mutex_lock(&mtx_cpus);
-                cancelar_quantum(cpu_actual);
-                pthread_mutex_unlock(&mtx_cpus);
-
                 t_cxt_sleep *contexto = recv_contexto_sleep(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                t_pcb *proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_SLEEP;
                 proceso->contexto_io = contexto;
-
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                pthread_mutex_unlock(&mtx_cpus);
 
                 enviar_IO(IO_SLEEP, proceso);
                 pasar_a_block(proceso);
@@ -142,23 +141,22 @@ void *atender_cpu(void *arg)
             }
 
             case SYSCALL_IO_STDIN:
-            {
-                t_pcb *proceso = cpu_actual->proceso_actual;
-                
+            {   
                 liberar_cpu(cpu_actual);
-                pthread_mutex_lock(&mtx_cpus);
-                cancelar_quantum(cpu_actual);
-                pthread_mutex_unlock(&mtx_cpus);
-
-
                 t_cxt_std *contexto = recv_contexto_std(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                t_pcb *proceso = cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_STDIN;
                 proceso->contexto_io = contexto;
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                pthread_mutex_unlock(&mtx_cpus);
+                
                 
                 enviar_IO(IO_STDIN,proceso);
                 pasar_a_block(proceso);
@@ -167,22 +165,23 @@ void *atender_cpu(void *arg)
 
             case SYSCALL_IO_STDOUT:
             {   
-                t_pcb *proceso = cpu_actual->proceso_actual;
-                liberar_cpu(cpu_actual);
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
-
+                liberar_cpu(cpu_actual);
                 t_cxt_std *contexto = recv_contexto_std(socket);
                 if(contexto==NULL){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
                 }
+
+                pthread_mutex_lock(&mtx_cpus);
+                t_pcb *proceso =  cpu_actual->proceso_actual;
                 proceso->peticion_externa = IO_STDOUT;
                 proceso->contexto_io = contexto;
-
                 log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-
+                pthread_mutex_unlock(&mtx_cpus);
+                
                 enviar_KM(SYSCALL_IO_STDOUT,contexto);
 
                 pasar_a_block(proceso);
@@ -221,6 +220,7 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_EXIT:
             {
+                
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
