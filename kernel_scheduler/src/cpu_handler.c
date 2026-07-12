@@ -70,11 +70,11 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_MUTEX_LOCK:
             {
-                liberar_cpu(cpu_actual);
-                
                 pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
+                
+                liberar_cpu(cpu_actual);
 
                 t_mutex *contexto = recv_contexto_mutex(socket);
                 if(contexto==NULL){
@@ -85,9 +85,23 @@ void *atender_cpu(void *arg)
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
                 pthread_mutex_unlock(&mtx_exec);
 
-                cpu_actual->proceso_actual->uso_mutex=contexto->nombre;
-                mutex_lock(contexto);
-                log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                if(proceso!=NULL){
+                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                    free(contexto->proceso_actual); // Liberamos el cascarón vacío del malloc de red
+                    contexto->proceso_actual = proceso;
+                    mutex_lock(contexto);
+                }else {
+                    log_warning(logger, "El PID %d solicitó LOCK pero no se encuentra en l_exec (posible desalojo)", contexto->proceso_actual->pid);
+                    // Limpieza de seguridad
+                    free(contexto->proceso_actual);
+                    free(contexto->nombre);
+                    free(contexto);
+                }
+                //cpu_actual->proceso_actual->uso_mutex=contexto->nombre;
+
+                
+                
+                
                 break;
             }
             case SYSCALL_MEM_ALLOC:

@@ -44,7 +44,7 @@ void mutex_lock(t_mutex* pedido){
     //seguimos el flujo
     if(!mutex_requerido->habilitado){ //bloqueamos el proceso -> ya no esta en ejecucion
         pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);
+        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&(pedido->proceso_actual->pid));
         pthread_mutex_unlock(&mtx_exec);
 
         proceso_solicitante->estado = BLOCK;
