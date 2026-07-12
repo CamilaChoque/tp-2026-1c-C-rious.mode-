@@ -34,15 +34,22 @@ void mutex_lock(t_mutex* pedido){
     
     //validamos el mutex
     pthread_mutex_lock(&mtx_mutex); //bloqueado (1)
+    log_debug(logger,"Validando mutex pedido: \"%s\"...",pedido->nombre);
     t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
     if(mutex_requerido==NULL){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueamos (1)
         log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
         return;
+    }else{
+        log_debug(logger,"Validación aprobada: \"%s\" ",mutex_requerido->nombre);
     }
 
     //seguimos el flujo
-    if(!mutex_requerido->habilitado){ //bloqueamos el proceso -> ya no esta en ejecucion
+    if(!mutex_requerido->habilitado){ //si el mutex no esta habilitado -> esta siendo usado -> lo bloqueamos el proceso -> ya no esta en ejecucion
+        log_debug(logger,"Mutex ocupado, se bloquea al proceso %d",pedido->proceso_actual->pid);
+        pthread_mutex_lock(&mtx_exec);
+        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&(pedido->proceso_actual->pid));
+        pthread_mutex_unlock(&mtx_exec);
 
         pedido->proceso_actual->estado = BLOCK;
 
@@ -53,7 +60,11 @@ void mutex_lock(t_mutex* pedido){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo (1)
 
     }else{
-        t_pcb *proceso_solicitante = pedido->proceso_actual;
+        
+        pthread_mutex_lock(&mtx_exec);
+        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);
+        pthread_mutex_unlock(&mtx_exec);
+        log_debug(logger,"Mutex libre, proceso a asignar %d",proceso_solicitante->pid);
 
         //deshabilitamos y despachamos proceso
         mutex_requerido->habilitado=false; //no mando interrupcion xq quiero que la cpu siga ejecutando el proceso y para eso no le mando ninguna interrupcion
@@ -67,6 +78,7 @@ void mutex_lock(t_mutex* pedido){
 
 void mutex_unlock(t_mutex* pedido){
     //validamos el mutex
+    log_debug(logger,"Validando mutex pedido: \"%s\"...",pedido->nombre);
     pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
     t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
     
@@ -74,12 +86,15 @@ void mutex_unlock(t_mutex* pedido){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
         log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
         return;
+    }else{
+        log_debug(logger,"Validación aprobada: \"%s\" ",mutex_requerido->nombre);
     }
 
     //seguimos el flujo
     
     bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);    
     pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready al proceso_mutex
+    
     if(no_hay_bloqueados){
         log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
         mutex_requerido->habilitado=true;
@@ -116,6 +131,7 @@ void mutex_unlock(t_mutex* pedido){
 
             
 void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solicitante){
+    log_debug(logger,"Aplicando herencia de prioridades...");
     if(proceso_solicitante->prioridad_actual < proceso_del_mutex->prioridad_actual ){  //si solicitante es mayor prioridad   
             guardar_prioridad_original(proceso_del_mutex);   
             cambiar_prioridad(proceso_del_mutex,proceso_solicitante->prioridad_actual);
@@ -136,6 +152,7 @@ void cambiar_prioridad(t_pcb *proceso_actual, uint8_t prioridad_nueva){
 
 void guardar_prioridad_original(t_pcb *proceso){
     if(proceso->prioridad_original_reservada==-1){
+        log_debug(logger,"Primera vez que se aplica herencia al proceso %d, guardamos su prioridad",proceso->pid);
         proceso->prioridad_original_reservada = proceso->prioridad_actual; //para no perder su prioridad original
     }
 }
