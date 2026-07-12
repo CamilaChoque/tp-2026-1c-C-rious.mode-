@@ -445,7 +445,7 @@ void *atender_cpu(void *arg)
     //preparamos datos para liberarlo
     t_pcb *proceso_afectado=NULL;
     pthread_mutex_lock(&mtx_cpus);
-    bool cpu_con_proc_asignado = cpu_actual->proceso_actual != NULL
+    bool cpu_con_proc_asignado = cpu_actual->proceso_actual != NULL;
     pthread_mutex_unlock(&mtx_cpus);
     if(cpu_con_proc_asignado){ //Es un CPU que se esta desconectando teniendo un proceso asignado
         uint32_t pid_afectado = cpu_actual->proceso_actual->pid;

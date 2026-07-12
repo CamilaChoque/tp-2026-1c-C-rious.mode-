@@ -15,7 +15,6 @@ void liberar_cpu(t_cpu *cpu_actual){
         log_debug(logger,"cpu liberada");
     }else{
         log_warning(logger,"No se recibió ninguna cpu para liberar");
-        return NULL;
     }
 }
 void enviar_IO(op_code operacion, t_pcb* proceso)

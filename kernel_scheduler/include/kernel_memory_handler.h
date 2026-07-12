@@ -2,6 +2,7 @@
 #define KERNEL_MEMORY_HANDLER_H_
 
 #include <stdint.h>
+#include "../include/config_kernel_scheduler.h" 
 
 void *atender_memoria(void *arg);
 void enviar_desalojo_compactacion(void* arg);
