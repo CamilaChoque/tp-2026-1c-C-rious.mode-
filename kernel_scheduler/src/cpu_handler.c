@@ -321,6 +321,10 @@ void *atender_cpu(void *arg)
 
             case PROCESO_DESALOJADO_COMPACTACION:
             {
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
+
                 liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -346,7 +350,6 @@ void *atender_cpu(void *arg)
 
 
                 pthread_mutex_lock(&mtx_cpus);
-                cancelar_quantum(cpu_actual);
                 int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
                 int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -359,6 +362,10 @@ void *atender_cpu(void *arg)
             }
             case PROCESO_DESALOJADO_CORRUPCION:
             {
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
+
                 liberar_cpu(cpu_actual);
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -377,7 +384,6 @@ void *atender_cpu(void *arg)
 
                 //se hace aqui por la cpu constantemente ira mandandonos este opcode y es la manera de poder analizar si se estan desalojando todas. NO analizamos esto en PRAY xq solo recibimos el mensaje una vez
                 pthread_mutex_lock(&mtx_cpus);
-                cancelar_quantum(cpu_actual);
                 int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
                 int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
@@ -397,8 +403,9 @@ void *atender_cpu(void *arg)
             case SEGMENTATION_FAULT:
             {
                 
-                uint32_t pid_recibido = recv_pid(socket);
                 liberar_cpu(cpu_actual);
+                uint32_t pid_recibido = recv_pid(socket);
+                
                 if(pid_recibido==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     break;
