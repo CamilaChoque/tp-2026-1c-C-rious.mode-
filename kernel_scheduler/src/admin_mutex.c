@@ -43,11 +43,8 @@ void mutex_lock(t_mutex* pedido){
 
     //seguimos el flujo
     if(!mutex_requerido->habilitado){ //bloqueamos el proceso -> ya no esta en ejecucion
-        pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&(pedido->proceso_actual->pid));
-        pthread_mutex_unlock(&mtx_exec);
 
-        proceso_solicitante->estado = BLOCK;
+        pedido->proceso_actual->estado = BLOCK;
 
         queue_push(mutex_requerido->bloqueados,proceso_solicitante);
         //para herencia prioridades
@@ -56,10 +53,8 @@ void mutex_lock(t_mutex* pedido){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo (1)
 
     }else{
-        pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);
-        pthread_mutex_unlock(&mtx_exec);
-
+        t_pcb *proceso_solicitante = pedido->proceso_actual;
+        
         //deshabilitamos y despachamos proceso
         mutex_requerido->habilitado=false; //no mando interrupcion xq quiero que la cpu siga ejecutando el proceso y para eso no le mando ninguna interrupcion
         mutex_requerido->proceso_actual = proceso_solicitante;
