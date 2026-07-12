@@ -108,10 +108,13 @@ void ejecutar_RR(t_pcb* pcb)
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
     //el semaforo de cpu libres se desconto antes por el planif de corto plazo -> aca no descontamos la cant de cpus libres
         if(proceso!=NULL){
+
+            pthread_mutex_lock(&mtx_exec);
             estados_t estado_anterior = proceso->estado;
+            proceso->estado=EXECUTE;
+            pthread_mutex_unlock(&mtx_exec);
 
             pthread_mutex_lock(&mtx_cpus);
-            proceso->estado=EXECUTE;
             cpu_disponible->estado=OCUPADO;
             cpu_disponible->proceso_actual = proceso;
             pthread_mutex_unlock(&mtx_cpus);
@@ -132,8 +135,10 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
 }
 
 void pasar_a_ready(t_pcb* pcb){
+    pthread_mutex_lock(&mtx_ready);
     estados_t estado_anterior = pcb->estado;
     pcb->estado = READY;
+    pthread_mutex_unlock(&mtx_ready);
 
     int indice_cola = 0;
 
@@ -167,14 +172,14 @@ void pasar_a_ready(t_pcb* pcb){
 }
 
 void pasar_a_susp_ready(t_pcb* pcb){
+    pthread_mutex_lock(&mtx_susp_ready);
     estados_t estado_anterior = pcb->estado;
     pcb->estado = SUSP_READY;
+    pthread_mutex_unlock(&mtx_susp_ready);
 
     pthread_mutex_lock(&mtx_susp_ready);
     list_add(l_susp_ready,pcb);
     pthread_mutex_unlock(&mtx_susp_ready);
-
-    //sem_post(&sem_hay_proceso_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado %s",
             pcb->pid,
@@ -184,15 +189,20 @@ void pasar_a_susp_ready(t_pcb* pcb){
 
 
 void pasar_a_block(t_pcb* proceso){
+
+    pthread_mutex_lock(&mtx_block);
     estados_t estado_anterior = proceso->estado;
     proceso->estado=BLOCK;
+    pthread_mutex_unlock(&mtx_block);
     
     pthread_mutex_lock(&mtx_block);
     list_add(l_block,proceso);
     pthread_mutex_unlock(&mtx_block);
 
+    pthread_mutex_lock(&mtx_block);
     pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
-    pthread_detach(proceso->h_espera);
+    pthread_detach(proceso->h_espera); //en el reporte no decia de un mtx aca, pero siendo que contador_espera es algo que se usara por otros procesos, y no lleva un mtx interno, preferi ponerle mtx, aunque una mejor implementacion seria dejarlo dentro, a tomar en cuenta
+    pthread_mutex_unlock(&mtx_block);
 
     sem_post(&sem_hay_proceso_block);
     log_info(logger,"## (%d) Pasa del estado %s al estado %s",
@@ -202,8 +212,11 @@ void pasar_a_block(t_pcb* proceso){
 }
 
 void pasar_a_susp_block(t_pcb* proceso){
+
+    pthread_mutex_lock(&mtx_susp_block);
     estados_t estado_anterior = proceso->estado;
     proceso->estado=SUSP_BLOCK;
+    pthread_mutex_unlock(&mtx_susp_block);
 
     enviar_KM(SUSPENDER_PROCESO,&(proceso->pid));
     proceso->tiempo_ingreso_suspension = obtener_time_actual_ms();
@@ -211,7 +224,10 @@ void pasar_a_susp_block(t_pcb* proceso){
 }
 
 void pasar_a_exit(t_pcb* proceso, char* motivo){
+    
+    pthread_mutex_unlock(&mtx_exit);
     proceso->estado = EXIT;
+    pthread_mutex_unlock(&mtx_exit);
 
     log_info(logger, "## (%d) Pasa al estado de %s ",proceso->pid,estado_a_string(proceso->estado));
     log_info(logger,"## (%d) Finalizó su ejecucion con motivo de %s",proceso->pid,motivo);
