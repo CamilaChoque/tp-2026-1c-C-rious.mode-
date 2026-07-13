@@ -76,7 +76,7 @@ void mutex_unlock(t_mutex* pedido){
     //validamos el mutex
     log_debug(logger,"Validando mutex pedido: \"%s\"...",pedido->nombre);
     pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
-    t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
+    t_mutex *mutex_requerido = (t_mutex*)obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
     
     if(mutex_requerido==NULL){
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
