@@ -7,13 +7,15 @@
 t_list* l_mutex_syscall;
 
 void mutex_create(t_mutex* pedido){
-    log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", pedido->proceso_actual->pid, pedido->nombre);
+    log_debug(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", pedido->proceso_actual->pid, pedido->nombre);
     
     pthread_mutex_lock(&mtx_mutex);
     t_mutex *mutex_existente = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
     pthread_mutex_unlock(&mtx_mutex);
     if(mutex_existente==NULL){
+        log_debug(logger,"Creando mutex pedido...");
         t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
+        memset(nuevo_mutex, 0, sizeof(t_mutex));
         nuevo_mutex->nombre = malloc(strlen(pedido->nombre)+1);
         strcpy(nuevo_mutex->nombre, pedido->nombre);
         nuevo_mutex->habilitado = true;
