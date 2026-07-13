@@ -43,12 +43,13 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
     g_memory = malloc(g_memory_size);
+    
+    // Inicializo mutex
+    pthread_mutex_init(&mx_memoria, NULL);
 
     // Conecto con el kernel memory
     conectar_kernel_memory();
 
-    // Inicializo mutex
-    pthread_mutex_init(&mx_memoria, NULL);
 
     // Inicio servidor para esperara a los cpus
     iniciar_servidor_memory_stick();
