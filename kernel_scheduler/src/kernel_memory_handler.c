@@ -1,7 +1,6 @@
 
 #include "../include/kernel_memory_handler.h"
 #include "../include/comunicaciones.h"
-#include "../include/config_kernel_scheduler.h" 
 #include "../include/evaluaciones.h"
 #include "../include/planificacion.h"
 
@@ -51,8 +50,7 @@ void *atender_memoria(void *arg)
                         log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
                     }
                     
-                }
-                else
+                }else
                 {
                     log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", pid);
                 }
@@ -132,13 +130,14 @@ void *atender_memoria(void *arg)
                 //el proceso-solicitante lo ubicamos al mismo CPU que pidió a syscall
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)list_find(cpus_conectadas,es_causante_compactacion);
-                pthread_mutex_unlock(&mtx_cpus);
+                
                 if(cpu_obtenido!=NULL && cpu_obtenido->proceso_actual!=NULL){
                     cpu_obtenido->causante_compactacion=false;
                     enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
                 }else{
                     log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
                 }
+                pthread_mutex_unlock(&mtx_cpus);
                 sem_post(&sem_permitir_planificacion_LP);
                 sem_post(&sem_permitir_planificacion_CP);
 
@@ -166,19 +165,21 @@ void *atender_memoria(void *arg)
                 }
 
                 list_destroy(cpu_ocupadas);
+                break;
             }
             case SEGMENTO_CREADO:
             case SEGMENTO_ELIMINADO:{
                 uint32_t pid_recibido = recv_pid(socket);
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
-                pthread_mutex_unlock(&mtx_cpus);
+                
                 if(cpu_obtenido!=NULL){
                     enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
                     log_debug(logger,"El pid volvio a la misma CPU(%d) a ejecutarse, el pid es: %d.",cpu_obtenido->socket,pid_recibido);
                 }else{
                     log_warning(logger,"La cpu buscada no está conectada para asignar proceso %d",pid_recibido);
                 }
+                pthread_mutex_unlock(&mtx_cpus);
                 
                 break;
             }
@@ -188,16 +189,17 @@ void *atender_memoria(void *arg)
                 uint32_t *ptr_pid = malloc(sizeof(uint32_t));
                 
                 *ptr_pid = pid_recibido;
+                pthread_mutex_lock(&mtx_los_evaluados);
                 list_add(pid_susp_evaluados, ptr_pid);
-
-                pthread_mutex_lock(&mtx_susp_ready);
-                bool todavia_falta_evaluar = list_size(pid_susp_evaluados)<list_size(l_susp_ready);
-                pthread_mutex_unlock(&mtx_susp_ready);
-                if(todavia_falta_evaluar){
+                pthread_mutex_unlock(&mtx_los_evaluados);
+                
+                if(todavia_falta_evaluar()){
                     evaluar_el_siguiente_desuspendido(); //evalua hasta que haya alguno sino no pasa nada
                 }else{
                     //si se rechazan todos
+                    pthread_mutex_lock(&mtx_los_evaluados);
                     list_clean_and_destroy_elements(pid_susp_evaluados, free);
+                    pthread_mutex_unlock(&mtx_los_evaluados);
                 }
                 break;
             }
@@ -207,7 +209,10 @@ void *atender_memoria(void *arg)
                 t_pcb *proceso = extraer_elemento(l_susp_ready, por_pid, &pid_recibido);
                 pthread_mutex_unlock(&mtx_susp_ready);
                 pasar_a_ready(proceso); 
+                
+                pthread_mutex_lock(&mtx_los_evaluados);
                 list_clean_and_destroy_elements(pid_susp_evaluados, free);
+                pthread_mutex_unlock(&mtx_los_evaluados);
                 break;
             }
             case MEMORIA_INSUFICIENTE:{
@@ -215,6 +220,7 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
                 pthread_mutex_unlock(&mtx_cpus);
+
                 if(cpu_obtenido!=NULL){
                     pasar_a_exit(cpu_obtenido->proceso_actual,"OUT_OF_MEMORY");
                     liberar_cpu(cpu_obtenido);
@@ -246,12 +252,16 @@ void enviar_desalojo_corrupcion(void* arg){
 
 void evaluar_el_siguiente_desuspendido(){
     actualizar_times_total_procesos(); //frenamos cuanto tiempo han estado suspendidos ahora
+    
+    pthread_mutex_lock(&mtx_susp_ready); //bloqueo
     if(!list_is_empty(l_susp_ready)){
-        pthread_mutex_lock(&mtx_susp_ready);
+        
         t_list *procesos_no_evaluados = list_filter(l_susp_ready,no_fue_evaluado);
 
-
+        pthread_mutex_lock(&mtx_los_evaluados);
         t_pcb* proceso_obtenido = (t_pcb*)list_get_minimum(procesos_no_evaluados,el_de_mayor_prioridad);
+        pthread_mutex_unlock(&mtx_los_evaluados);
+        
         //evaluamos si la prioridad de este existe repetidos
         t_list *con_misma_prioridad = filtrar_misma_prioridad(l_susp_ready,proceso_obtenido->prioridad_actual);
 
@@ -260,11 +270,15 @@ void evaluar_el_siguiente_desuspendido(){
             proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
             //el proceso no se extrae hasta confirmar que se puede
         }
-        pthread_mutex_unlock(&mtx_susp_ready);
-        enviar_KM(DES_SUSPENDER_PROCESO,&(proceso_obtenido->pid)); 
+        uint32_t pid_desuspender = proceso_obtenido->pid;
+        pthread_mutex_unlock(&mtx_susp_ready); //desbloqueo(1)
+        enviar_KM(DES_SUSPENDER_PROCESO,&pid_desuspender); 
+        
         //los elementos tienen referendica a l_susp_ready -> solo destruimos la lista y no los elementos
         list_destroy(procesos_no_evaluados);
         list_destroy(con_misma_prioridad);
+    }else{
+        pthread_mutex_unlock(&mtx_susp_ready); //desbloqueo(2)
     }
 
 }
@@ -286,3 +300,14 @@ void actualizar_times_total_procesos(){
     pthread_mutex_unlock(&mtx_block);
 }
 
+bool todavia_falta_evaluar(){
+    pthread_mutex_lock(&mtx_los_evaluados);
+    int cant_suspendidos_evaluados = list_size(pid_susp_evaluados);
+    pthread_mutex_unlock(&mtx_los_evaluados);
+
+    pthread_mutex_lock(&mtx_susp_ready);
+    int cant_suspendidos_listos = list_size(l_susp_ready);
+    pthread_mutex_unlock(&mtx_susp_ready);
+
+    return cant_suspendidos_evaluados<cant_suspendidos_listos;
+}

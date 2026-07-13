@@ -12,8 +12,10 @@ void liberar_cpu(t_cpu *cpu_actual){
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
         sem_post(&sem_hay_cpus_libre);
+        log_debug(logger,"cpu liberada");
+    }else{
+        log_warning(logger,"No se recibió ninguna cpu para liberar");
     }
-    log_debug(logger,"cpu liberada");
 }
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {

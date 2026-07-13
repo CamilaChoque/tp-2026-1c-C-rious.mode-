@@ -7,13 +7,15 @@
 t_list* l_mutex_syscall;
 
 void mutex_create(t_mutex* pedido){
-    log_info(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", pedido->proceso_actual->pid, pedido->nombre);
+    log_debug(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", pedido->proceso_actual->pid, pedido->nombre);
     
     pthread_mutex_lock(&mtx_mutex);
     t_mutex *mutex_existente = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
     pthread_mutex_unlock(&mtx_mutex);
     if(mutex_existente==NULL){
+        log_debug(logger,"Creando mutex pedido...");
         t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
+        memset(nuevo_mutex, 0, sizeof(t_mutex));
         nuevo_mutex->nombre = malloc(strlen(pedido->nombre)+1);
         strcpy(nuevo_mutex->nombre, pedido->nombre);
         nuevo_mutex->habilitado = true;
@@ -45,12 +47,9 @@ void mutex_lock(t_mutex* pedido){
     }
 
     //seguimos el flujo
+    t_pcb *proceso_solicitante = pedido->proceso_actual;
     if(!mutex_requerido->habilitado){ //si el mutex no esta habilitado -> esta siendo usado -> lo bloqueamos el proceso -> ya no esta en ejecucion
         log_debug(logger,"Mutex ocupado, se bloquea al proceso %d",pedido->proceso_actual->pid);
-        pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&(pedido->proceso_actual->pid));
-        pthread_mutex_unlock(&mtx_exec);
-
         proceso_solicitante->estado = BLOCK;
 
         queue_push(mutex_requerido->bloqueados,proceso_solicitante);
@@ -59,11 +58,8 @@ void mutex_lock(t_mutex* pedido){
         aplicar_herencia_prioridades(proceso_del_mutex,proceso_solicitante);
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo (1)
 
-    }else{
+    }else{ //mutex es libre
         
-        pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);
-        pthread_mutex_unlock(&mtx_exec);
         log_debug(logger,"Mutex libre, proceso a asignar %d",proceso_solicitante->pid);
 
         //deshabilitamos y despachamos proceso
@@ -92,9 +88,8 @@ void mutex_unlock(t_mutex* pedido){
 
     //seguimos el flujo
     
-    bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);    
-    pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready al proceso_mutex
-    
+    bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);
+    t_pcb* proceso_a_ready = mutex_requerido->proceso_actual;
     if(no_hay_bloqueados){
         log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
         mutex_requerido->habilitado=true;
@@ -115,7 +110,7 @@ void mutex_unlock(t_mutex* pedido){
         t_pcb *proceso_solicitante = queue_pop(mutex_requerido->bloqueados);
         //evaluamos si este solicitante tiene una mayor prioridad o hay algun otro p/luego aplicar herencia
         t_pcb *proceso_mayor_prioridad = proc_prioridad_maxima(mutex_requerido);
-        
+        log_debug(logger,"Proceso mayor prioridad pid: %d",proceso_mayor_prioridad->pid);
         aplicar_herencia_prioridades(proceso_solicitante,proceso_mayor_prioridad);
 
         //deshabilitamos y despachamos proceso
@@ -126,15 +121,16 @@ void mutex_unlock(t_mutex* pedido){
         pasar_a_ready(proceso_solicitante);
         
     }
-    
+
+    pasar_a_ready(proceso_a_ready); //como le hizo unlock lo paso a ready al proceso_mutex   luego de hace todo el trámite de herencia 
 }
 
             
 void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solicitante){
-    log_debug(logger,"Aplicando herencia de prioridades...");
     if(proceso_solicitante->prioridad_actual < proceso_del_mutex->prioridad_actual ){  //si solicitante es mayor prioridad   
-            guardar_prioridad_original(proceso_del_mutex);   
-            cambiar_prioridad(proceso_del_mutex,proceso_solicitante->prioridad_actual);
+        log_debug(logger,"Aplicando herencia de prioridades...");
+        guardar_prioridad_original(proceso_del_mutex);   
+        cambiar_prioridad(proceso_del_mutex,proceso_solicitante->prioridad_actual);
     } else{
         log_debug(logger,"Resultado de aplicacion herencia: proceso_del_mutex %d no cambia su prioridad",proceso_del_mutex->pid);
     }
