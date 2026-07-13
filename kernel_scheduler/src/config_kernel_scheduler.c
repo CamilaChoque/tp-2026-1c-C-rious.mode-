@@ -46,6 +46,7 @@ pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
+pthread_mutex_t mtx_los_evaluados;
 
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
@@ -238,6 +239,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_ios, NULL);
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
     pthread_mutex_init(&mtx_socket_memoria, NULL);
+    pthread_mutex_init(&mtx_los_evaluados, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);

@@ -12,27 +12,32 @@ void liberar_cpu(t_cpu *cpu_actual){
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
         sem_post(&sem_hay_cpus_libre);
+        log_debug(logger,"cpu liberada");
+    }else{
+        log_warning(logger,"No se recibió ninguna cpu para liberar");
     }
-    log_debug(logger,"cpu liberada");
 }
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {
     pthread_mutex_lock(&mtx_ios);           
-    t_io *io_indicada = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion);                            
+    t_io *io_pedida = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion);                            
     pthread_mutex_unlock(&mtx_ios);
-    if(io_indicada==NULL){
+    if(io_pedida==NULL){
         log_warning(logger, "no hay IO %s disponible para enviar mensaje",cod_op_a_string(operacion));
         return;
     }
 
-    if (io_indicada->estado==LIBRE)
-    {
-        pthread_mutex_lock(&mtx_ios);
-        io_indicada->proceso_actual = proceso;
-        proceso->consumiendo_io=true;
-        io_indicada->estado = OCUPADO;
-        pthread_mutex_unlock(&mtx_ios);
+    pthread_mutex_lock(&mtx_ios);           
+    bool esta_libre = io_pedida->estado==LIBRE;                            
+    pthread_mutex_unlock(&mtx_ios);
 
+    if (esta_libre){
+        pthread_mutex_lock(&mtx_ios);
+        io_pedida->proceso_actual = proceso;
+        proceso->consumiendo_io=true;
+        io_pedida->estado = OCUPADO;
+        pthread_mutex_unlock(&mtx_ios);
+        
         t_paquete *paquete = crear_paquete(operacion);
 
         switch (operacion)
@@ -69,12 +74,12 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 eliminar_paquete(paquete);
                 return;
         }
-        enviar_paquete(paquete, io_indicada->socket_fd);
+        enviar_paquete(paquete, io_pedida->socket_fd);
         eliminar_paquete(paquete);
     }
     else
     {
-        log_warning(logger, "IO solicitada está ocupada");
+        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",proceso->pid);
         return;
     }
 }
@@ -140,8 +145,8 @@ void enviar_KM(op_code operacion, void *arg)
             break; //Puse este break porque sino ejecuta todos los cambios pero sigue leyendo y pasa a validar_compactacion
         }
         case VALIDAR_COMPACTACION:{
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
+            paquete = NULL;
+            send(socket_kernel_memory,&operacion,sizeof(op_code),0); 
             log_info(logger,"## Inicio de compactación");
             break;
         }
