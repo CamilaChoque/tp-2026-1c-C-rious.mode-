@@ -39,6 +39,7 @@ void *atender_io(void *arg)
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
                     t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
+                    memset(pedido, 0, sizeof(t_pedido_km));
                     pedido->pid = pid_obtenido;
                     pedido->caracteres_leidos = recv_string(socket);
                     pedido->direc_fisica = contexto_del_proceso->direc_fisica;
@@ -89,6 +90,7 @@ void *atender_io(void *arg)
                     if(proceso_extraido->estado==BLOCK){
                         log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid_obtenido);
                         //io_actual->estado = LIBRE;
+                        proceso_extraido->consumiendo_io=false;
                         pasar_a_ready(proceso_extraido);
                     }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
                         log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid_obtenido);
@@ -120,30 +122,35 @@ void *atender_io(void *arg)
         
         //preparamos datos para liberarlo
         t_pcb *proceso_afectado=NULL;
-        if(io_actual->proceso_actual != NULL){ //por si se descontecto sin tener un proceso asignaod
+        pthread_mutex_lock(&mtx_ios);
+        bool io_tiene_proc_asignado = io_actual->proceso_actual != NULL;
+        pthread_mutex_unlock(&mtx_ios);
+
+        if(io_tiene_proc_asignado){ 
             uint32_t pid_afectado = io_actual->proceso_actual->pid;
             pthread_mutex_lock(&mtx_block);
             proceso_afectado= extraer_elemento(l_block,por_pid,&pid_afectado);
             pthread_mutex_unlock(&mtx_block);
+            if(proceso_afectado != NULL)
+            {
+                pasar_a_exit(proceso_afectado,"desconexión de io");
+                
+            }else{
+                log_warning(logger,"El proceso no esta en la lista de bloqueados");
+            }
         }
-        if(proceso_afectado != NULL)
-        {
-            pthread_mutex_lock(&mtx_ios);
-            t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,io_actual);
-            pthread_mutex_unlock(&mtx_ios);
+        pthread_mutex_lock(&mtx_ios);
+        t_io* io_desconectada= extraer_elemento(ios_conectadas,por_io,io_actual);
+        pthread_mutex_unlock(&mtx_ios);
 
-            free(io_desconectada);
-            pasar_a_exit(proceso_afectado,"desconexión de io");
-            close(socket);
-        }
-        else{
-            log_warning(logger,"El proceso no esta en la lista de bloqueados");
-        }
+        free(io_desconectada);
+        close(socket);
+        
         return NULL;
 }
 
 void liberar_io(t_io *io_actual){
-    log_debug(logger,"La io %s se libera",cod_op_a_string(io_actual->tipo));
+    log_debug(logger,"La io %s se libera, deja el pid %d",cod_op_a_string(io_actual->tipo),io_actual->proceso_actual->pid);
     pthread_mutex_lock(&mtx_ios);
     io_actual->estado=LIBRE;
     io_actual->proceso_actual=NULL;
@@ -151,8 +158,9 @@ void liberar_io(t_io *io_actual){
 }
 
 void atender_siguiente_en_espera(t_io *io_actual){
-    
+    pthread_mutex_lock(&mtx_ios);
     op_code operacion = io_actual->tipo;
+    pthread_mutex_unlock(&mtx_ios);
     liberar_io(io_actual);
     // buscamos al 1er proceso que este esperando esa peticion
     pthread_mutex_lock(&mtx_block);
