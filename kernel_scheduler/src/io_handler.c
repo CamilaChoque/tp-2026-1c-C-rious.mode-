@@ -76,7 +76,7 @@ void *atender_io(void *arg)
                     restaurar_proceso_consumidor(proceso_consumidor);
                     
                 }else{
-                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_consumidor);
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_consumidor);
                     pthread_mutex_unlock(&mtx_block);
@@ -172,6 +172,6 @@ void restaurar_proceso_consumidor(t_pcb *proceso_consumidor){
             pasar_a_susp_ready(proceso_consumidor);
         }
     }else{
-        log_warning(logger,"el proceso %d no está en l_block");
+        log_warning(logger,"el proceso no está en l_block");
     }
 }
