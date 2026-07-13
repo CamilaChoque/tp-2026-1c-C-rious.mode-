@@ -1,4 +1,6 @@
 #include "../include/server.h"
+#include "../include/configuraciones.h"
+#include "../include/datos.h"
 
 /**
  * @brief Inicia el servidor de Memory Stick para esperar conexiones de los CPUs
