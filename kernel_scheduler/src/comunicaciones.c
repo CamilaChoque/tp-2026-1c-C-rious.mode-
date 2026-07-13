@@ -142,8 +142,8 @@ void enviar_KM(op_code operacion, void *arg)
             break; //Puse este break porque sino ejecuta todos los cambios pero sigue leyendo y pasa a validar_compactacion
         }
         case VALIDAR_COMPACTACION:{
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
+            paquete = NULL;
+            send(socket_cliente,&operacion,sizeof(op_code),0); 
             log_info(logger,"## Inicio de compactación");
             break;
         }
