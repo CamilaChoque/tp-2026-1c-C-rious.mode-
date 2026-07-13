@@ -47,25 +47,19 @@ void mutex_lock(t_mutex* pedido){
     }
 
     //seguimos el flujo
+    t_pcb *proceso_solicitante = pedido->proceso_actual;
     if(!mutex_requerido->habilitado){ //si el mutex no esta habilitado -> esta siendo usado -> lo bloqueamos el proceso -> ya no esta en ejecucion
         log_debug(logger,"Mutex ocupado, se bloquea al proceso %d",pedido->proceso_actual->pid);
-        pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&(pedido->proceso_actual->pid));
-        pthread_mutex_unlock(&mtx_exec);
+        proceso_solicitante->estado = BLOCK;
 
-        pedido->proceso_actual->estado = BLOCK;
-
-        queue_push(mutex_requerido->bloqueados,pedido->proceso_actual);
+        queue_push(mutex_requerido->bloqueados,proceso_solicitante);
         //para herencia prioridades
         t_pcb *proceso_del_mutex = mutex_requerido->proceso_actual;
-        aplicar_herencia_prioridades(proceso_del_mutex,pedido->proceso_actual);
+        aplicar_herencia_prioridades(proceso_del_mutex,proceso_solicitante);
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo (1)
 
-    }else{
+    }else{ //mutex es libre
         
-        pthread_mutex_lock(&mtx_exec);
-        t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&pedido->proceso_actual->pid);
-        pthread_mutex_unlock(&mtx_exec);
         log_debug(logger,"Mutex libre, proceso a asignar %d",proceso_solicitante->pid);
 
         //deshabilitamos y despachamos proceso
@@ -94,7 +88,7 @@ void mutex_unlock(t_mutex* pedido){
 
     //seguimos el flujo
     
-    bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);    
+    bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);
     pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready al proceso_mutex
     
     if(no_hay_bloqueados){
