@@ -110,7 +110,7 @@ void mutex_unlock(t_mutex* pedido){
         t_pcb *proceso_solicitante = queue_pop(mutex_requerido->bloqueados);
         //evaluamos si este solicitante tiene una mayor prioridad o hay algun otro p/luego aplicar herencia
         t_pcb *proceso_mayor_prioridad = proc_prioridad_maxima(mutex_requerido);
-        
+        log_debug(logger,"Proceso mayor prioridad pid: %d",proceso_mayor_prioridad->pid);
         aplicar_herencia_prioridades(proceso_solicitante,proceso_mayor_prioridad);
 
         //deshabilitamos y despachamos proceso
@@ -127,10 +127,10 @@ void mutex_unlock(t_mutex* pedido){
 
             
 void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solicitante){
-    log_debug(logger,"Aplicando herencia de prioridades...");
     if(proceso_solicitante->prioridad_actual < proceso_del_mutex->prioridad_actual ){  //si solicitante es mayor prioridad   
-            guardar_prioridad_original(proceso_del_mutex);   
-            cambiar_prioridad(proceso_del_mutex,proceso_solicitante->prioridad_actual);
+        log_debug(logger,"Aplicando herencia de prioridades...");
+        guardar_prioridad_original(proceso_del_mutex);   
+        cambiar_prioridad(proceso_del_mutex,proceso_solicitante->prioridad_actual);
     } else{
         log_debug(logger,"Resultado de aplicacion herencia: proceso_del_mutex %d no cambia su prioridad",proceso_del_mutex->pid);
     }
