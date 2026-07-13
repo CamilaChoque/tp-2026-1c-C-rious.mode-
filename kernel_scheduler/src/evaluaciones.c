@@ -95,13 +95,13 @@ bool por_operacion_no_atendida(void* arg1, void* arg2){
     return (proceso->peticion_externa==operacion) && (!proceso->consumiendo_io);
 }
 bool por_mutex(void* arg1, void* arg2){
-    t_pcb* proceso = (t_pcb*)arg1;
-    t_mutex* mutex = (t_mutex*)arg2;
+    t_mutex* mutex = (t_mutex*)arg1;
+    char* nombre_mutex = (char*)arg2;
     
-    if (proceso->uso_mutex == NULL || mutex == NULL || mutex->nombre == NULL) {
+    if (mutex == NULL || mutex->nombre == NULL || nombre_mutex==NULL) {
         return false;
     }
-    return strcmp(proceso->uso_mutex, mutex->nombre) == 0;
+    return strcmp(nombre_mutex, mutex->nombre) == 0;
 }
 bool por_pid(void* arg1,void* arg2){
     t_pcb* proceso = (t_pcb*)arg1;
@@ -245,7 +245,7 @@ t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
     if (queue_is_empty(mutex_requerido->bloqueados)) {
         return NULL;
     }
-    t_list* lista_clonada = list_duplicate((t_list*) mutex_requerido->bloqueados);
+    t_list* lista_clonada = list_duplicate(mutex_requerido->bloqueados->elements);
 
     list_sort(lista_clonada, es_mayor_prioridad);
 
