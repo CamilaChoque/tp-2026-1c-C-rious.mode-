@@ -14,6 +14,10 @@ extern pthread_mutex_t mx_memoria;
 extern void *g_memory;
 extern uint32_t g_memory_size;
 
+extern t_configuraciones *configuraciones;
+extern t_config *config;
+extern t_log *logger;
+extern int socket_kernel_memory;
 
 typedef struct
 {
