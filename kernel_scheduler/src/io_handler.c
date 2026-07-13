@@ -63,48 +63,25 @@ void *atender_io(void *arg)
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
-                uint32_t pid_obtenido = recv_pid(socket);
+                uint32_t pid_consumidor = recv_pid(socket);
                 
-                if(io_actual->proceso_actual->pid==pid_obtenido)
+                if(io_actual->proceso_actual->pid==pid_consumidor)
                 {
                     pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
+                    t_pcb* proceso_consumidor = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_consumidor);
                     pthread_mutex_unlock(&mtx_block);
 
                     atender_siguiente_en_espera(io_actual);
                     
-
-                    if(proceso_extraido != NULL && proceso_extraido->h_espera != 0)
-                    {
-                        pthread_cancel(proceso_extraido->h_espera);
-                        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
-                    }
-
-                    if(proceso_extraido->contexto_io != NULL)
-                    {
-                        free(proceso_extraido->contexto_io);
-                        proceso_extraido->contexto_io = NULL;
-                    }
+                    restaurar_proceso_consumidor(proceso_consumidor);
                     
-                    
-                    if(proceso_extraido->estado==BLOCK){
-                        log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid_obtenido);
-                        //io_actual->estado = LIBRE;
-                        proceso_extraido->consumiendo_io=false;
-                        pasar_a_ready(proceso_extraido);
-                    }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
-                        log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid_obtenido);
-                        pasar_a_susp_ready(proceso_extraido);
-                    }
-                    
-
                 }else{
-                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_consumidor);
                     pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
+                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_consumidor);
                     pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
-                        pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                        pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT/SLEEP"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
                     }
                     
                 }
@@ -161,13 +138,40 @@ void atender_siguiente_en_espera(t_io *io_actual){
     pthread_mutex_lock(&mtx_ios);
     op_code operacion = io_actual->tipo;
     pthread_mutex_unlock(&mtx_ios);
+
     liberar_io(io_actual);
     // buscamos al 1er proceso que este esperando esa peticion
     pthread_mutex_lock(&mtx_block);
-    t_pcb *proceso = extraer_elemento(l_block, por_operacion_no_atendida, &operacion);
+    t_pcb *proceso_solicitante = extraer_elemento(l_block, por_operacion_no_atendida, &operacion);
     pthread_mutex_unlock(&mtx_block);
-    if(proceso!=NULL){
-        log_debug(logger,"EL proceso %d es el siguiente en espera: %s",proceso->pid,cod_op_a_string(operacion));
-        enviar_IO(operacion,proceso);
+    if(proceso_solicitante!=NULL){
+        log_debug(logger,"EL proceso %d es el siguiente en espera: %s",proceso_solicitante->pid,cod_op_a_string(operacion));
+        enviar_IO(operacion,proceso_solicitante);
+    }
+}
+
+void restaurar_proceso_consumidor(t_pcb *proceso_consumidor){
+    if(proceso_consumidor != NULL && proceso_consumidor->h_espera != 0){
+        //cancelamos su h_espera
+        pthread_cancel(proceso_consumidor->h_espera);
+        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
+        
+        //vaciamos su contexto_io
+        if(proceso_consumidor->contexto_io != NULL){
+            free(proceso_consumidor->contexto_io);
+            proceso_consumidor->contexto_io = NULL;
+        }
+
+        //lo pasamos a ready o susp_ready
+        if(proceso_consumidor->estado==BLOCK){
+            log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso_consumidor->pid);
+            proceso_consumidor->consumiendo_io=false;
+            pasar_a_ready(proceso_consumidor);
+        }else if(proceso_consumidor->estado==SUSP_BLOCK){ //mediano-plazo
+            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",proceso_consumidor->pid);
+            pasar_a_susp_ready(proceso_consumidor);
+        }
+    }else{
+        log_warning(logger,"el proceso no está en l_block");
     }
 }
