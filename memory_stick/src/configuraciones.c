@@ -1,10 +1,6 @@
-#include <../include/configuraciones.h>
+#include "../include/configuraciones.h"
+#include "../include/server.h"
 
-t_configuraciones *configuraciones;
-t_config *config;
-t_log *logger;
-int socket_kernel_memory;
-uint32_t g_memory_size;
 /**
  * @brief Lee el archivo e inicializa las configraciones.
  */
@@ -69,7 +65,7 @@ void conectar_kernel_memory()
 
     log_info(logger, "## Conectado a kernel memory");
 
-    pthread_t hilo_cpu;
+    pthread_t hilo_km;
     int *socket_km_ptr = malloc(sizeof(int));
     *socket_km_ptr = socket_kernel_memory;
     pthread_create(&hilo_km, NULL, (void *)atender_cpu, socket_km_ptr);
