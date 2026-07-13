@@ -68,6 +68,12 @@ void conectar_kernel_memory()
     eliminar_paquete(paquete);
 
     log_info(logger, "## Conectado a kernel memory");
+
+    pthread_t hilo_km;
+    int *socket_km_ptr = malloc(sizeof(int));
+    *socket_km_ptr = socket_kernel_memory;
+    pthread_create(&hilo_km, NULL, (void *)atender_cpu, socket_km_ptr);
+    pthread_detach(hilo_km);
 }
 
 /**
