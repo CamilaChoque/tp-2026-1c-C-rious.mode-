@@ -265,18 +265,22 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_EXIT:
             {
-                
-                pthread_mutex_lock(&mtx_cpus);
-                cancelar_quantum(cpu_actual);
-                pthread_mutex_unlock(&mtx_cpus);
-                liberar_cpu(cpu_actual);
 
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
+                    liberar_cpu(cpu_actual);
+
                     break;
                 }
+                
                 log_info(logger, "##(%d) - Solicitó syscall: %s", pid_buscado, cod_op_a_string(cod_op));
+                
+                pthread_mutex_lock(&mtx_cpus);
+                cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
+
+
 
                 //debe estar en exec porque se supone que trabaja con la CPU
                 pthread_mutex_lock(&mtx_exec);
