@@ -147,8 +147,9 @@ bool por_io_id(void* arg1, void* arg2){
 void* el_de_mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;
-    
+    //log_debug(logger,"Prueba: %d <= %d?",procesoA->prioridad_actual,procesoB->prioridad_actual);
     return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
+
 }
 
 bool es_mayor_prioridad(void* a, void* b) {

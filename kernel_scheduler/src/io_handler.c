@@ -142,7 +142,7 @@ void atender_siguiente_en_espera(t_io *io_actual){
     liberar_io(io_actual);
     // buscamos al 1er proceso que este esperando esa peticion
     pthread_mutex_lock(&mtx_block);
-    t_pcb *proceso_solicitante = extraer_elemento(l_block, por_operacion_no_atendida, &operacion);
+    t_pcb *proceso_solicitante = obtener_elemento(l_block, por_operacion_no_atendida, &operacion);
     pthread_mutex_unlock(&mtx_block);
     if(proceso_solicitante!=NULL){
         log_debug(logger,"EL proceso %d es el siguiente en espera: %s",proceso_solicitante->pid,cod_op_a_string(operacion));
@@ -151,6 +151,7 @@ void atender_siguiente_en_espera(t_io *io_actual){
 }
 
 void restaurar_proceso_consumidor(t_pcb *proceso_consumidor){
+    log_debug(logger,"A restaurar proceso %d con h_espera: %ld",proceso_consumidor->pid,proceso_consumidor->h_espera);
     if(proceso_consumidor != NULL && proceso_consumidor->h_espera != 0){
         //cancelamos su h_espera
         pthread_cancel(proceso_consumidor->h_espera);
