@@ -143,7 +143,7 @@ void enviar_KM(op_code operacion, void *arg)
         }
         case VALIDAR_COMPACTACION:{
             paquete = NULL;
-            send(socket_cliente,&operacion,sizeof(op_code),0); 
+            send(socket_kernel_memory,&operacion,sizeof(op_code),0); 
             log_info(logger,"## Inicio de compactación");
             break;
         }
