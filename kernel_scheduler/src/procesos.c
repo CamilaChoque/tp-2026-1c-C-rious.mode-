@@ -22,12 +22,15 @@ t_pcb *crear_proceso(uint8_t prioridad, char *path)
     pthread_mutex_lock(&mtx_pid_nuevo);
     pcb->pid = pid_global++;
     pthread_mutex_unlock(&mtx_pid_nuevo);
+
     pcb->estado = NEW;
     pcb->prioridad_actual = prioridad;
     pcb->prioridad_original_reservada=-1;
     pcb->consumiendo_io = false;
     pcb->path_instrucciones = string_duplicate(path); //duplico el valor del path por si la estructura donde esta el path se libera.
     
+    pthread_mutex_init(&(pcb->mtx_pcb),NULL);
+
     pthread_mutex_lock(&mtx_new);
     queue_push(cola_new, pcb);
     pthread_mutex_unlock(&mtx_new);

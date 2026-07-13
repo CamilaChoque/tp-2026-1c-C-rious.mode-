@@ -109,10 +109,7 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
     //el semaforo de cpu libres se desconto antes por el planif de corto plazo -> aca no descontamos la cant de cpus libres
         if(proceso!=NULL){
 
-            pthread_mutex_lock(&mtx_exec);
-            estados_t estado_anterior = proceso->estado;
-            proceso->estado=EXECUTE;
-            pthread_mutex_unlock(&mtx_exec);
+            estados_t estado_anterior = cambiar_estado_seguro(proceso,EXECUTE);
 
             pthread_mutex_lock(&mtx_cpus);
             cpu_disponible->estado=OCUPADO;
@@ -389,4 +386,14 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
         // liberar_cpu(cpu_candidata_desalojo);
     }
     pthread_mutex_unlock(&mtx_cpus);
+}
+
+estados_t cambiar_estado_seguro(t_pcb* proceso, estados_t nuevo_estado)
+{
+    pthread_mutex_lock(&(proceso->mtx_pcb));
+    estados_t estado_anterior = proceso->estado;
+    proceso->estado = nuevo_estado;
+    pthread_mutex_unlock(&(proceso->mtx_pcb));
+    
+    return estado_anterior;
 }

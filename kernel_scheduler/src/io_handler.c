@@ -63,12 +63,12 @@ void *atender_io(void *arg)
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
-                uint32_t pid_consumidor = recv_pid(socket);
+                uint32_t pid_obtenido = recv_pid(socket);
                 
-                if(io_actual->proceso_actual->pid==pid_consumidor)
+                if(io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido)
                 {
                     pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_consumidor = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_consumidor);
+                    t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
 
                     atender_siguiente_en_espera(io_actual);
@@ -106,7 +106,7 @@ void *atender_io(void *arg)
                 else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
                     pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_consumidor);
+                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
                     if(proceso_obtenido!=NULL){
                         pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT/SLEEP"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
