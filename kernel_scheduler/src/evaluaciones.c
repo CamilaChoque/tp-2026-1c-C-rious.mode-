@@ -245,7 +245,7 @@ t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
     if (queue_is_empty(mutex_requerido->bloqueados)) {
         return NULL;
     }
-    t_list* lista_clonada = list_duplicate((t_list*) mutex_requerido->bloqueados);
+    t_list* lista_clonada = list_duplicate(mutex_requerido->bloqueados->elements);
 
     list_sort(lista_clonada, es_mayor_prioridad);
 

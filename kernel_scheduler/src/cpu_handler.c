@@ -41,11 +41,11 @@ void *atender_cpu(void *arg)
                 t_pcb *proceso_extraido = (t_pcb*)extraer_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
                 pthread_mutex_unlock(&mtx_exec);
                 if(proceso_extraido!=NULL){
-                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso_extraido->pid, cod_op_a_string(cod_op));
                     free(contexto->proceso_actual); 
                     contexto->proceso_actual = proceso_extraido;
                     mutex_create(contexto);
-                    pasar_a_exec(proceso,cpu_actual);
+                    pasar_a_exec(proceso_extraido,cpu_actual);
                 }else {
                     log_warning(logger, "El PID %d solicitó LOCK pero no se encuentra en l_exec (posible desalojo)", contexto->proceso_actual->pid);
                     free(contexto->proceso_actual);

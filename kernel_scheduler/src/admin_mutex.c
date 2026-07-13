@@ -89,8 +89,7 @@ void mutex_unlock(t_mutex* pedido){
     //seguimos el flujo
     
     bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);
-    pasar_a_ready(mutex_requerido->proceso_actual); //como le hizo unlock lo paso a ready al proceso_mutex
-    
+    t_pcb* proceso_a_ready = mutex_requerido->proceso_actual;
     if(no_hay_bloqueados){
         log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
         mutex_requerido->habilitado=true;
@@ -122,7 +121,8 @@ void mutex_unlock(t_mutex* pedido){
         pasar_a_ready(proceso_solicitante);
         
     }
-    
+
+    pasar_a_ready(proceso_a_ready); //como le hizo unlock lo paso a ready al proceso_mutex   luego de hace todo el trámite de herencia 
 }
 
             
