@@ -16,7 +16,6 @@ void leer_datos(int socket)
     uint32_t len_lectura = leer_uint32_de_buffer(buffer);
     liberar_buffer(buffer);
 
-    //TODO: agregar calculo de la direccion local de la memoria
     // Leo los datos de la memoria
     void *datos = malloc(len_lectura);
     pthread_mutex_lock(&mx_memoria);
@@ -54,7 +53,6 @@ void escribir_datos(int socket)
     leer_buffer(buffer, data, len_escritura);
     liberar_buffer(buffer);
 
-    //TODO: agregar calculo de la direccion local de la memoria
     // Escribo los datos de la memoria
     pthread_mutex_lock(&mx_memoria);
     memcpy((char *)g_memory + direccion, data, len_escritura);
