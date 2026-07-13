@@ -1,7 +1,5 @@
 #include "../include/server.h"
 
-int socket_server_memory_stick;
-
 /**
  * @brief Inicia el servidor de Memory Stick para esperar conexiones de los CPUs
  */

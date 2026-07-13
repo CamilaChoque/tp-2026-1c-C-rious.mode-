@@ -1,10 +1,5 @@
-#include <../include/configuraciones.h>
+#include "../include/configuraciones.h"
 
-t_configuraciones *configuraciones;
-t_config *config;
-t_log *logger;
-int socket_kernel_memory;
-uint32_t g_memory_size;
 /**
  * @brief Lee el archivo e inicializa las configraciones.
  */
