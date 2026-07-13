@@ -122,7 +122,7 @@ void mutex_unlock(t_mutex* pedido){
         
     }
 
-    pasar_a_ready(proceso_a_ready); //como le hizo unlock lo paso a ready al proceso_mutex   luego de hace todo el trámite de herencia 
+    //pasar_a_ready(proceso_a_ready); //como le hizo unlock lo paso a ready al proceso_mutex   luego de hace todo el trámite de herencia 
 }
 
             
