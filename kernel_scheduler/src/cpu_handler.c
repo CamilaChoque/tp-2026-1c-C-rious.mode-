@@ -75,7 +75,7 @@ void *atender_cpu(void *arg)
                     free(contexto->proceso_actual); 
                     contexto->proceso_actual = proceso_extraido;
                     mutex_unlock(contexto);
-                    pasar_a_exec(proceso_extraido,cpu_actual);
+                    pasar_a_exec(proceso_extraido,cpu_actual); //recien aca xq debe hacer el proceso de restaurar su prioridad
                 }else {
                     log_warning(logger, "El PID %d solicitó LOCK pero no se encuentra en l_exec (posible desalojo)", contexto->proceso_actual->pid);
                     free(contexto->proceso_actual);
@@ -244,14 +244,15 @@ void *atender_cpu(void *arg)
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     crear_proceso(contexto->prioridad_nuevo_proc, contexto->path_intrucciones);
                     
-                    pthread_mutex_lock(&mtx_exec);
+                    /*pthread_mutex_lock(&mtx_exec);
                     bool no_hay_exec = list_is_empty(l_exec);
-                    pthread_mutex_unlock(&mtx_exec);
+                    pthread_mutex_unlock(&mtx_exec);*/
+                    pasar_a_ready(proceso);
+                    log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid_solicitante);    
 
-                    if(!no_hay_exec){
-                        pasar_a_ready(proceso);
-                        log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid_solicitante);    
-                    }
+                    /*if(!no_hay_exec){
+                        
+                    }*/
                     
                     if (contexto->path_intrucciones != NULL) free(contexto->path_intrucciones);
                     free(contexto);

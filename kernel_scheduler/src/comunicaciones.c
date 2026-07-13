@@ -76,7 +76,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
     }
     else
     {
-        log_warning(logger, "IO solicitada está ocupada");
+        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",proceso->pid);
         return;
     }
 }

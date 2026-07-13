@@ -90,6 +90,7 @@ void *atender_io(void *arg)
                     if(proceso_extraido->estado==BLOCK){
                         log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid_obtenido);
                         //io_actual->estado = LIBRE;
+                        proceso_extraido->consumiendo_io=false;
                         pasar_a_ready(proceso_extraido);
                     }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
                         log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid_obtenido);
@@ -149,7 +150,7 @@ void *atender_io(void *arg)
 }
 
 void liberar_io(t_io *io_actual){
-    log_debug(logger,"La io %s se libera",cod_op_a_string(io_actual->tipo));
+    log_debug(logger,"La io %s se libera, deja el pid %d",cod_op_a_string(io_actual->tipo),io_actual->proceso_actual->pid);
     pthread_mutex_lock(&mtx_ios);
     io_actual->estado=LIBRE;
     io_actual->proceso_actual=NULL;
