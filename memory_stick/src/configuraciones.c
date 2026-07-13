@@ -1,4 +1,5 @@
 #include "../include/configuraciones.h"
+#include "../include/server.h"
 
 /**
  * @brief Lee el archivo e inicializa las configraciones.
