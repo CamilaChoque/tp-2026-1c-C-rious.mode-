@@ -51,12 +51,12 @@ void mutex_lock(t_mutex* pedido){
         t_pcb *proceso_solicitante = extraer_elemento(l_exec,por_pid,&(pedido->proceso_actual->pid));
         pthread_mutex_unlock(&mtx_exec);
 
-        proceso_solicitante->estado = BLOCK;
+        pedido->proceso_actual->estado = BLOCK;
 
-        queue_push(mutex_requerido->bloqueados,proceso_solicitante);
+        queue_push(mutex_requerido->bloqueados,pedido->proceso_actual);
         //para herencia prioridades
         t_pcb *proceso_del_mutex = mutex_requerido->proceso_actual;
-        aplicar_herencia_prioridades(proceso_del_mutex,proceso_solicitante);
+        aplicar_herencia_prioridades(proceso_del_mutex,pedido->proceso_actual);
         pthread_mutex_unlock(&mtx_mutex); //desbloqueo (1)
 
     }else{
