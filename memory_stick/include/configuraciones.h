@@ -7,6 +7,7 @@
 #include <commons/config.h>
 #include "../../utils/include/utils.h"
 #include "../../utils/include/serializacion.h"
+#include "server.h"
 
 extern pthread_mutex_t mx_memoria;
 
