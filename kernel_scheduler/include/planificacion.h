@@ -26,5 +26,6 @@ void cancelar_quantum(t_cpu* cpu);
 t_pcb* buscar_siguiente_proceso_CMN();
 void buscar_peor_prioridad_CMN(void* elemento);
 void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante);
+estados_t cambiar_estado_seguro(t_pcb* proceso, estados_t nuevo_estado);
 
 #endif

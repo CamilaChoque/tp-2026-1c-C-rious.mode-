@@ -38,8 +38,10 @@ pthread_t h_memory;
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_susp_ready;
+pthread_mutex_t mtx_susp_block;
 pthread_mutex_t* mtx_colas_ready; //Tengo que revisar si esto es correcto, pero como no sabes la cantidad de colas que vas a crear, tambien el mtx tiene que ser dinamico para cada una generada (creo).
 pthread_mutex_t* mtx_colas_desalojados;
+pthread_mutex_t mtx_exit;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
@@ -224,6 +226,8 @@ void inicializar(char* path_proceso_inicial)
 void inicializar_mutex(){
     // pthread_mutex_init(&mtx_ready, NULL);
     pthread_mutex_init(&mtx_susp_ready, NULL);
+    pthread_mutex_init(&mtx_susp_block,NULL);
+    pthread_mutex_init(&mtx_exit,NULL);
     pthread_mutex_init(&mtx_cpus, NULL);
     pthread_mutex_init(&mtx_block,NULL);
     pthread_mutex_init(&mtx_exec,NULL);
@@ -315,6 +319,7 @@ void liberar_estructuras(void (*motivo)(void*)){
     pthread_mutex_destroy(&mtx_mutex);
     pthread_mutex_destroy(&mtx_ios);
     pthread_mutex_destroy(&mtx_pid_nuevo);
+
 
 
     sem_destroy(&sem_hay_cpus_libre);
