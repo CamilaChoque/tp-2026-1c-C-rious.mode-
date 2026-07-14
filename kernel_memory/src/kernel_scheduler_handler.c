@@ -57,8 +57,6 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
             }
             case VALIDAR_COMPACTACION:
             {
-                t_buffer *buffer_compactacion = obtener_buffer(socket_kernel_scheduler);
-                liberar_buffer(buffer_compactacion);
                 ejecutar_rutina_compactacion();
                 enviar_op_code_mutex (socket_kernel_scheduler, COMPACTACION_TERMINADA, mutex_envio_ks);
                 break;

@@ -274,40 +274,56 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
 
     //busco hueco disponible
     hueco_t* hueco_libre = buscar_hueco_libre(tamanio);
-    if(hueco_libre != NULL)
-    {
-        log_debug(logger, "Hueco encontrado BASE=%u TAM=%u", hueco_libre->base, hueco_libre->tamanio);
-        uint32_t base_segmento = hueco_libre->base;
-        reservar_hueco( hueco_libre, tamanio);
-        pthread_mutex_lock(&mutex_procesos);
-        t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
-        if(proceso == NULL)
+    if (hueco_libre == NULL)
+    {    
+        if (memoria_sistema->tamanio_libre >= tamanio) 
         {
-            pthread_mutex_unlock(&mutex_procesos);
+            log_debug(logger, "Hay memoria libre suficiente (%u) pero fragmentada. Solicito compactacion.", memoria_sistema->tamanio_libre);
             pthread_mutex_unlock(&memoria_sistema->mutex);
-            log_error(logger, "PID %u inexistente", pid);
+            enviar_paquete_con_pid_mutex(socket_kernel_scheduler, SOLICITUD_COMPACTACION, pid, mutex_envio_ks);
+            sem_wait(&sem_compactacion);
+            pthread_mutex_lock(&memoria_sistema->mutex);
+            hueco_libre = buscar_hueco_libre(tamanio);
+            if (hueco_libre == NULL)
+            { 
+                pthread_mutex_unlock(&memoria_sistema->mutex);
+                log_error(logger, "Fallo fatal: No se encontró hueco luego de compactar");
+                enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
+                return;
+            }
+        }
+        else 
+        {
+            pthread_mutex_unlock(&memoria_sistema->mutex);
+            log_error(logger, "Memoria insuficiente para el PID %u", pid);
+            enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
             return;
         }
-        segmento_t* nuevo_segmento = crear_estructura_segmento(pid, id_segmento, base_segmento, tamanio);
-        agregar_segmento_a_tabla(proceso,nuevo_segmento);
-        agregar_segmento_lista_global(nuevo_segmento);
-        actualizar_memoria_libre(tamanio);
+    }
+    //Ahora, hueco_libre es != de NULL si o si
+    log_debug(logger, "Hueco encontrado BASE=%u TAM=%u", hueco_libre->base, hueco_libre->tamanio);
+    uint32_t base_segmento = hueco_libre->base;
+    reservar_hueco(hueco_libre, tamanio);
+
+    pthread_mutex_lock(&mutex_procesos);
+    t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
+    if(proceso == NULL)
+    {
         pthread_mutex_unlock(&mutex_procesos);
         pthread_mutex_unlock(&memoria_sistema->mutex);
-        log_info(logger, "## PID: %u - Segmento Creado %u - Tamaño: %u", pid, id_segmento, tamanio);
-        enviar_paquete_con_pid_mutex (socket_kernel_scheduler, SEGMENTO_CREADO, pid, mutex_envio_ks);
+        log_error(logger, "PID %u inexistente", pid);
         return;
     }
-    // si no hay hueco contiguo disponible 
-    if(memoria_sistema->tamanio_libre >= tamanio)
-    {
-        log_debug(logger, "Hay memoria libre suficiente (%u) pero fragmentada. Solicito compactacion.", memoria_sistema->tamanio_libre);
-        pthread_mutex_unlock(&memoria_sistema->mutex);
-        enviar_paquete_con_pid_mutex(socket_kernel_scheduler, SOLICITUD_COMPACTACION, pid, mutex_envio_ks);
-        return;
-    }
+    segmento_t* nuevo_segmento = crear_estructura_segmento(pid, id_segmento, base_segmento, tamanio);
+    agregar_segmento_a_tabla(proceso,nuevo_segmento);
+    agregar_segmento_lista_global(nuevo_segmento);
+    actualizar_memoria_libre(tamanio);
+
+    pthread_mutex_unlock(&mutex_procesos);
     pthread_mutex_unlock(&memoria_sistema->mutex);
-    enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
+
+    log_info(logger, "## PID: %u - Segmento Creado %u - Tamaño: %u", pid, id_segmento, tamanio);
+    enviar_paquete_con_pid_mutex (socket_kernel_scheduler, SEGMENTO_CREADO, pid, mutex_envio_ks);
 }
 
 /**

@@ -6,20 +6,20 @@ void* atender_memory_stick (void* arg){
 
     while(1){
         op_code codigo_operacion = recibir_operacion(ms->socket_ms);
-        
-        if (codigo_operacion == HANDSHAKE_ERROR) {
-            log_debug(logger, "Desconexión detectada en Memory Stick ID: %d", ms->memory_stick_id);
-            ms->estaActivo = false;
-            sem_post(&ms->sem_respuesta); 
-            ejecutar_bsod();
-            pthread_exit(NULL); 
-        }
-
+    
         switch(codigo_operacion){
+            case HANDSHAKE_ERROR:
+            {
+                log_debug(logger, "Desconexión detectada en Memory Stick ID: %d", ms->memory_stick_id);
+                ms->estaActivo = false;
+                sem_post(&ms->sem_respuesta); 
+                ejecutar_bsod();
+                pthread_exit(NULL); 
+            }
             case DATOS_LEIDOS:
             {
                 t_buffer* buffer_respuesta = obtener_buffer(ms->socket_ms);
-                (void) leer_uint32_de_buffer(buffer_respuesta); //consimo el pid, no se usa
+                (void) leer_uint32_de_buffer(buffer_respuesta); //consumo el pid, no se usa
                 uint32_t length_lectura;
                 char* datos_leidos = leer_string_de_buffer(buffer_respuesta, &length_lectura);
                 log_debug(logger, "Datos leidos");
@@ -83,6 +83,7 @@ void enviar_lectura_datos(int socket_cliente, uint32_t pid, uint32_t tamanio_lec
 
     paquete->buffer = buffer;
     enviar_paquete(paquete, socket_cliente);
+    log_debug(logger, "Envie el paquete de lectura al MS");
     eliminar_paquete(paquete);
 }
 
@@ -102,7 +103,7 @@ void lectura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32_t
         return;
     }
     enviar_lectura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna);
-    log_debug(logger, "lectura la escritura, espera respuesta");
+    log_debug(logger, "envio la lectura, esperando respuesta");
     sem_wait(&ms->sem_respuesta);
     if (!ms->estaActivo) {
         pthread_mutex_unlock(&ms->mutex_ms);
@@ -211,6 +212,7 @@ void enviar_escritura_datos(int socket_cliente, uint32_t pid, uint32_t length_es
 
     paquete->buffer = buffer;
     enviar_paquete(paquete, socket_cliente);
+    log_debug(logger, "Envie el paquete de Escritura al MS");
     eliminar_paquete(paquete);
 }
 
@@ -321,4 +323,5 @@ void ejecutar_bsod()
 {
     log_error(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
     enviar_op_code_mutex(socket_kernel_scheduler, PRAY, mutex_envio_ks);
+    log_debug(logger, "Ya envie el cop PRAY");
 }
