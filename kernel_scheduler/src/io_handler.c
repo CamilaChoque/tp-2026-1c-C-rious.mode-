@@ -15,13 +15,6 @@ void *atender_io(void *arg)
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
-        /*
-        no se usa mas adelante asi que no es necesario
-        uint32_t pid = recv_pid(socket);
-        pthread_mutex_lock(&mtx_block);
-        t_pcb* proceso = (t_pcb*) obtener_elemento(l_block,por_pid,&pid);
-        pthread_mutex_unlock(&mtx_block);
-        */
 
         if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break; 
 
@@ -30,22 +23,37 @@ void *atender_io(void *arg)
             case FIN_IO_STDIN:
             {
                 uint32_t pid_obtenido = recv_pid(socket);
+
                 pthread_mutex_lock(&mtx_block);
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
 
                 if(proceso_encontrado !=NULL && io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido){
                     atender_siguiente_en_espera(io_actual);
+
+                    proceso_encontrado->consumiendo_io = false;
+
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
                     t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
                     memset(pedido, 0, sizeof(t_pedido_km));
                     pedido->pid = pid_obtenido;
-                    pedido->caracteres_leidos = recv_string(socket);
+
+                    char* texto_recibido = recv_string(socket);
+                    if(texto_recibido == NULL){
+                        log_warning(logger, "El texto recibido de IO STDIN es NULL. Se asignará string vacío");
+                        pedido->caracteres_leidos = string_duplicate("");
+                    }else{
+                        pedido->caracteres_leidos = texto_recibido;
+                    }
+
                     pedido->direc_fisica = contexto_del_proceso->direc_fisica;
 
                     log_debug(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",pid_obtenido);
                     enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
+
+                    free(pedido->caracteres_leidos);
+                    free(pedido);
                 }
 
                 else if (proceso_encontrado == NULL)
@@ -74,6 +82,8 @@ void *atender_io(void *arg)
                     atender_siguiente_en_espera(io_actual);
                     
                     if(proceso_extraido != NULL){
+
+                        proceso_extraido->consumiendo_io = false;
 
                         if(proceso_extraido->h_espera != 0)
                         {
