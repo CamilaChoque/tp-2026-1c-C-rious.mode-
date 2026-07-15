@@ -82,9 +82,9 @@ void *atender_memoria(void *arg)
 
             case PROCESO_CREADO:
             {
-                sem_post(&sem_proceso_creado);
                 uint32_t pid_recibido = recv_pid(socket);
                 log_info(logger, "## (%u) Se crea el proceso - Estado: NEW", pid_recibido);
+                sem_post(&sem_proceso_creado);
 
                 
                 break;

@@ -293,6 +293,7 @@ void *atender_cpu(void *arg)
 
                 if (proceso != NULL) 
                 {
+                    cpu_actual->proceso_actual = NULL;
                     pasar_a_exit(proceso, "SUCCESS");
                 }else{
                     log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
