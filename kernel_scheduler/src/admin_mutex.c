@@ -33,19 +33,6 @@ void mutex_create(t_mutex* pedido){
 }
 
 void mutex_lock(t_mutex* pedido){
-    
-    //validamos el mutex
-    pthread_mutex_lock(&mtx_mutex); //bloqueado (1)
-    log_debug(logger,"Validando mutex pedido: \"%s\"...",pedido->nombre);
-    t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
-    if(mutex_requerido==NULL){
-        pthread_mutex_unlock(&mtx_mutex); //desbloqueamos (1)
-        log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
-        return;
-    }else{
-        log_debug(logger,"Validación aprobada: \"%s\" ",mutex_requerido->nombre);
-    }
-
     //seguimos el flujo
     t_pcb *proceso_solicitante = pedido->proceso_actual;
     if(!mutex_requerido->habilitado){ //si el mutex no esta habilitado -> esta siendo usado -> lo bloqueamos el proceso -> ya no esta en ejecucion
@@ -174,3 +161,20 @@ void guardar_prioridad_original(t_pcb *proceso){
 
 
 
+
+bool existe_mutex(t_mutex pedido){ //validamos el mutex
+    pthread_mutex_lock(&mtx_mutex); //bloqueado (1)
+    log_debug(logger,"Validando mutex pedido: \"%s\"...",pedido->nombre);
+    t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
+    if(mutex_requerido==NULL){
+        pthread_mutex_unlock(&mtx_mutex); //desbloqueamos (1)
+        log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
+        return false;
+    }else{
+        pthread_mutex_unlock(&mtx_mutex); //desbloqueamos (2)
+    }
+    log_debug(logger,"Validación aprobada: \"%s\" ",mutex_requerido->nombre);
+    
+    return true;
+    
+}
