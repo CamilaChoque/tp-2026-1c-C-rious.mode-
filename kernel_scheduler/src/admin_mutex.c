@@ -35,8 +35,8 @@ void mutex_create(t_mutex* pedido){
 
 void mutex_lock(t_mutex* pedido){
     t_mutex *mutex_requerido = existe_mutex(pedido);
-    pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
     if(mutex_requerido!=NULL){
+        pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
         t_pcb *proceso_solicitante = pedido->proceso_actual;
         if(!mutex_requerido->habilitado){ //si el mutex no esta habilitado -> esta siendo usado -> lo bloqueamos el proceso -> ya no esta en ejecucion
             
@@ -77,9 +77,8 @@ void mutex_lock(t_mutex* pedido){
 
 void mutex_unlock(t_mutex* pedido){
     t_mutex *mutex_requerido = existe_mutex(pedido);
-    pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
-
     if(mutex_requerido!=NULL){
+        pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
         bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);
         if(no_hay_bloqueados){
             pthread_mutex_lock(&mutex_requerido->proceso_actual->mtx_pcb);
@@ -90,14 +89,18 @@ void mutex_unlock(t_mutex* pedido){
             mutex_requerido->proceso_actual=NULL;
             pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
         }else{ //si hay algun bloqueado
-        
+
             t_pcb *proceso_actual_del_mutex = mutex_requerido->proceso_actual;
+            pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);
             bool proc_cambio_prioridad_antes = proceso_actual_del_mutex->prioridad_original_reservada != -1;
-            
             if(proc_cambio_prioridad_antes){
+                proceso_actual_del_mutex->prioridad_original_reservada = -1;
+                pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
                 //restauramos su prioridad
                 cambiar_prioridad(proceso_actual_del_mutex,proceso_actual_del_mutex->prioridad_original_reservada); 
-                proceso_actual_del_mutex->prioridad_original_reservada = -1;
+                               
+            }else{
+                pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
             }
 
             //asignaremos al prox solicitante el mutex
@@ -142,7 +145,9 @@ void aplicar_herencia_prioridades(t_pcb *proceso_del_mutex, t_pcb *proceso_solic
         guardar_prioridad_original(proceso_del_mutex);   
         cambiar_prioridad(proceso_del_mutex,prioridad_actual_solicitante);
     } else{
+        pthread_mutex_lock(&proceso_del_mutex->mtx_pcb);
         log_debug(logger,"Resultado de aplicacion herencia: proceso_del_mutex %d no cambia su prioridad",proceso_del_mutex->pid);
+        pthread_mutex_unlock(&proceso_del_mutex->mtx_pcb);
     }
 }
 
