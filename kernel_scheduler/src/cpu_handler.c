@@ -286,19 +286,20 @@ void *atender_cpu(void *arg)
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&mtx_cpus);
 
-
-
                 //debe estar en exec porque se supone que trabaja con la CPU
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
                 pthread_mutex_unlock(&mtx_exec);
+
                 if (proceso != NULL) 
                 {
+                    cpu_actual->proceso_actual = NULL;
                     pasar_a_exit(proceso, "SUCCESS");
                 }else{
                     log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
                 }
                 
+                liberar_cpu(cpu_actual);
                 break;
             }
 

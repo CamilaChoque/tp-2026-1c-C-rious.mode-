@@ -7,32 +7,39 @@
 
 void liberar_cpu(t_cpu *cpu_actual){
     if(cpu_actual!=NULL){
-        log_debug(logger,"cpu liberada por %d",cpu_actual->proceso_actual->pid);
         pthread_mutex_lock(&mtx_cpus);
+        if(cpu_actual->proceso_actual != NULL){
+            log_debug(logger,"cpu liberada por %d",cpu_actual->proceso_actual->pid);
+        }else{
+            log_debug(logger,"cpu liberada (proceso destruido)");
+        }
         cpu_actual->estado = LIBRE;
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
+
         sem_post(&sem_hay_cpus_libre);
     }else{
         log_warning(logger,"No se recibió ninguna cpu para liberar");
     }
 }
+
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {
     pthread_mutex_lock(&mtx_ios);           
     t_io *io_pedida = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion);                            
-    pthread_mutex_unlock(&mtx_ios);
+    
     if(io_pedida==NULL){
+        pthread_mutex_unlock(&mtx_ios);
         log_warning(logger, "no hay IO %s disponible para enviar mensaje",cod_op_a_string(operacion));
         return;
     }
 
-    pthread_mutex_lock(&mtx_ios);           
-    bool esta_libre = io_pedida->estado==LIBRE;                            
-    pthread_mutex_unlock(&mtx_ios);
+    // pthread_mutex_lock(&mtx_ios);           
+    // bool esta_libre = io_pedida->estado==LIBRE;                            
+    // pthread_mutex_unlock(&mtx_ios);
 
-    if (esta_libre){
-        pthread_mutex_lock(&mtx_ios);
+    if (io_pedida->estado == LIBRE){
+        // pthread_mutex_lock(&mtx_ios);
         io_pedida->proceso_actual = proceso;
         proceso->consumiendo_io=true;
         io_pedida->estado = OCUPADO;
@@ -79,6 +86,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
     }
     else
     {
+        pthread_mutex_unlock(&mtx_ios);
         log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",proceso->pid);
         return;
     }
