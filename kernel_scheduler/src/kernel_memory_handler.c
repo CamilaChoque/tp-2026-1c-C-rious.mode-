@@ -208,7 +208,16 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_susp_ready);
                 t_pcb *proceso = extraer_elemento(l_susp_ready, por_pid, &pid_recibido);
                 pthread_mutex_unlock(&mtx_susp_ready);
-                pasar_a_ready(proceso); 
+                if(proceso!=NULL){
+                    pthread_mutex_lock(&proceso->mtx_pcb);
+                    log_debug(logger,"Restaurar al pid %d su tiempo de suspension",proceso->pid);
+                    proceso->tiempo_ingreso_suspension=0;
+                    proceso->tiempo_total_suspension=0;
+                    pthread_mutex_unlock(&proceso->mtx_pcb);
+                    pasar_a_ready(proceso); 
+                }else {
+                    log_warning(logger, "Se recibio DES_SUSPENSION_OK para el PID %d pero no estaba en l_susp_ready", pid_recibido);
+                }
                 
                 pthread_mutex_lock(&mtx_los_evaluados);
                 list_clean_and_destroy_elements(pid_susp_evaluados, free);
