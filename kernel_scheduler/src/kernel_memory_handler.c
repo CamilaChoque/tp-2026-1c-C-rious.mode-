@@ -223,13 +223,18 @@ void *atender_memoria(void *arg)
 
                 if(cpu_obtenido!=NULL){
 
-                    t_pcb *proceso_a_matar = cpu_obtenido->proceso_actual;
+                    pthread_mutex_lock(&mtx_exec);
+                    t_pcb *proceso_a_matar = (t_pcb*)extraer_elemento(l_exec,por_pid,&pid_recibido);
+                    pthread_mutex_unlock(&mtx_exec);
 
-                    cpu_obtenido->proceso_actual = NULL;
-
+                    if(proceso_a_matar != NULL)
+                    {
+                    cpu_obtenido->proceso_actual = NULL; 
                     pasar_a_exit(proceso_a_matar,"OUT_OF_MEMORY");
+                    }
 
                     liberar_cpu(cpu_obtenido);
+                
                 }else{
                     log_warning(logger,"El proceso no se encuentra en las cpus_conectadas %d",pid_recibido);
                 }
