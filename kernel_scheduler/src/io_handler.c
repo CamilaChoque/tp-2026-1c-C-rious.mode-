@@ -28,7 +28,11 @@ void *atender_io(void *arg)
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
 
-                if(proceso_encontrado !=NULL && io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido){
+                pthread_mutex_lock(&mtx_ios);
+                bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
+                pthread_mutex_unlock(&mtx_ios);
+
+                if(proceso_encontrado != NULL && io_valida){
                     atender_siguiente_en_espera(io_actual);
 
                     proceso_encontrado->consumiendo_io = false;
@@ -73,7 +77,11 @@ void *atender_io(void *arg)
             case FIN_IO_STDOUT:{
                 uint32_t pid_obtenido = recv_pid(socket);
                 
-                if(io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido)
+                pthread_mutex_lock(&mtx_ios);
+                bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
+                pthread_mutex_unlock(&mtx_ios);
+
+                if(io_valida)
                 {
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_consumidor = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
@@ -110,15 +118,22 @@ void *atender_io(void *arg)
         
         //preparamos datos para liberarlo
         t_pcb *proceso_afectado=NULL;
+        uint32_t pid_afectado = 0;
+        // pthread_mutex_lock(&mtx_ios);
+        // pthread_mutex_unlock(&mtx_ios);
         pthread_mutex_lock(&mtx_ios);
         bool io_tiene_proc_asignado = io_actual->proceso_actual != NULL;
+        if(io_tiene_proc_asignado){
+            pid_afectado = io_actual->proceso_actual->pid;
+        }
         pthread_mutex_unlock(&mtx_ios);
 
         if(io_tiene_proc_asignado){ 
-            uint32_t pid_afectado = io_actual->proceso_actual->pid;
+            // uint32_t pid_afectado = io_actual->proceso_actual->pid;
             pthread_mutex_lock(&mtx_block);
             proceso_afectado= extraer_elemento(l_block,por_pid,&pid_afectado);
             pthread_mutex_unlock(&mtx_block);
+            
             if(proceso_afectado != NULL)
             {
                 pasar_a_exit(proceso_afectado,"desconexión de io");
