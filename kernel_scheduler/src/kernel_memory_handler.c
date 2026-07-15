@@ -227,8 +227,7 @@ void *atender_memoria(void *arg)
                     t_pcb *proceso_a_matar = (t_pcb*)extraer_elemento(l_exec,por_pid,&pid_recibido);
                     pthread_mutex_unlock(&mtx_exec);
 
-                    if(proceso_a_matar != NULL)
-                    {
+                    if(proceso_a_matar != NULL){
                     cpu_obtenido->proceso_actual = NULL; 
                     pasar_a_exit(proceso_a_matar,"OUT_OF_MEMORY");
                     }
