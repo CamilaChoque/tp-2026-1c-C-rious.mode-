@@ -15,13 +15,6 @@ void *atender_io(void *arg)
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
-        /*
-        no se usa mas adelante asi que no es necesario
-        uint32_t pid = recv_pid(socket);
-        pthread_mutex_lock(&mtx_block);
-        t_pcb* proceso = (t_pcb*) obtener_elemento(l_block,por_pid,&pid);
-        pthread_mutex_unlock(&mtx_block);
-        */
 
         if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break; 
 
@@ -30,22 +23,41 @@ void *atender_io(void *arg)
             case FIN_IO_STDIN:
             {
                 uint32_t pid_obtenido = recv_pid(socket);
+
                 pthread_mutex_lock(&mtx_block);
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
                 pthread_mutex_unlock(&mtx_block);
 
-                if(proceso_encontrado !=NULL && io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido){
+                pthread_mutex_lock(&mtx_ios);
+                bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
+                pthread_mutex_unlock(&mtx_ios);
+
+                if(proceso_encontrado != NULL && io_valida){
                     atender_siguiente_en_espera(io_actual);
+
+                    proceso_encontrado->consumiendo_io = false;
+
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
                     t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
                     memset(pedido, 0, sizeof(t_pedido_km));
                     pedido->pid = pid_obtenido;
-                    pedido->caracteres_leidos = recv_string(socket);
+
+                    char* texto_recibido = recv_string(socket);
+                    if(texto_recibido == NULL){
+                        log_warning(logger, "El texto recibido de IO STDIN es NULL. Se asignará string vacío");
+                        pedido->caracteres_leidos = string_duplicate("");
+                    }else{
+                        pedido->caracteres_leidos = texto_recibido;
+                    }
+
                     pedido->direc_fisica = contexto_del_proceso->direc_fisica;
 
                     log_debug(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",pid_obtenido);
                     enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
+
+                    free(pedido->caracteres_leidos);
+                    free(pedido);
                 }
 
                 else if (proceso_encontrado == NULL)
@@ -65,49 +77,28 @@ void *atender_io(void *arg)
             case FIN_IO_STDOUT:{
                 uint32_t pid_obtenido = recv_pid(socket);
                 
-                if(io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido)
+                pthread_mutex_lock(&mtx_ios);
+                bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
+                pthread_mutex_unlock(&mtx_ios);
+
+                if(io_valida)
                 {
                     pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_extraido = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
+                    t_pcb* proceso_consumidor = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
 
                     atender_siguiente_en_espera(io_actual);
-                    
-                    if(proceso_extraido != NULL){
 
-                        if(proceso_extraido->h_espera != 0)
-                        {
-                            pthread_cancel(proceso_extraido->h_espera);
-                            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_extraido->pid);
-                        }
-
-                        if(proceso_extraido->contexto_io != NULL)
-                        {
-                            free(proceso_extraido->contexto_io);
-                            proceso_extraido->contexto_io = NULL;
-                        }
-                        
-                        
-                        if(proceso_extraido->estado==BLOCK){
-                            log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid_obtenido);
-                            //io_actual->estado = LIBRE;
-                            pasar_a_ready(proceso_extraido);
-                        }else if(proceso_extraido->estado==SUSP_BLOCK){ //mediano-plazo
-                            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid_obtenido);
-                            pasar_a_susp_ready(proceso_extraido);
-                        }
-                    }
-                    else
-                    {
-                        log_warning(logger, "La IO %s finalizó, pero el proceso %d ya no existe o fue movido", cod_op_a_string(cod_op), pid_obtenido);
-                    }
-                }
+                    restaurar_proceso_consumidor(proceso_consumidor);
                     
-                else{
+
+                }else{
                     log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                    
                     pthread_mutex_lock(&mtx_block);
                     t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
                     pthread_mutex_unlock(&mtx_block);
+                    
                     if(proceso_obtenido!=NULL){
                         pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT/SLEEP"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
                     }
@@ -127,15 +118,22 @@ void *atender_io(void *arg)
         
         //preparamos datos para liberarlo
         t_pcb *proceso_afectado=NULL;
+        uint32_t pid_afectado = 0;
+        // pthread_mutex_lock(&mtx_ios);
+        // pthread_mutex_unlock(&mtx_ios);
         pthread_mutex_lock(&mtx_ios);
         bool io_tiene_proc_asignado = io_actual->proceso_actual != NULL;
+        if(io_tiene_proc_asignado){
+            pid_afectado = io_actual->proceso_actual->pid;
+        }
         pthread_mutex_unlock(&mtx_ios);
 
         if(io_tiene_proc_asignado){ 
-            uint32_t pid_afectado = io_actual->proceso_actual->pid;
+            // uint32_t pid_afectado = io_actual->proceso_actual->pid;
             pthread_mutex_lock(&mtx_block);
             proceso_afectado= extraer_elemento(l_block,por_pid,&pid_afectado);
             pthread_mutex_unlock(&mtx_block);
+            
             if(proceso_afectado != NULL)
             {
                 pasar_a_exit(proceso_afectado,"desconexión de io");
@@ -179,13 +177,16 @@ void atender_siguiente_en_espera(t_io *io_actual){
 }
 
 void restaurar_proceso_consumidor(t_pcb *proceso_consumidor){
-    log_debug(logger,"A restaurar proceso %d con h_espera: %ld",proceso_consumidor->pid,proceso_consumidor->h_espera);
-    if(proceso_consumidor != NULL && proceso_consumidor->h_espera != 0){
-        //cancelamos su h_espera
-        pthread_cancel(proceso_consumidor->h_espera);
-        log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
-        
-        //vaciamos su contexto_io
+    if(proceso_consumidor != NULL){
+        log_debug(logger,"A restaurar proceso %d",proceso_consumidor->pid);
+        proceso_consumidor->consumiendo_io = false;
+
+        if(proceso_consumidor->h_espera != 0){
+            pthread_cancel(proceso_consumidor->h_espera);
+            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
+            proceso_consumidor->h_espera = 0;
+        }
+
         if(proceso_consumidor->contexto_io != NULL){
             free(proceso_consumidor->contexto_io);
             proceso_consumidor->contexto_io = NULL;
@@ -194,7 +195,6 @@ void restaurar_proceso_consumidor(t_pcb *proceso_consumidor){
         //lo pasamos a ready o susp_ready
         if(proceso_consumidor->estado==BLOCK){
             log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso_consumidor->pid);
-            proceso_consumidor->consumiendo_io=false;
             pasar_a_ready(proceso_consumidor);
         }else if(proceso_consumidor->estado==SUSP_BLOCK){ //mediano-plazo
             log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",proceso_consumidor->pid);
