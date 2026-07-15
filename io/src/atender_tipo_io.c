@@ -194,7 +194,7 @@ void enviar_pid_io(int socket_kernel_scheduler, uint32_t pid, op_code codigo_ope
  */
 void enviar_pid_y_sting_io(int socket_kernel_scheduler, uint32_t pid, uint32_t cantidad_caracteres, char* mensaje){
        
-        t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t)*2 + strlen(mensaje) + 1);
+        t_buffer* buffer_envio = crear_buffer(sizeof(uint32_t)*2 + cantidad_caracteres);
         agregar_uint32_a_buffer(buffer_envio, pid);
         agregar_string_a_buffer(buffer_envio, cantidad_caracteres, mensaje);
         op_code codigo = FIN_IO_STDIN;

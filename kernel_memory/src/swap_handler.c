@@ -28,7 +28,6 @@ void eliminar_swap(){
     pthread_mutex_destroy(&swap->mutex_bitmap);
     pthread_mutex_destroy(&swap->mutex_envio);
     bitarray_destroy(swap->bitmap_bloques);
-    free(swap->bitmap_bloques);
     close(swap->socket_swap);
     free(swap);
 }
@@ -112,7 +111,10 @@ bool leer_bloque_swap (uint32_t numero_bloque, uint32_t bytes_a_leer, void* buff
     pthread_mutex_lock(&swap->mutex_envio);    
     enviar_paquete_con_pid(swap->socket_swap, LECTURA_SWAP, numero_bloque);
     op_code codigo = recibir_operacion(swap->socket_swap);
-    if (codigo != FINALIZACION_LECTURA_SWAP) return false;
+    if (codigo != FINALIZACION_LECTURA_SWAP){
+        pthread_mutex_unlock(&swap->mutex_envio);
+        return false;
+    }
     t_buffer* buffer_paquete = obtener_buffer(swap->socket_swap);
     pthread_mutex_unlock(&swap->mutex_envio);
 
@@ -167,6 +169,7 @@ bool traer_segmento_de_swap (segmento_t* segmento){
     hueco_t* hueco_libre = buscar_hueco_libre(segmento->tamanio);
     if(hueco_libre == NULL){
         log_error(logger, "fallo al encontrar un hueco libre");
+        pthread_mutex_unlock(&memoria_sistema->mutex);
         return false;
     }
     //actualizo la base del segmento 

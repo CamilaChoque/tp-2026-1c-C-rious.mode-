@@ -21,5 +21,6 @@ extern pthread_mutex_t mutex_procesos;
 extern pthread_mutex_t mutex_cpus;
 extern pthread_mutex_t mutex_envio_ks;
 extern pthread_mutex_t mutex_socket_ks;
+extern sem_t sem_compactacion;
 
 #endif
