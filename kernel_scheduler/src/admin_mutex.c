@@ -93,21 +93,28 @@ void mutex_unlock(t_mutex* pedido){
             t_pcb *proceso_actual_del_mutex = mutex_requerido->proceso_actual;
             pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);
             bool proc_cambio_prioridad_antes = proceso_actual_del_mutex->prioridad_original_reservada != -1;
+            pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
             if(proc_cambio_prioridad_antes){
-                proceso_actual_del_mutex->prioridad_original_reservada = -1;
-                pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
                 //restauramos su prioridad
                 cambiar_prioridad(proceso_actual_del_mutex,proceso_actual_del_mutex->prioridad_original_reservada); 
-            }else{
+                
+                pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);
+                proceso_actual_del_mutex->prioridad_original_reservada = -1;
                 pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
+                
+                               
             }
 
             //asignaremos al prox solicitante el mutex
-            t_pcb *proceso_solicitante = queue_pop(mutex_requerido->bloqueados);
+            t_pcb *proceso_solicitante = queue_pop(mutex_requerido->bloqueados); 
             //evaluamos si este solicitante tiene una mayor prioridad o hay algun otro p/luego aplicar herencia
             t_pcb *proceso_mayor_prioridad = proc_prioridad_maxima(mutex_requerido);
-            log_debug(logger,"Proceso mayor prioridad pid: %d",proceso_mayor_prioridad->pid);
-            aplicar_herencia_prioridades(proceso_solicitante,proceso_mayor_prioridad);
+            if(proceso_mayor_prioridad!=NULL){ // como hice POP antes, si habia un elemento en la cola ahora hay cero -> aplico esta funcion
+                log_debug(logger,"Proceso mayor prioridad pid: %d",proceso_mayor_prioridad->pid);
+                aplicar_herencia_prioridades(proceso_solicitante,proceso_mayor_prioridad);
+            }else{
+                log_debug(logger,"No hay procesos en la cola de bloqueados - proceso mantiene prioridad: %d",proceso_solicitante->prioridad_actual);
+            }
 
             //deshabilitamos y despachamos proceso
             mutex_requerido->habilitado=false;
