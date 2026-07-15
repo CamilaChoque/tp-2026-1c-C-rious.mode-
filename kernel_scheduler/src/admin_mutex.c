@@ -7,16 +7,20 @@
 t_list* l_mutex_syscall;
 
 void mutex_create(t_mutex* pedido){
+    pthread_mutex_lock(&pedido->proceso_actual->mtx_pcb);
     log_debug(logger, "## (%d) Solicita syscall: MUTEX_CREATE %s", pedido->proceso_actual->pid, pedido->nombre);
+    pthread_mutex_unlock(&pedido->proceso_actual->mtx_pcb);
     
     
     pthread_mutex_lock(&mtx_mutex);
     t_mutex *mutex_existente = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
     pthread_mutex_unlock(&mtx_mutex);
+
     if(mutex_existente==NULL){
         log_debug(logger,"Creando mutex pedido...");
         t_mutex* nuevo_mutex = malloc(sizeof(t_mutex));
         memset(nuevo_mutex, 0, sizeof(t_mutex));
+
         nuevo_mutex->nombre = malloc(strlen(pedido->nombre)+1);
         strcpy(nuevo_mutex->nombre, pedido->nombre);
         nuevo_mutex->habilitado = true;
@@ -53,8 +57,10 @@ void mutex_lock(t_mutex* pedido){
 
         }else{ //mutex es libre
             
+            pthread_mutex_lock(&proceso_solicitante->mtx_pcb);
             log_debug(logger,"Mutex libre, proceso a asignar %d",proceso_solicitante->pid);
-
+            pthread_mutex_unlock(&proceso_solicitante->mtx_pcb);
+            
             //deshabilitamos y despachamos proceso
             mutex_requerido->habilitado=false; //no mando interrupcion xq quiero que la cpu siga ejecutando el proceso y para eso no le mando ninguna interrupcion
             mutex_requerido->proceso_actual = proceso_solicitante;
@@ -94,6 +100,7 @@ void mutex_unlock(t_mutex* pedido){
             pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);
             bool proc_cambio_prioridad_antes = proceso_actual_del_mutex->prioridad_original_reservada != -1;
             pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
+            
             if(proc_cambio_prioridad_antes){
                 //restauramos su prioridad
                 cambiar_prioridad(proceso_actual_del_mutex,proceso_actual_del_mutex->prioridad_original_reservada); 
