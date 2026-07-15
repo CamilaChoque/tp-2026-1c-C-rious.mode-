@@ -277,7 +277,8 @@ void evaluar_el_siguiente_desuspendido(){
 
         if(list_size(con_misma_prioridad)>1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
 
-            proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
+            proceso_obtenido = (t_pcb*)list_get_maximum(con_misma_prioridad,max_time_suspension);
+            
             //el proceso no se extrae hasta confirmar que se puede
         }
         uint32_t pid_desuspender = proceso_obtenido->pid;
