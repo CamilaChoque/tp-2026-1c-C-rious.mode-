@@ -98,7 +98,6 @@ void mutex_unlock(t_mutex* pedido){
                 pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
                 //restauramos su prioridad
                 cambiar_prioridad(proceso_actual_del_mutex,proceso_actual_del_mutex->prioridad_original_reservada); 
-                               
             }else{
                 pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
             }
