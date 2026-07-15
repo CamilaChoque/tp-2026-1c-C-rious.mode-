@@ -33,11 +33,15 @@ void mutex_create(t_mutex* pedido){
 }
 
 void mutex_lock(t_mutex* pedido){
-    //seguimos el flujo
+    pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
+
     t_pcb *proceso_solicitante = pedido->proceso_actual;
     if(!mutex_requerido->habilitado){ //si el mutex no esta habilitado -> esta siendo usado -> lo bloqueamos el proceso -> ya no esta en ejecucion
+        
+        pthread_mutex_lock(&pedido->proceso_actual->mtx_pcb);
         log_debug(logger,"Mutex ocupado, se bloquea al proceso %d",pedido->proceso_actual->pid);
         proceso_solicitante->estado = BLOCK;
+        pthread_mutex_unlock(&pedido->proceso_actual->mtx_pcb);
 
         queue_push(mutex_requerido->bloqueados,proceso_solicitante);
         //para herencia prioridades
@@ -66,21 +70,8 @@ void mutex_lock(t_mutex* pedido){
 
 
 void mutex_unlock(t_mutex* pedido){
-    //validamos el mutex
-    log_debug(logger,"Validando mutex pedido: \"%s\"...",pedido->nombre);
-    pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
-    t_mutex *mutex_requerido = obtener_elemento(lista_global_mutex,por_mutex,pedido->nombre);
-    
-    if(mutex_requerido==NULL){
-        pthread_mutex_unlock(&mtx_mutex); //desbloqueo(1)
-        log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
-        return;
-    }else{
-        log_debug(logger,"Validación aprobada: \"%s\" ",mutex_requerido->nombre);
-    }
 
-    //seguimos el flujo
-    
+    pthread_mutex_lock(&mtx_mutex); //bloqueo (1)
     bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);
     if(no_hay_bloqueados){
         log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
@@ -171,9 +162,9 @@ bool existe_mutex(t_mutex pedido){ //validamos el mutex
         log_warning(logger,"Mutex \"%s\" solicitado no existe",pedido->nombre);
         return false;
     }else{
+        log_debug(logger,"Validación aprobada: \"%s\" ",mutex_requerido->nombre);
         pthread_mutex_unlock(&mtx_mutex); //desbloqueamos (2)
     }
-    log_debug(logger,"Validación aprobada: \"%s\" ",mutex_requerido->nombre);
     
     return true;
     
