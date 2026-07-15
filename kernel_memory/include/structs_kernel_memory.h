@@ -10,7 +10,7 @@ typedef struct
     t_registros* registros;
     t_list *instrucciones;
     t_list *tabla_de_segmentos; //lista de segmentos
-
+    pthread_mutex_t mutex_t_pcb_memoria;
 } t_pcb_memoria;
 
 typedef struct
