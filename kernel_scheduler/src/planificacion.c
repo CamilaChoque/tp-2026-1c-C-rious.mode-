@@ -122,7 +122,7 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
             log_info(logger,"## (%d) Pasa del estado %s al estado %s",
                     proceso->pid,
                     estado_a_string(estado_anterior),
-                    estado_a_string(proceso->estado));
+                    estado_a_string(EXECUTE));
 
             enviar_pid(cpu_disponible,proceso);
         }else{
@@ -153,7 +153,7 @@ void pasar_a_ready(t_pcb* pcb){
     log_debug(logger,"proceso %d fue insertado a la cola %d",pcb->pid,indice_cola);
     log_info(logger, "## (%d) Pasa del estado %s al estado %s", pcb->pid,
             estado_a_string(estado_anterior),
-            estado_a_string(pcb->estado));
+            estado_a_string(READY));
     pthread_mutex_unlock(&mtx_colas_ready[indice_cola]);
     
 
@@ -177,7 +177,7 @@ void pasar_a_susp_ready(t_pcb* pcb){
     log_info(logger, "## (%d) Pasa del estado %s al estado %s",
             pcb->pid,
             estado_a_string(estado_anterior),
-            estado_a_string(pcb->estado));
+            estado_a_string(SUSP_READY));
 }
 
 
@@ -198,7 +198,7 @@ void pasar_a_block(t_pcb* proceso){
     log_info(logger,"## (%d) Pasa del estado %s al estado %s",
             proceso->pid,
             estado_a_string(estado_anterior),
-            estado_a_string(proceso->estado));
+            estado_a_string(BLOCK));
 }
 
 void pasar_a_susp_block(t_pcb* proceso){
@@ -207,7 +207,7 @@ void pasar_a_susp_block(t_pcb* proceso){
 
     enviar_KM(SUSPENDER_PROCESO,&(proceso->pid));
     proceso->tiempo_ingreso_suspension = obtener_time_actual_ms();
-    log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(proceso->estado));
+    log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(SUSP_BLOCK));
 }
 
 void pasar_a_exit(t_pcb* proceso, char* motivo){
