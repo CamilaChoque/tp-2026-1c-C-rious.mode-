@@ -293,21 +293,21 @@ void evaluar_el_siguiente_desuspendido(){
 
 }
 
-void actualizar_times_total_procesos(){
+void actualizar_times_total_procesos(){ //solo sucedera en el mmento de pasar a susp-ready a ready
     uint64_t time_actual = obtener_time_actual_ms();       
-    //necesario xq modifica a la lista de bloqueos, lista global 
-    pthread_mutex_lock(&mtx_block);
-    t_list_iterator* bloqueados = list_iterator_create(l_block);
+    //necesario xq modifica a la lista de susp-ready, lista global 
+    pthread_mutex_lock(&mtx_susp_ready);
+    t_list_iterator* bloqueados = list_iterator_create(l_susp_ready);
     
     while(list_iterator_has_next(bloqueados)) {
         t_pcb* bloqueado = list_iterator_next(bloqueados);
-        if(bloqueado->estado==SUSP_BLOCK){
+        if(bloqueado->estado==SUSP_READY){
             bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
             log_debug(logger,"El pid susp-ready %d tiene %ld de tiempo_total_suspension",bloqueado->pid,bloqueado->tiempo_total_suspension);
         }
     }
     list_iterator_destroy(bloqueados);
-    pthread_mutex_unlock(&mtx_block);
+    pthread_mutex_unlock(&mtx_susp_ready);
 }
 
 bool todavia_falta_evaluar(){

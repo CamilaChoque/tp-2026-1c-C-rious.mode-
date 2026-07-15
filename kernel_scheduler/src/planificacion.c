@@ -210,6 +210,7 @@ void pasar_a_susp_block(t_pcb* proceso){
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(SUSP_BLOCK));
 }
 
+
 void pasar_a_exit(t_pcb* proceso, char* motivo){
     
     estados_t estado_anterior = cambiar_estado_seguro(proceso,EXIT);
