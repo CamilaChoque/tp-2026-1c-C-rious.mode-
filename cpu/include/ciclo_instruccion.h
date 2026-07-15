@@ -24,6 +24,7 @@ extern op_code g_respuesta_por_desalojo;
 extern sem_t g_sem_proceso_desalojado;
 extern pthread_mutex_t g_mx_respuesta_por_desalojo;
 extern pthread_mutex_t g_mx_logg;
+extern pthread_mutex_t g_mx_pid_en_ejecucion;
 
 void ejecutar_proceso(void);
 void guardar_contexto(void);
