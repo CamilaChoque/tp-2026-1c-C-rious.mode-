@@ -248,39 +248,3 @@ void enviar_a_memoria_protegido(t_paquete* paquete){
     pthread_mutex_unlock(&mtx_socket_memoria);
 }
 
-void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
-    if(proceso_consumidor != NULL){
-        pthread_mutex_lock(&proceso_consumidor->mtx_pcb);
-        log_debug(logger,"A restaurar proceso %d",proceso_consumidor->pid);
-        
-        if(proceso_consumidor->consumiendo_io)proceso_consumidor->consumiendo_io = false;
-
-        if(proceso_consumidor->h_espera != 0){
-            pthread_cancel(proceso_consumidor->h_espera);
-            proceso_consumidor->h_espera = 0;
-            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
-        }
-
-        if(proceso_consumidor->peticion_externa != NULL){
-            free(proceso_consumidor->peticion_externa);
-            proceso_consumidor->peticion_externa=NULL;
-        }
-
-        if(proceso_consumidor->contexto_io != NULL){
-            free(proceso_consumidor->contexto_io);
-            proceso_consumidor->contexto_io = NULL;
-        }
-
-        //lo pasamos a ready o susp_ready
-        if(proceso_consumidor->estado==BLOCK){
-            log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso_consumidor->pid);
-            pasar_a_ready(proceso_consumidor);
-        }else if(proceso_consumidor->estado==SUSP_BLOCK){ //mediano-plazo
-            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",proceso_consumidor->pid);
-            pasar_a_susp_ready(proceso_consumidor);
-        }
-        pthread_mutex_unlock(&proceso_consumidor->mtx_pcb);
-    }else{
-        log_warning(logger, "## Proceso finalizó IO-STDIN, pero no existe. No pasa a READY");
-    }
-}

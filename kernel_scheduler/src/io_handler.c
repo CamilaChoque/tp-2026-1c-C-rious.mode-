@@ -1,5 +1,6 @@
 #include "../include/io_handler.h"
 #include "../include/comunicaciones.h"
+#include "../include/procesos.h"
 #include "../include/planificacion.h"
 #include "../include/evaluaciones.h"
 void *atender_io(void *arg)
@@ -39,7 +40,7 @@ void *atender_io(void *arg)
                     
                     //se lo pone en false pero eso indica que el proceso esta pidiendo IO -> vaciamos su "peticion-externa"
                     pthread_mutex_lock(&proceso_encontrado->mtx_pcb);
-                    proceso_encontrado->peticion_externa=NULL;
+                    proceso_encontrado->peticion_externa=0;
                     proceso_encontrado->consumiendo_io = false;
                     pthread_mutex_unlock(&proceso_encontrado->mtx_pcb);
                     t_pedido_km *pedido_a_km = armar_pedido(pid_obtenido,texto_recibido, proceso_encontrado);
@@ -143,13 +144,12 @@ void *atender_io(void *arg)
         return NULL;
 }
 
-t_pedido_km *armar_pedido(uint32_t pid_obtenido, char* texto_recibido t_pcb *proceso_encontrado){
+t_pedido_km *armar_pedido(uint32_t pid_obtenido, char* texto_recibido ,t_pcb *proceso_encontrado){
 
     t_pedido_km *pedido_a_km = malloc(sizeof(t_pedido_km));
     memset(pedido_a_km, 0, sizeof(t_pedido_km));
     pedido_a_km->pid = pid_obtenido;
 
-    char* texto_recibido = texto_recibido;
     if(texto_recibido == NULL){
         log_warning(logger, "El texto recibido de IO STDIN es NULL. Se asignará string vacío");
         pedido_a_km->caracteres_leidos = string_duplicate("");
