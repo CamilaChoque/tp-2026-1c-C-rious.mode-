@@ -184,16 +184,16 @@ void pasar_a_susp_ready(t_pcb* pcb){
 void pasar_a_block(t_pcb* proceso){
 
     estados_t estado_anterior = cambiar_estado_seguro(proceso,BLOCK);
-    
-    pthread_mutex_lock(&mtx_block);
-    list_add(l_block,proceso);
-    pthread_mutex_unlock(&mtx_block);
 
     pthread_mutex_lock(&(proceso->mtx_pcb));
     pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
-    pthread_detach(proceso->h_espera); //en el reporte no decia de un mtx aca, pero siendo que contador_espera es algo que se usara por otros procesos, y no lleva un mtx interno, preferi ponerle mtx, aunque una mejor implementacion seria dejarlo dentro, a tomar en cuenta
+    //pthread_detach(proceso->h_espera); //en el reporte no decia de un mtx aca, pero siendo que contador_espera es algo que se usara por otros procesos, y no lleva un mtx interno, preferi ponerle mtx, aunque una mejor implementacion seria dejarlo dentro, a tomar en cuenta
     pthread_mutex_unlock(&(proceso->mtx_pcb));
 
+     pthread_mutex_lock(&mtx_block);
+    list_add(l_block,proceso);
+    pthread_mutex_unlock(&mtx_block);
+    
     sem_post(&sem_hay_proceso_block);
     log_info(logger,"## (%d) Pasa del estado %s al estado %s",
             proceso->pid,
@@ -204,8 +204,11 @@ void pasar_a_block(t_pcb* proceso){
 void pasar_a_susp_block(t_pcb* proceso){
 
     estados_t estado_anterior = cambiar_estado_seguro(proceso,SUSP_BLOCK);
+    pthread_mutex_lock(&proceso->mtx_pcb);
     proceso->tiempo_ingreso_suspension = obtener_time_actual_ms();
-    enviar_KM(SUSPENDER_PROCESO,&(proceso->pid));
+    uint32_t pid = proceso->pid;
+    pthread_mutex_unlock(&proceso->mtx_pcb);
+    enviar_KM(SUSPENDER_PROCESO,&pid);
     
     log_info(logger,"## (%d) Pasa del estado %s al estado %s", proceso->pid, estado_a_string(estado_anterior), estado_a_string(SUSP_BLOCK));
 }

@@ -2,6 +2,7 @@
 #include "../include/comunicaciones.h"
 #include "../include/procesos.h"
 #include "../include/planificacion.h"
+#include "../include/serializacion.h"
 #include "../include/evaluaciones.h"
 void *atender_io(void *arg)
 {
@@ -23,8 +24,13 @@ void *atender_io(void *arg)
         {
             case FIN_IO_STDIN:
             {
-                uint32_t pid_obtenido = recv_pid(socket);
-                char* texto_recibido = recv_string(socket);
+                t_buffer* buffer = obtener_buffer(socket);
+                uint32_t pid_obtenido = leer_uint32_de_buffer(buffer);
+                uint32_t len_string;
+                char* texto_recibido = leer_string_de_buffer(buffer,&len_string);
+                //uint32_t pid_obtenido = recv_pid(socket);
+                //char* texto_recibido = recv_string(socket);
+
 
                 pthread_mutex_lock(&mtx_block);
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
@@ -33,7 +39,7 @@ void *atender_io(void *arg)
                 pthread_mutex_lock(&mtx_ios);
                 bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
                 pthread_mutex_unlock(&mtx_ios);
-
+                log_debug(logger,"Evaluando condicionales...");
                 if(proceso_encontrado != NULL && io_valida){
                     atender_siguiente_en_espera(io_actual);
 

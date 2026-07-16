@@ -201,8 +201,9 @@ uint32_t recv_pid(int socket)
         return -1;
     }
     leer_buffer(buffer, &(pid), sizeof(u_int32_t));
-
+    log_debug(logger,"pid recbidio: %d",pid); //borrar
     liberar_buffer(buffer);
+    
     return pid;
 }
 
@@ -219,7 +220,9 @@ char* recv_string(int socket){ //generico para reutilizarlo
 
     leer_buffer(buffer,caracteres_leidos,longitud);
     caracteres_leidos[longitud]='\0';
+    log_debug(logger,"texto recbiido: %s",caracteres_leidos);//borrar
     liberar_buffer(buffer);
+    
     return caracteres_leidos;
 }
 
