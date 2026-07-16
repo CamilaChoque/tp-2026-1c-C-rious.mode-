@@ -280,6 +280,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     log_debug(logger, "Buscando hueco para TAM=%u. Huecos disponibles=%d", tamanio, list_size(memoria_sistema->lista_huecos));
 
     //busco hueco disponible
+    debug_huecos();
     hueco_t* hueco_libre = buscar_hueco_libre(tamanio);
      if(hueco_libre != NULL)
     {
@@ -363,5 +364,14 @@ void eliminar_segmento_lista_local(segmento_t* segmento, t_pcb_memoria* pcb){
             list_remove(pcb->tabla_de_segmentos, i);
             break;
         }
+    }
+}
+
+void debug_huecos(){
+    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
+    for(int i = 0; i < cantidad_huecos; i++)
+    {
+        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
+        log_debug(logger, "Hueco: %d, Base: %u, tamanio: %u", i, hueco_actual->base, hueco_actual->tamanio);
     }
 }
