@@ -26,7 +26,7 @@ void leer_datos(int socket)
 
     // Envio los datos leidos al cliente
     t_paquete *paquete = crear_paquete(DATOS_LEIDOS);
-    paquete->buffer = crear_buffer(len_lectura + sizeof(uint32_t));
+    paquete->buffer = crear_buffer(len_lectura + sizeof(uint32_t) * 2);
     agregar_uint32_a_buffer(paquete->buffer, pid);
     agregar_string_a_buffer(paquete->buffer, len_lectura, (char *)datos);
     enviar_paquete(paquete, socket);
