@@ -250,6 +250,7 @@ void enviar_a_memoria_protegido(t_paquete* paquete){
 
 void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
     if(proceso_consumidor != NULL){
+        pthread_mutex_lock(&proceso_consumidor->mtx_pcb);
         log_debug(logger,"A restaurar proceso %d",proceso_consumidor->pid);
         
         if(proceso_consumidor->consumiendo_io)proceso_consumidor->consumiendo_io = false;
@@ -278,6 +279,7 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
             log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",proceso_consumidor->pid);
             pasar_a_susp_ready(proceso_consumidor);
         }
+        pthread_mutex_unlock(&proceso_consumidor->mtx_pcb);
     }else{
         log_warning(logger, "## Proceso finalizó IO-STDIN, pero no existe. No pasa a READY");
     }
