@@ -36,8 +36,12 @@ void *atender_io(void *arg)
                 if(proceso_encontrado != NULL && io_valida){
                     atender_siguiente_en_espera(io_actual);
 
-                    //proceso_encontrado->consumiendo_io = false; no se lo pone en false xq el proceso todavia esta en block hasta que termine toda la logistica - hasta ahora falta lo de KM
-
+                    
+                    //se lo pone en false pero eso indica que el proceso esta pidiendo IO -> vaciamos su "peticion-externa"
+                    pthread_mutex_lock(&proceso_encontrado->mtx_pcb);
+                    proceso_encontrado->peticion_externa=NULL;
+                    proceso_encontrado->consumiendo_io = false;
+                    pthread_mutex_unlock(&proceso_encontrado->mtx_pcb);
                     t_pedido_km *pedido_a_km = armar_pedido(pid_obtenido,texto_recibido, proceso_encontrado);
 
                     log_debug(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",pid_obtenido);
@@ -75,7 +79,7 @@ void *atender_io(void *arg)
                     pthread_mutex_unlock(&mtx_block);
 
                     atender_siguiente_en_espera(io_actual);
-
+                    
                     restaurar_proceso_consumidor_de_io(proceso_consumidor);
                     
 
