@@ -360,7 +360,8 @@ void eliminar_segmento(int socket_kernel_scheduler,uint32_t pid,uint32_t id_segm
     consolidar_huecos();
     pthread_mutex_unlock(&proceso->mutex_t_pcb_memoria);
     pthread_mutex_unlock(&memoria_sistema->mutex);
-    enviar_paquete_con_pid_mutex(socket_kernel_scheduler, SEGMENTO_ELIMINADO,pid,mutex_envio_ks);
+    enviar_paquete_con_pid_mutex(socket_kernel_scheduler, SEGMENTO_ELIMINADO, pid, mutex_envio_ks);
+    enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
 }
 
 void eliminar_segmento_lista_local(segmento_t* segmento, t_pcb_memoria* pcb){

@@ -227,6 +227,7 @@ void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_li
     }
     pthread_mutex_lock(&pcb->mutex_t_pcb_memoria);
     pthread_mutex_unlock(&mutex_procesos);
+    bool tenia_segmentos = (list_size(pcb->tabla_de_segmentos)>0);
     while(list_size(pcb->tabla_de_segmentos) > 0)
     {
         segmento_t* segmento = list_remove(pcb->tabla_de_segmentos, 0);
@@ -240,6 +241,9 @@ void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_li
     pthread_mutex_unlock(&memoria_sistema->mutex);
     destruir_proceso(pcb);
     log_debug(logger, "## PID: %d - Proceso Finalizado", pid);
+    if(tenia_segmentos){
+        enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
+    }
 }
 
 
