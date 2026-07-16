@@ -58,6 +58,7 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
             case VALIDAR_COMPACTACION:
             {
                 ejecutar_rutina_compactacion();
+                bool queda memoria
                 if(compactacion_por_crear_segmento){
                     crear_segmento(socket_kernel_scheduler, segmento_compactacion->pid, segmento_compactacion->id_segmento, segmento_compactacion->tamanio);
                     free(segmento_compactacion); //Queda en null?
