@@ -150,10 +150,10 @@ void actualizar_contexto_handler(t_buffer *buffer)
         return;
     }
     pthread_mutex_lock(&pcb->mutex_t_pcb_memoria);
-    pthread_mutex_unlock(&mutex_procesos);
     memcpy(pcb->registros, contexto_recibido->registros, sizeof(t_registros));
     actualizar_segmentos_con_contexto(contexto_recibido->tabla_segmentos->segmentos, pcb);
     pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
+    pthread_mutex_unlock(&mutex_procesos);
     log_debug(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
     liberar_contexto(contexto_recibido);
 }
