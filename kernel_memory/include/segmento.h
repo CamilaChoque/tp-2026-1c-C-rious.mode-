@@ -20,7 +20,7 @@ void liberar_memoria(uint32_t tamanio);
 void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento,uint32_t tamanio);
 void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento);
 void eliminar_segmento_lista_local(segmento_t* segmento, t_pcb_memoria* pcb);
-
+void debug_huecos();
 
 
 

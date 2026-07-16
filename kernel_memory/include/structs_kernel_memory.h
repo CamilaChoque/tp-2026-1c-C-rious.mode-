@@ -10,7 +10,7 @@ typedef struct
     t_registros* registros;
     t_list *instrucciones;
     t_list *tabla_de_segmentos; //lista de segmentos
-
+    pthread_mutex_t mutex_t_pcb_memoria;
 } t_pcb_memoria;
 
 typedef struct
@@ -22,6 +22,7 @@ typedef struct
     bool esta_en_swap;
     uint32_t cantidad_bloques_swap;
     uint32_t* bloques_swap; //para arreglo dinamico si es que ocupa mas de un bloque de swap
+    pthread_mutex_t mutex_segmento;
 } segmento_t;
 
 typedef struct

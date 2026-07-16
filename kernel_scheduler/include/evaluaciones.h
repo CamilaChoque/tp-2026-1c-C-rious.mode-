@@ -27,7 +27,7 @@ t_list* filtrar_misma_prioridad(t_list* l_susp_ready, uint8_t prioridad);
 void* el_de_mayor_prioridad(void* a, void* b);
 bool es_mayor_prioridad(void* a, void* b);
 bool no_fue_evaluado(void* arg);
-void* min_time_suspension(void* a, void* b);
+void* max_time_suspension(void* a, void* b);
 
 uint8_t obtener_prioridad_maxima(t_mutex *mutex_requerido);
 bool cpu_ocupada_no_causante(void* arg);

@@ -247,3 +247,4 @@ void enviar_a_memoria_protegido(t_paquete* paquete){
     enviar_paquete(paquete, socket_kernel_memory);
     pthread_mutex_unlock(&mtx_socket_memoria);
 }
+
