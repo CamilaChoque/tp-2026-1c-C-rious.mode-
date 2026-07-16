@@ -35,7 +35,7 @@ void *atender_memoria(void *arg)
                 log_debug(logger, "Caracteres guardados, (%d) pasará a READY/SUSP-READY...", proceso->pid);
                 restaurar_proceso_consumidor_de_io(proceso);
                 }else{
-                    lof_warning(logger,"Se recibió confirmación de STDIN pero el PID %d no está bloqueado",pid);
+                    log_warning(logger,"Se recibió confirmación de STDIN pero el PID %d no está bloqueado",pid);
                 }
                 break;
             }
