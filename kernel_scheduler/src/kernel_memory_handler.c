@@ -3,6 +3,7 @@
 #include "../include/comunicaciones.h"
 #include "../include/evaluaciones.h"
 #include "../include/planificacion.h"
+#include "../include/procesos.h"
 
 void *atender_memoria(void *arg)
 {
@@ -30,30 +31,8 @@ void *atender_memoria(void *arg)
                 t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
                 pthread_mutex_unlock(&mtx_block);
 
-                if (proceso != NULL)
-                {
-                    if(proceso->estado==BLOCK)
-                    {
-                        if(proceso->h_espera != 0)
-                        {
-                            pthread_cancel(proceso->h_espera);
-                            proceso->h_espera=0;
-                            log_debug(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso->pid);
-
-                        }  
-                        pasar_a_ready(proceso);  
-                        log_debug(logger, "## (%d) pasa a READY, caracteres guardados", proceso->pid);
-                    }
-                    else if(proceso->estado==SUSP_BLOCK)
-                    { //mediano-plazo
-                        pasar_a_susp_ready(proceso);
-                        log_info(logger, "## (%d) pasa a SUSP-READY, caracteres guardados", proceso->pid);
-                    }
-                    
-                }else
-                {
-                    log_warning(logger, "## (%d) Finalizó IO-STDIN, pero no existe. No pasa a READY", pid);
-                }
+                log_debug(logger, "Caracteres guardados, (%d) pasará a READY/SUSP-READY...", proceso->pid);
+                restaurar_proceso_consumidor_de_io(proceso);
                 break;
             }
 
