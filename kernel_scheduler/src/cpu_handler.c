@@ -233,7 +233,7 @@ void *atender_cpu(void *arg)
                     proceso->peticion_externa = IO_STDOUT;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-                    enviar_KM(SYSCALL_IO_STDOUT,contexto);
+                    enviar_KM(SYSCALL_STDOUT,contexto);
                     pasar_a_block(proceso);
                 }
 
