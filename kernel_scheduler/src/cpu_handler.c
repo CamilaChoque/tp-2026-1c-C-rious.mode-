@@ -76,6 +76,7 @@ void *atender_cpu(void *arg)
                     contexto->proceso_actual = proceso_extraido;
                     mutex_unlock(contexto);
                     pasar_a_exec(proceso_extraido,cpu_actual); //recien aca xq debe hacer el proceso de restaurar su prioridad
+                    
                 }else {
                     log_warning(logger, "El PID %d solicitó LOCK pero no se encuentra en l_exec (posible desalojo)", contexto->proceso_actual->pid);
                     free(contexto->proceso_actual);
