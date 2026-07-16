@@ -208,7 +208,16 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_susp_ready);
                 t_pcb *proceso = extraer_elemento(l_susp_ready, por_pid, &pid_recibido);
                 pthread_mutex_unlock(&mtx_susp_ready);
-                pasar_a_ready(proceso); 
+                if(proceso!=NULL){
+                    pthread_mutex_lock(&proceso->mtx_pcb);
+                    log_debug(logger,"Restaurar al pid %d su tiempo de suspension",proceso->pid);
+                    proceso->tiempo_ingreso_suspension=0;
+                    proceso->tiempo_total_suspension=0;
+                    pthread_mutex_unlock(&proceso->mtx_pcb);
+                    pasar_a_ready(proceso); 
+                }else {
+                    log_warning(logger, "Se recibio DES_SUSPENSION_OK para el PID %d pero no estaba en l_susp_ready", pid_recibido);
+                }
                 
                 pthread_mutex_lock(&mtx_los_evaluados);
                 list_clean_and_destroy_elements(pid_susp_evaluados, free);
@@ -277,7 +286,8 @@ void evaluar_el_siguiente_desuspendido(){
 
         if(list_size(con_misma_prioridad)>1){ //ya que si es 1, cuenta el proceso_obtenido a evaluar
 
-            proceso_obtenido = (t_pcb*)list_get_minimum(con_misma_prioridad,min_time_suspension);
+            proceso_obtenido = (t_pcb*)list_get_maximum(con_misma_prioridad,max_time_suspension);
+            
             //el proceso no se extrae hasta confirmar que se puede
         }
         uint32_t pid_desuspender = proceso_obtenido->pid;
@@ -293,21 +303,21 @@ void evaluar_el_siguiente_desuspendido(){
 
 }
 
-void actualizar_times_total_procesos(){
+void actualizar_times_total_procesos(){ //solo sucedera en el mmento de pasar a susp-ready a ready
     uint64_t time_actual = obtener_time_actual_ms();       
-    //necesario xq modifica a la lista de bloqueos, lista global 
-    pthread_mutex_lock(&mtx_block);
-    t_list_iterator* bloqueados = list_iterator_create(l_block);
+    //necesario xq modifica a la lista de susp-ready, lista global 
+    pthread_mutex_lock(&mtx_susp_ready);
+    t_list_iterator* bloqueados = list_iterator_create(l_susp_ready);
     
     while(list_iterator_has_next(bloqueados)) {
         t_pcb* bloqueado = list_iterator_next(bloqueados);
-        if(bloqueado->estado==SUSP_BLOCK){
+        if(bloqueado->estado==SUSP_READY){
             bloqueado->tiempo_total_suspension = time_actual - (bloqueado->tiempo_ingreso_suspension);
             log_debug(logger,"El pid susp-ready %d tiene %ld de tiempo_total_suspension",bloqueado->pid,bloqueado->tiempo_total_suspension);
         }
     }
     list_iterator_destroy(bloqueados);
-    pthread_mutex_unlock(&mtx_block);
+    pthread_mutex_unlock(&mtx_susp_ready);
 }
 
 bool todavia_falta_evaluar(){
