@@ -236,6 +236,7 @@ void liberar_segmento(segmento_t* segmento)
         pthread_mutex_unlock(&swap->mutex_bitmap);
         free(segmento->bloques_swap);
     }
+    pthread_mutex_destroy(&segmento->mutex_segmento);
     free(segmento);
 }
 

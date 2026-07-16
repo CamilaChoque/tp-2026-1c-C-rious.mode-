@@ -77,6 +77,7 @@ segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32
     nuevo_segmento->esta_en_swap = false;
     nuevo_segmento->cantidad_bloques_swap = 0;
     nuevo_segmento->bloques_swap = NULL;
+    pthread_mutex_init(&nuevo_segmento->mutex_segmento, NULL);
     return nuevo_segmento;
 }
 

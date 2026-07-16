@@ -196,8 +196,9 @@ void actualizar_segmentos_con_contexto(t_list* lista_seg_cpu, t_pcb_memoria* pcb
         segmento_t* seg_km = buscar_segmento_por_id(pcb, seg_cpu->id);
 
         if (seg_km == NULL) continue;
-
+        pthread_mutex_lock(&seg_km->mutex_segmento);
         seg_km->base = seg_cpu->base;
         seg_km->tamanio = seg_cpu->limite - seg_cpu->base + 1 ;
+        pthread_mutex_unlock(&seg_km->mutex_segmento);
     }
 }

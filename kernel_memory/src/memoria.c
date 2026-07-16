@@ -158,7 +158,9 @@ void ejecutar_rutina_compactacion(){
             escritura_memory_stick_general(segmento_aux->pid, puntero_aux_base, segmento_aux->tamanio, buffer_temporal);
 
             free(buffer_temporal);
+            pthread_mutex_lock(&segmento_aux->mutex_segmento);
             segmento_aux->base = puntero_aux_base;
+            pthread_mutex_unlock(&segmento_aux->mutex_segmento);
             actualizar_tabla_segmento_local(segmento_aux->pid, segmento_aux->id_segmento, segmento_aux->base, segmento_aux->tamanio);
             log_debug(logger, "Movi el segmento %u, su nueva base es %u", segmento_aux->id_segmento, segmento_aux->base);
         }
@@ -180,8 +182,10 @@ void actualizar_tabla_segmento_local(uint32_t pid, uint32_t id, uint32_t base, u
     if(pcb != NULL){
         segmento_t *segmento = buscar_segmento_por_id(pcb, id);
         if(segmento != NULL){
+            pthread_mutex_lock(&segmento->mutex_segmento);
             segmento->base = base;
             segmento->tamanio = tamanio;
+            pthread_mutex_unlock(&segmento->mutex_segmento);
         }
     }
     else log_error(logger, "No se ha encontrado el pcb del pid brindado");
