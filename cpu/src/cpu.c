@@ -24,6 +24,7 @@ bool g_interrupciones_pendientes;
 pthread_mutex_t g_mx_estado_cpu;
 pthread_mutex_t g_mx_interrupciones;
 pthread_mutex_t g_mx_instruccion_a_ejecutar;
+pthread_mutex_t g_mx_pid_en_ejecucion;
 
 // Diccionario de isntrucciones
 t_dictionary *g_diccionario_instrucciones;
@@ -90,6 +91,7 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&g_mx_estado_cpu, NULL);
     pthread_mutex_init(&g_mx_interrupciones, NULL);
     pthread_mutex_init(&g_mx_instruccion_a_ejecutar, NULL);
+    pthread_mutex_init(&g_mx_pid_en_ejecucion, NULL);
     pthread_mutex_init(&g_mx_respuesta_por_desalojo, NULL);
     pthread_mutex_init(&g_mx_tam_max_segmento, NULL);
     pthread_mutex_init(&g_mx_logg, NULL);
@@ -124,6 +126,7 @@ int main(int argc, char *argv[])
     pthread_mutex_destroy(&g_mx_estado_cpu);
     pthread_mutex_destroy(&g_mx_interrupciones);
     pthread_mutex_destroy(&g_mx_instruccion_a_ejecutar);
+    pthread_mutex_destroy(&g_mx_pid_en_ejecucion);
     pthread_mutex_destroy(&g_mx_respuesta_por_desalojo);
     pthread_mutex_destroy(&g_mx_tam_max_segmento);
     pthread_mutex_destroy(&g_mx_logg);

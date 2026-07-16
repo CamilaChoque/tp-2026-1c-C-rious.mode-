@@ -2,7 +2,10 @@
 
 void ejecutar_proceso()
 {
+    pthread_mutex_lock(&g_mx_pid_en_ejecucion);
     int pid = g_pid_en_ejecucion;
+    pthread_mutex_unlock(&g_mx_pid_en_ejecucion);
+
     obtener_contexto_de_ejecucion(pid);
 
     // g_registros_cpu = contexto->registros;
@@ -37,7 +40,9 @@ void ejecutar_proceso()
             enviar_paquete(paquete_syscall, socket_kernel_scheduler);
             eliminar_paquete(paquete_syscall);
             continuar_ejecutando = false;
+            pthread_mutex_lock(&g_mx_pid_en_ejecucion);
             g_pid_en_ejecucion = -1;
+            pthread_mutex_unlock(&g_mx_pid_en_ejecucion);
         }
         else
         {
@@ -47,10 +52,10 @@ void ejecutar_proceso()
             {
                 desalojar_proceso();
                 pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
-                if (g_respuesta_por_desalojo != HANDSHAKE_ERROR)
+                op_code oc_desalojo = g_respuesta_por_desalojo;
+                pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
+                if (oc_desalojo != HANDSHAKE_ERROR)
                 {
-                    op_code oc_desalojo = g_respuesta_por_desalojo;
-                    pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
                     t_paquete *respuesta_desalojo = crear_paquete(oc_desalojo);
                     respuesta_desalojo->buffer = crear_buffer(sizeof(uint32_t));
                     agregar_uint32_a_buffer(respuesta_desalojo->buffer, pid);

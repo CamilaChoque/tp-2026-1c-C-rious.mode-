@@ -25,7 +25,9 @@ void kernel_scheduler_handler()
             {
                 g_cpu_ocupada = true;
                 pthread_mutex_unlock(&g_mx_estado_cpu);
+                pthread_mutex_lock(&g_mx_pid_en_ejecucion);
                 g_pid_en_ejecucion = pid_recibido;
+                pthread_mutex_unlock(&g_mx_pid_en_ejecucion);
 
                 pthread_mutex_lock(&g_mx_interrupciones);
                 g_interrupciones_pendientes = false;
@@ -95,8 +97,11 @@ void kernel_scheduler_handler()
  */
 void ts_actualizar_flag_de_interrupciones(uint32_t pid_recibido)
 {
+    pthread_mutex_lock(&g_mx_pid_en_ejecucion);
+    uint32_t pid_en_ejecucion = g_pid_en_ejecucion;
+    pthread_mutex_unlock(&g_mx_pid_en_ejecucion);
     pthread_mutex_lock(&g_mx_interrupciones);
-    g_interrupciones_pendientes = (g_pid_en_ejecucion == pid_recibido);
+    g_interrupciones_pendientes = (pid_en_ejecucion == pid_recibido);
     pthread_mutex_unlock(&g_mx_interrupciones);
 }
 
