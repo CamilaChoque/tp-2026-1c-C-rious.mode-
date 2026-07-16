@@ -142,6 +142,7 @@ void consolidar_huecos() {
 void ejecutar_rutina_compactacion(){
     usleep(delay_compactacion*1000);
     log_debug(logger, "Inicia la ejecucion de compactacion");
+    pthread_mutex_lock(&mutex_procesos);
     pthread_mutex_lock(&memoria_sistema->mutex);
     list_sort(memoria_sistema->lista_global_segmentos, comparar_bases_segmentos);
     uint32_t puntero_aux_base = 0;
@@ -171,6 +172,7 @@ void ejecutar_rutina_compactacion(){
     }
     log_debug(logger, "Termine la compactacion");
     pthread_mutex_unlock(&memoria_sistema->mutex);
+    pthread_mutex_unlock(&mutex_procesos);
 }
 
 void actualizar_tabla_segmento_local(uint32_t pid, uint32_t id, uint32_t base, uint32_t tamanio){
