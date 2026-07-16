@@ -26,6 +26,8 @@ t_list *lista_cpus;
 //otros
 memoria_t *memoria_sistema;
 swap_t *swap;
+bool compactacion_por_crear_segmento = false;
+segmento_t* segmento_compactacion = NULL;
 
 int main(int argc, char *argv[])
 {

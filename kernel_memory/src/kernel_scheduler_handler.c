@@ -58,6 +58,10 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
             case VALIDAR_COMPACTACION:
             {
                 ejecutar_rutina_compactacion();
+                if(compactacion_por_crear_segmento){
+                    crear_segmento(socket_kernel_scheduler, segmento_compactacion->pid, segmento_compactacion->id_segmento, segmento_compactacion->tamanio);
+                    free(segmento_compactacion); //Queda en null?
+                }//deberia ser antes o despues del otro op_code?
                 enviar_op_code_mutex (socket_kernel_scheduler, COMPACTACION_TERMINADA, mutex_envio_ks);
                 break;
             }
