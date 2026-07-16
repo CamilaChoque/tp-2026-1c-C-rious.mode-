@@ -35,7 +35,7 @@ void *atender_io(void *arg)
                 if(proceso_encontrado != NULL && io_valida){
                     atender_siguiente_en_espera(io_actual);
 
-                    proceso_encontrado->consumiendo_io = false;
+                    //proceso_encontrado->consumiendo_io = false; no se lo pone en false xq el proceso todavia esta en block hasta que termine toda la logistica - hasta ahora falta lo de KM
 
                     t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
 
