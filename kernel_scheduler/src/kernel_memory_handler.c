@@ -45,8 +45,12 @@ void *atender_memoria(void *arg)
                 t_pedido_io_stdout *pedido=malloc(sizeof(t_pedido_io_stdout));
                 memset(pedido, 0, sizeof(t_pedido_io_stdout));
 
-                pedido->pid=recv_pid(socket);
-                pedido->bytes=recv_string(socket);
+                t_buffer* buffer = obtener_buffer(socket);
+                pedido->pid=leer_uint32_de_buffer(buffer);
+                uint32_t len_string;
+                pedido->bytes=leer_string_de_buffer(buffer,&len_string);
+
+
                 
                 pthread_mutex_lock(&mtx_block);
                 t_pcb *proceso = (t_pcb*)obtener_elemento( l_block, por_pid, &pedido->pid);
