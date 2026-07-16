@@ -11,7 +11,9 @@ void* atender_memory_stick (void* arg){
             case HANDSHAKE_ERROR:
             {
                 log_debug(logger, "Desconexión detectada en Memory Stick ID: %d", ms->memory_stick_id);
+                pthread_mutex_lock(&ms->mutex_ms);
                 ms->estaActivo = false;
+                pthread_mutex_unlock(&ms->mutex_ms);
                 sem_post(&ms->sem_respuesta); 
                 ejecutar_bsod();
                 pthread_exit(NULL); 
@@ -23,8 +25,10 @@ void* atender_memory_stick (void* arg){
                 uint32_t length_lectura;
                 char* datos_leidos = leer_string_de_buffer(buffer_respuesta, &length_lectura);
                 log_debug(logger, "Datos leidos");
+                pthread_mutex_lock(&ms->mutex_ms);
                 ms->buffer = datos_leidos;
                 ms->bytes_leidos = length_lectura;
+                pthread_mutex_unlock(&ms->mutex_ms);
 
                 liberar_buffer(buffer_respuesta);
                 sem_post(&ms->sem_respuesta);
@@ -104,7 +108,9 @@ void lectura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32_t
     }
     enviar_lectura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna);
     log_debug(logger, "envio la lectura, esperando respuesta");
+    pthread_mutex_unlock(&ms->mutex_ms);
     sem_wait(&ms->sem_respuesta);
+    pthread_mutex_lock(&ms->mutex_ms);
     if (!ms->estaActivo) {
         pthread_mutex_unlock(&ms->mutex_ms);
         return;
@@ -233,7 +239,9 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
     }
     enviar_escritura_datos(ms->socket_ms, pid, tamanio, dir_fisica_interna, payload);
     log_debug(logger, "escritura enviada, esperando respuesta");
+    pthread_mutex_unlock(&ms->mutex_ms);
     sem_wait(&ms->sem_respuesta);
+    pthread_mutex_lock(&ms->mutex_ms);
     if (!ms->estaActivo) {
         pthread_mutex_unlock(&ms->mutex_ms);
         return;
