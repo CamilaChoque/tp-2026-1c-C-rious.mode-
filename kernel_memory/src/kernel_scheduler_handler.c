@@ -225,14 +225,18 @@ void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_li
         enviar_op_code_mutex(socket_kernel_scheduler, HANDSHAKE_ERROR, mutex_envio_ks);
         return;
     }
+    pthread_mutex_lock(&pcb->mutex_t_pcb_memoria);
+    pthread_mutex_unlock(&mutex_procesos);
     while(list_size(pcb->tabla_de_segmentos) > 0)
     {
         segmento_t* segmento = list_remove(pcb->tabla_de_segmentos, 0);
         liberar_segmento(segmento);
     }
     consolidar_huecos();
+    pthread_mutex_lock(&mutex_procesos);
     list_remove(lista_procesos, indice);
     pthread_mutex_unlock(&mutex_procesos);
+    pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
     pthread_mutex_unlock(&memoria_sistema->mutex);
     destruir_proceso(pcb);
     log_debug(logger, "## PID: %d - Proceso Finalizado", pid);
