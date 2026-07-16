@@ -270,7 +270,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     }
 
     if(tamanio > memoria_sistema->tamanio_libre){
-        log_error(logger, "El tamanio del segmento es mayor al espacio libre: %U > %u", tamanio, memoria_sistema->tamanio_libre);
+        log_error(logger, "El tamanio del segmento es mayor al espacio libre: %u > %u", tamanio, memoria_sistema->tamanio_libre);
         enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
         return;
     }
