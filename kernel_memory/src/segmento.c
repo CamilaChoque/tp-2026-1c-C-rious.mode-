@@ -276,6 +276,7 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     }
 
     //seccion critica
+    pthread_mutex_lock(&mutex_procesos);
     pthread_mutex_lock(&memoria_sistema->mutex);
     log_debug(logger, "Buscando hueco para TAM=%u. Huecos disponibles=%d", tamanio, list_size(memoria_sistema->lista_huecos));
 
@@ -287,12 +288,11 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
         log_debug(logger, "Hueco encontrado BASE=%u TAM=%u", hueco_libre->base, hueco_libre->tamanio);
         uint32_t base_segmento = hueco_libre->base;
         reservar_hueco( hueco_libre, tamanio);
-        pthread_mutex_lock(&mutex_procesos);
         t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
         if(proceso == NULL)
         {
-            pthread_mutex_unlock(&mutex_procesos);
             pthread_mutex_unlock(&memoria_sistema->mutex);
+            pthread_mutex_unlock(&mutex_procesos);
             log_error(logger, "PID %u inexistente", pid);
             return;
         }
@@ -302,8 +302,8 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
         pthread_mutex_unlock(&proceso->mutex_t_pcb_memoria);
         agregar_segmento_lista_global(nuevo_segmento);
         actualizar_memoria_libre(tamanio);
-        pthread_mutex_unlock(&mutex_procesos);
         pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         log_info(logger, "## PID: %u - Segmento Creado %u - Tamaño: %u", pid, id_segmento, tamanio);
         enviar_paquete_con_pid_mutex (socket_kernel_scheduler, SEGMENTO_CREADO, pid, mutex_envio_ks);
         return;
@@ -313,12 +313,14 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     {
         log_debug(logger, "Hay memoria libre suficiente (%u) pero fragmentada. Solicito compactacion.", memoria_sistema->tamanio_libre);
         pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         segmento_compactacion = crear_estructura_segmento(pid, id_segmento, 0, tamanio);
         compactacion_por_crear_segmento = true;
         enviar_paquete_con_pid_mutex(socket_kernel_scheduler, SOLICITUD_COMPACTACION, pid, mutex_envio_ks);
         return;
     }
     pthread_mutex_unlock(&memoria_sistema->mutex);
+    pthread_mutex_unlock(&mutex_procesos);
     enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
 }
 

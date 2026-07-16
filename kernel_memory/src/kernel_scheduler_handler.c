@@ -212,8 +212,8 @@ void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_li
     uint32_t pid = leer_uint32_de_buffer(buffer);
     t_pcb_memoria *pcb = NULL;
     int indice = -1;
-    pthread_mutex_lock(&memoria_sistema->mutex);
     pthread_mutex_lock(&mutex_procesos);
+    pthread_mutex_lock(&memoria_sistema->mutex);
     int cantidad = list_size(lista_procesos);
     for(int i = 0; i < cantidad; i++)
     {
@@ -227,8 +227,8 @@ void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_li
     }
     if(pcb == NULL)
     {
-        pthread_mutex_unlock(&mutex_procesos);
         pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PID no encontrado");
         enviar_op_code_mutex(socket_kernel_scheduler, HANDSHAKE_ERROR, mutex_envio_ks);
         return;
@@ -243,9 +243,9 @@ void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_li
     consolidar_huecos();
     list_remove(lista_procesos, indice);
     pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
+    pthread_mutex_unlock(&memoria_sistema->mutex);
     destruir_proceso(pcb); //Para asegurarte de que no lo este modificando otro hilo
     pthread_mutex_unlock(&mutex_procesos);
-    pthread_mutex_unlock(&memoria_sistema->mutex);
     log_debug(logger, "## PID: %d - Proceso Finalizado", pid);
     if(tenia_segmentos){
         enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
