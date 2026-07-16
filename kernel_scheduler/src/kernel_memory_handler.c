@@ -31,8 +31,12 @@ void *atender_memoria(void *arg)
                 t_pcb *proceso = (t_pcb *)extraer_elemento(l_block, por_pid, &pid);
                 pthread_mutex_unlock(&mtx_block);
 
+                if(proceso  != NULL){
                 log_debug(logger, "Caracteres guardados, (%d) pasará a READY/SUSP-READY...", proceso->pid);
                 restaurar_proceso_consumidor_de_io(proceso);
+                }else{
+                    lof_warning(logger,"Se recibió confirmación de STDIN pero el PID %d no está bloqueado",pid);
+                }
                 break;
             }
 
@@ -52,6 +56,7 @@ void *atender_memoria(void *arg)
                     proceso->contexto_io = (t_pedido_io_stdout*)pedido;
                     enviar_IO(IO_STDOUT,proceso);
                 } else {
+                    free(pedido->bytes);
                     free(pedido);
                 }
                 
@@ -134,8 +139,9 @@ void *atender_memoria(void *arg)
                 pthread_mutex_unlock(&mtx_cpus);
 
                 if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
-                    liberar_estructuras(fin_por_bsod);
+                    log_error(logger,"Ciere forzoso por PRAY. Apagando kernel");
                     sem_post(&sem_fin_programa);
+                    // liberar_estructuras(fin_por_bsod);
                     exit(EXIT_FAILURE); //finalizamos KS
                     
                 } else {
