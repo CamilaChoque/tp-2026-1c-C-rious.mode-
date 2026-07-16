@@ -23,6 +23,7 @@ void *atender_io(void *arg)
             case FIN_IO_STDIN:
             {
                 uint32_t pid_obtenido = recv_pid(socket);
+                char* texto_recibido = recv_string(socket);
 
                 pthread_mutex_lock(&mtx_block);
                 t_pcb* proceso_encontrado = (t_pcb*) obtener_elemento(l_block,por_pid,&pid_obtenido);
@@ -37,27 +38,13 @@ void *atender_io(void *arg)
 
                     //proceso_encontrado->consumiendo_io = false; no se lo pone en false xq el proceso todavia esta en block hasta que termine toda la logistica - hasta ahora falta lo de KM
 
-                    t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
-
-                    t_pedido_km *pedido = malloc(sizeof(t_pedido_km));
-                    memset(pedido, 0, sizeof(t_pedido_km));
-                    pedido->pid = pid_obtenido;
-
-                    char* texto_recibido = recv_string(socket);
-                    if(texto_recibido == NULL){
-                        log_warning(logger, "El texto recibido de IO STDIN es NULL. Se asignará string vacío");
-                        pedido->caracteres_leidos = string_duplicate("");
-                    }else{
-                        pedido->caracteres_leidos = texto_recibido;
-                    }
-
-                    pedido->direc_fisica = contexto_del_proceso->direc_fisica;
+                    t_pedido_km *pedido_a_km = armar_pedido(pid_obtenido,texto_recibido, proceso_encontrado);
 
                     log_debug(logger,"## (%u) Finalizó IO, no pasa a READY falta guardarlos en memoria",pid_obtenido);
-                    enviar_KM(SYSCALL_STDIN,pedido); //no paso a ready hasta que km me confirme
+                    enviar_KM(SYSCALL_STDIN,pedido_a_km); //no paso a ready hasta que km me confirme -> el proceso sigue bloqueado
 
-                    free(pedido->caracteres_leidos);
-                    free(pedido);
+                    free(pedido_a_km->caracteres_leidos);
+                    free(pedido_a_km);
                 }
 
                 else if (proceso_encontrado == NULL)
@@ -151,6 +138,26 @@ void *atender_io(void *arg)
         
         return NULL;
 }
+
+t_pedido_km *armar_pedido(uint32_t pid_obtenido, char* texto_recibido t_pcb *proceso_encontrado){
+
+    t_pedido_km *pedido_a_km = malloc(sizeof(t_pedido_km));
+    memset(pedido_a_km, 0, sizeof(t_pedido_km));
+    pedido_a_km->pid = pid_obtenido;
+
+    char* texto_recibido = texto_recibido;
+    if(texto_recibido == NULL){
+        log_warning(logger, "El texto recibido de IO STDIN es NULL. Se asignará string vacío");
+        pedido_a_km->caracteres_leidos = string_duplicate("");
+    }else{
+        pedido_a_km->caracteres_leidos = texto_recibido;
+    }
+
+    t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
+    pedido_a_km->direc_fisica = contexto_del_proceso->direc_fisica;
+    return pedido_a_km;
+}
+
 
 void liberar_io(t_io *io_actual){
     log_debug(logger,"La io %s se libera, deja el pid %d",cod_op_a_string(io_actual->tipo),io_actual->proceso_actual->pid);
