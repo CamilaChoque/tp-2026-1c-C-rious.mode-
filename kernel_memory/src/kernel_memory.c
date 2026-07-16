@@ -20,7 +20,6 @@ pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_cpus;
 pthread_mutex_t mutex_envio_ks;
 pthread_mutex_t mutex_socket_ks;
-sem_t sem_compactacion;
 //listas
 t_list *lista_procesos;
 t_list *lista_cpus;
@@ -57,7 +56,6 @@ int main(int argc, char *argv[])
     pthread_mutex_init(&mutex_cpus, NULL);
     pthread_mutex_init(&mutex_envio_ks, NULL);
     pthread_mutex_init(&mutex_socket_ks, NULL);
-    sem_init(&sem_compactacion, 0, 0);
 
     memoria_sistema = inicializar_memoria_del_sistema(0);
 

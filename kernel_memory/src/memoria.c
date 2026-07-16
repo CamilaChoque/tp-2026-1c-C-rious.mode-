@@ -171,7 +171,6 @@ void ejecutar_rutina_compactacion(){
     }
     log_debug(logger, "Termine la compactacion");
     pthread_mutex_unlock(&memoria_sistema->mutex);
-    sem_post(&sem_compactacion);
 }
 
 void actualizar_tabla_segmento_local(uint32_t pid, uint32_t id, uint32_t base, uint32_t tamanio){
