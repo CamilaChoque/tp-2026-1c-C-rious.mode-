@@ -114,10 +114,12 @@ t_pcb_memoria *crear_proceso(uint32_t pid, char *path, char *directorio, t_log *
     {
         return NULL;
     }
+    pthread_mutex_init(&(auxiliar->mutex_t_pcb_memoria), NULL);
     auxiliar->pid = pid;
     auxiliar->registros = malloc(sizeof(t_registros));
     if(auxiliar->registros==NULL){
         log_error(logger, "fallo el malloc en la creacion del PCB en registros");
+        pthread_mutex_destroy(&(auxiliar->mutex_t_pcb_memoria));
         free(auxiliar);
         return NULL;
     }
@@ -127,6 +129,7 @@ t_pcb_memoria *crear_proceso(uint32_t pid, char *path, char *directorio, t_log *
     {
         log_error(logger, "No se pudieron cargar las instrucciones del proceso");
         free(auxiliar->registros);
+        pthread_mutex_destroy(&(auxiliar->mutex_t_pcb_memoria));
         free(auxiliar);
         return NULL;
     }
@@ -136,6 +139,7 @@ t_pcb_memoria *crear_proceso(uint32_t pid, char *path, char *directorio, t_log *
         log_error(logger, "Falló la creación de la tabla de segmentos");
         list_destroy_and_destroy_elements(auxiliar->instrucciones, free);
         free(auxiliar->registros);
+        pthread_mutex_destroy(&(auxiliar->mutex_t_pcb_memoria));
         free(auxiliar);
         return NULL;
     }
@@ -173,24 +177,29 @@ t_pcb_memoria *buscar_en_lista_por_pid(t_list *lista_procesos, uint32_t pid_busc
  */
 t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
 {
+    pthread_mutex_lock(&pcb->mutex_t_pcb_memoria);
     t_contexto *auxiliar = malloc(sizeof(t_contexto));
     if(auxiliar==NULL){
+        pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
         log_error(logger, "fallo el malloc");
         exit(EXIT_FAILURE);
     }
     auxiliar->registros = malloc(sizeof(t_registros));
     if(auxiliar->registros==NULL){
+        pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
         log_error(logger, "fallo el malloc");
         exit(EXIT_FAILURE);
     }
     auxiliar->tabla_segmentos = malloc(sizeof(*(auxiliar->tabla_segmentos)));
     if(auxiliar->tabla_segmentos==NULL){
+        pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
         log_error(logger, "fallo el malloc");
         exit(EXIT_FAILURE);
     }
     auxiliar->pid = pcb->pid;
     memcpy(auxiliar->registros, pcb->registros, sizeof(t_registros));
     auxiliar->tabla_segmentos->segmentos = crear_lista_segmentos_para_cpu(pcb->tabla_de_segmentos);
+    pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
     return auxiliar;
 }
 
@@ -208,6 +217,7 @@ void destruir_proceso(t_pcb_memoria *pcb)
         list_destroy(pcb->tabla_de_segmentos);
     }
     free(pcb->registros);
+    pthread_mutex_destroy(&pcb->mutex_t_pcb_memoria);
     free(pcb);
 }
 
