@@ -76,7 +76,7 @@ void *atender_io(void *arg)
 
                     atender_siguiente_en_espera(io_actual);
 
-                    restaurar_proceso_consumidor(proceso_consumidor);
+                    restaurar_proceso_consumidor_de_io(proceso_consumidor);
                     
 
                 }else{
@@ -183,31 +183,3 @@ void atender_siguiente_en_espera(t_io *io_actual){
     }
 }
 
-void restaurar_proceso_consumidor(t_pcb *proceso_consumidor){
-    if(proceso_consumidor != NULL){
-        log_debug(logger,"A restaurar proceso %d",proceso_consumidor->pid);
-        proceso_consumidor->consumiendo_io = false;
-
-        if(proceso_consumidor->h_espera != 0){
-            pthread_cancel(proceso_consumidor->h_espera);
-            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
-            proceso_consumidor->h_espera = 0;
-        }
-
-        if(proceso_consumidor->contexto_io != NULL){
-            free(proceso_consumidor->contexto_io);
-            proceso_consumidor->contexto_io = NULL;
-        }
-
-        //lo pasamos a ready o susp_ready
-        if(proceso_consumidor->estado==BLOCK){
-            log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso_consumidor->pid);
-            pasar_a_ready(proceso_consumidor);
-        }else if(proceso_consumidor->estado==SUSP_BLOCK){ //mediano-plazo
-            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",proceso_consumidor->pid);
-            pasar_a_susp_ready(proceso_consumidor);
-        }
-    }else{
-        log_warning(logger,"el proceso no está en l_block");
-    }
-}
