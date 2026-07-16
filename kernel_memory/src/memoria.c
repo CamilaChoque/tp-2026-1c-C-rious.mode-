@@ -176,7 +176,6 @@ void ejecutar_rutina_compactacion(){
 }
 
 void actualizar_tabla_segmento_local(uint32_t pid, uint32_t id, uint32_t base, uint32_t tamanio){
-    pthread_mutex_lock(&mutex_procesos);
     t_pcb_memoria* pcb = buscar_en_lista_por_pid(lista_procesos, pid);
     if(pcb != NULL){
         segmento_t *segmento = buscar_segmento_por_id(pcb, id);
@@ -186,7 +185,6 @@ void actualizar_tabla_segmento_local(uint32_t pid, uint32_t id, uint32_t base, u
         }
     }
     else log_error(logger, "No se ha encontrado el pcb del pid brindado");
-    pthread_mutex_unlock(&mutex_procesos);
 }
 
 /**
