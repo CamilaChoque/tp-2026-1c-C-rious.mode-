@@ -116,26 +116,7 @@ int handshake_con_kernel_memory(int socket_kernel_memory){
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
-    op_code respuesta;
-    ssize_t bytes_recibidos = recv(socket_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
-    if (chequeo_respuesta_recv(bytes_recibidos)==-1){
-        return EXIT_FAILURE;
-    }
-    switch(respuesta){
-        case HANDSHAKE_OK:
-        log_debug(logger, "¡Handshake exitoso!");
-        return EXIT_SUCCESS;
-        break;
-
-        case HANDSHAKE_ERROR:
-        log_error(logger, "El Kernel memory rechazó el Handshake.");
-        return EXIT_FAILURE;
-        break;
-
-        default:
-        log_error(logger, "Recibí un código inesperado");
-        return EXIT_FAILURE;
-    }
+    return EXIT_SUCCESS;
 }
 
 /**
@@ -245,12 +226,14 @@ void escritura_swap_handler(t_buffer *buffer_escritura_swap){
     // En lugar de fwrite, hace una copia en la Memoria Virtual
     memcpy(direccion_destino, datos, tamanio_datos);
     // MSYNC: Obliga a la MMU a marcar estas páginas como "sucias" y escribirlas al disco físico de inmediato.
-    if (msync(direccion_destino, tamanio_datos, MS_SYNC) == -1) log_error(logger, "Fallo al sincronizar msync en escritura del bloque %d", numero_bloque_a_escribir);
-
+    if (msync(memoria_mapeada, tamanio_archivo, MS_SYNC) == -1){
+         log_error(logger, "Fallo al sincronizar msync en escritura del bloque %d", numero_bloque_a_escribir);
+    }
     log_info(logger, "## Escritura del bloque: %d", numero_bloque_a_escribir);
 
     op_code confirmacion = CONFIRMACION_ESCRITURA_SWAP;
-    send(socket_kernel_memory, &confirmacion, sizeof(op_code), MSG_WAITALL);
+    send(socket_kernel_memory, &confirmacion, sizeof(op_code), 0);
+    log_debug(logger, "Aviso de escritura enviado a KM");
     free(datos);
 }
 
@@ -281,5 +264,6 @@ void lectura_swap_handler(t_buffer *buffer_lectura_swap){
     agregar_string_a_buffer(paquete->buffer, tamanio_bloque, bytes_leidos);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
+    log_debug(logger, "Paquete de lectura enviado al KM");
     free(bytes_leidos);
 }
