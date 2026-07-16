@@ -241,7 +241,6 @@ void finalizar_proceso_handler(int socket_kernel_scheduler,t_buffer *buffer,t_li
         liberar_segmento(segmento);
     }
     consolidar_huecos();
-    pthread_mutex_lock(&mutex_procesos);
     list_remove(lista_procesos, indice);
     pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
     destruir_proceso(pcb); //Para asegurarte de que no lo este modificando otro hilo
