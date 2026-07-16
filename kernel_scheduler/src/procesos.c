@@ -95,15 +95,18 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
             proceso_consumidor->contexto_io = NULL;
         }
 
+        estados_t estado_guardado = proceso_consumidor->estado;
+
+        pthread_mutex_unlock(&proceso_consumidor->mtx_pcb);
+
         //lo pasamos a ready o susp_ready
-        if(proceso_consumidor->estado==BLOCK){
+        if(estado_guardado == BLOCK){
             log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso_consumidor->pid);
             pasar_a_ready(proceso_consumidor);
-        }else if(proceso_consumidor->estado==SUSP_BLOCK){ //mediano-plazo
+        }else if(estado_guardado == SUSP_BLOCK){ //mediano-plazo
             log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",proceso_consumidor->pid);
             pasar_a_susp_ready(proceso_consumidor);
         }
-        pthread_mutex_unlock(&proceso_consumidor->mtx_pcb);
     }else{
         log_warning(logger, "## Proceso finalizó IO-STDIN, pero no existe. No pasa a READY");
     }
