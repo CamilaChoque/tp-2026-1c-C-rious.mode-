@@ -187,11 +187,11 @@ bool no_fue_evaluado(void* arg) {
     return true;
 }
 
-void* min_time_suspension(void* a, void* b) {
+void* max_time_suspension(void* a, void* b) {
     t_pcb* procesoA = (t_pcb*) a;
     t_pcb* procesoB = (t_pcb*) b;
     
-    return procesoA->tiempo_total_suspension <= procesoB->tiempo_total_suspension ? procesoA : procesoB;
+    return procesoA->tiempo_total_suspension >= procesoB->tiempo_total_suspension ? procesoA : procesoB;
 }
 
 
