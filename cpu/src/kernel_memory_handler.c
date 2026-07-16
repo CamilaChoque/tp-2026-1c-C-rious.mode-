@@ -37,7 +37,7 @@ void kernel_memory_handler()
             pthread_mutex_lock(&g_mx_tam_max_segmento);
             g_tam_max_segmento = tam_max_segmento;
             pthread_mutex_unlock(&g_mx_tam_max_segmento);
-            free(buffer);
+            liberar_buffer(buffer);
             break;
         }
         case ENVIAR_INSTRUCCION:
@@ -48,7 +48,7 @@ void kernel_memory_handler()
             g_instruccion_a_ejecutar = leer_string_de_buffer(buffer, &len);
             pthread_mutex_unlock(&g_mx_instruccion_a_ejecutar);
             sem_post(&sem_instruccion_obtenida);
-            free(buffer);
+            liberar_buffer(buffer);
             break;
         }
         case HANDSHAKE_OK:
