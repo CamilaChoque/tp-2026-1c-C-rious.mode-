@@ -33,7 +33,7 @@ void* atender_memory_stick (void* arg){
             case DATOS_ESCRITOS:
             {
                 t_buffer* buffer = obtener_buffer(ms->socket_ms);
-                ms->bytes_leidos = leer_uint32_de_buffer(buffer);
+                (void) leer_uint32_de_buffer(buffer);
                 log_debug(logger, "Datos escritos");
                 liberar_buffer(buffer);
                 sem_post(&ms->sem_respuesta);
@@ -235,11 +235,6 @@ void escritura_memory_stick_individual (memory_stick_t* ms, uint32_t pid, uint32
     log_debug(logger, "escritura enviada, esperando respuesta");
     sem_wait(&ms->sem_respuesta);
     if (!ms->estaActivo) {
-        pthread_mutex_unlock(&ms->mutex_ms);
-        return;
-    }
-    if(ms->bytes_leidos == pid){
-        log_warning(logger, "El MS me envio un PID distinto");
         pthread_mutex_unlock(&ms->mutex_ms);
         return;
     }

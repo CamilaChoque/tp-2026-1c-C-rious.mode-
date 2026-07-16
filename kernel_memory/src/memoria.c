@@ -140,8 +140,8 @@ void consolidar_huecos() {
  * 
  */
 void ejecutar_rutina_compactacion(){
+    log_info(logger, "Inicia rutina de compactacion");
     usleep(delay_compactacion*1000);
-    log_debug(logger, "Inicia la ejecucion de compactacion");
     pthread_mutex_lock(&mutex_procesos);
     pthread_mutex_lock(&memoria_sistema->mutex);
     list_sort(memoria_sistema->lista_global_segmentos, comparar_bases_segmentos);
