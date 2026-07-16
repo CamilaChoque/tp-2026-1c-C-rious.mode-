@@ -187,13 +187,13 @@ void pasar_a_block(t_pcb* proceso){
 
     pthread_mutex_lock(&(proceso->mtx_pcb));
     pthread_create(&(proceso->h_espera), NULL, contador_espera, (void*)proceso);
-    //pthread_detach(proceso->h_espera); //en el reporte no decia de un mtx aca, pero siendo que contador_espera es algo que se usara por otros procesos, y no lleva un mtx interno, preferi ponerle mtx, aunque una mejor implementacion seria dejarlo dentro, a tomar en cuenta
+    pthread_detach(proceso->h_espera); //en el reporte no decia de un mtx aca, pero siendo que contador_espera es algo que se usara por otros procesos, y no lleva un mtx interno, preferi ponerle mtx, aunque una mejor implementacion seria dejarlo dentro, a tomar en cuenta
     pthread_mutex_unlock(&(proceso->mtx_pcb));
 
      pthread_mutex_lock(&mtx_block);
     list_add(l_block,proceso);
     pthread_mutex_unlock(&mtx_block);
-    
+
     sem_post(&sem_hay_proceso_block);
     log_info(logger,"## (%d) Pasa del estado %s al estado %s",
             proceso->pid,

@@ -39,7 +39,6 @@ void *atender_io(void *arg)
                 pthread_mutex_lock(&mtx_ios);
                 bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
                 pthread_mutex_unlock(&mtx_ios);
-                log_debug(logger,"Evaluando condicionales...");
                 if(proceso_encontrado != NULL && io_valida){
                     atender_siguiente_en_espera(io_actual);
 

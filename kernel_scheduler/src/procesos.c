@@ -75,20 +75,15 @@ t_cpu *despachar_proceso(t_pcb *pcb)
 
 void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
     if(proceso_consumidor != NULL){
-        pthread_t hilo_a_cancelar = 0;
         pthread_mutex_lock(&proceso_consumidor->mtx_pcb);
         log_debug(logger,"A restaurar proceso %d",proceso_consumidor->pid);
         
         if(proceso_consumidor->consumiendo_io)proceso_consumidor->consumiendo_io = false;
 
-        /*if(proceso_consumidor->h_espera != 0){
+        if(proceso_consumidor->h_espera != 0){
             pthread_cancel(proceso_consumidor->h_espera);
             proceso_consumidor->h_espera = 0;
             log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
-        }*/
-        if(proceso_consumidor->h_espera != 0){
-            hilo_a_cancelar = proceso_consumidor->h_espera;
-            proceso_consumidor->h_espera = 0; // Ya nadie más intentará cancelarlo
         }
 
         if(proceso_consumidor->peticion_externa != 0){
@@ -103,11 +98,7 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
         estados_t estado_guardado = proceso_consumidor->estado;
 
         pthread_mutex_unlock(&proceso_consumidor->mtx_pcb);
-        if(hilo_a_cancelar != 0) {
-            pthread_cancel(hilo_a_cancelar);
-            pthread_join(hilo_a_cancelar, NULL); // garantizamos que el hilo halla muerto y hemos liberado los recursos
-            log_info(logger, "## (%d) Temporizador de suspension cancelado a tiempo", proceso_consumidor->pid);
-        }
+        
 
         //lo pasamos a ready o susp_ready
         if(estado_guardado == BLOCK){
