@@ -150,10 +150,10 @@ void actualizar_contexto_handler(t_buffer *buffer)
         return;
     }
     pthread_mutex_lock(&pcb->mutex_t_pcb_memoria);
-    pthread_mutex_unlock(&mutex_procesos);
     memcpy(pcb->registros, contexto_recibido->registros, sizeof(t_registros));
     actualizar_segmentos_con_contexto(contexto_recibido->tabla_segmentos->segmentos, pcb);
     pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
+    pthread_mutex_unlock(&mutex_procesos);
     log_debug(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
     liberar_contexto(contexto_recibido);
 }
@@ -196,8 +196,9 @@ void actualizar_segmentos_con_contexto(t_list* lista_seg_cpu, t_pcb_memoria* pcb
         segmento_t* seg_km = buscar_segmento_por_id(pcb, seg_cpu->id);
 
         if (seg_km == NULL) continue;
-
+        pthread_mutex_lock(&seg_km->mutex_segmento);
         seg_km->base = seg_cpu->base;
         seg_km->tamanio = seg_cpu->limite - seg_cpu->base + 1 ;
+        pthread_mutex_unlock(&seg_km->mutex_segmento);
     }
 }

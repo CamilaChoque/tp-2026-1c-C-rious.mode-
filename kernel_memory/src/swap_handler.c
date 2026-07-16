@@ -49,13 +49,16 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
     //obtengo el numero entero (redondeado hacia arriba) de en cuantos bloques entra el segmento
     uint32_t cant_bloques = (segmento->tamanio + swap->tamanio_bloque - 1) / swap->tamanio_bloque;
     //creo el array dinamico de los bloques_swap, a los que se les ira asignando los respectivos bloques despues
+    pthread_mutex_lock(&segmento->mutex_segmento);
     segmento->bloques_swap = malloc(cant_bloques * sizeof(uint32_t));
     if (segmento->bloques_swap == NULL) {
+        pthread_mutex_unlock(&segmento->mutex_segmento);
         log_error(logger, "Error al asignar memoria para bloques_swap");
         exit(1);
     }
     //asigna al campo del segmento
     segmento->cantidad_bloques_swap = cant_bloques;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
 
     //variables contadores para modificar en cada iteracion
     uint32_t bloques_restantes = cant_bloques;
@@ -90,17 +93,20 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
         if (!escribir_bloque_swap((uint32_t) posicion_libre_swap,  tamanio_a_escribir, buffer + desplazamiento_buffer)) {
             log_error(logger, "Error al escribir en el bloque %d de Swap", posicion_libre_swap);
         }
-
+        pthread_mutex_lock(&segmento->mutex_segmento);
         //indica bloque de swap en el que se encuentra lo escrito
         segmento->bloques_swap[indice_bloque_actual] = posicion_libre_swap;
+        pthread_mutex_unlock(&segmento->mutex_segmento);
         
         desplazamiento_buffer += tamanio_a_escribir;
         indice_bloque_actual++;
         bloques_restantes--;
     }
+    pthread_mutex_lock(&segmento->mutex_segmento);
     log_debug(logger, "Se escribieron todos los bloques del segmento en swap");
     segmento->esta_en_swap = true;
     hueco_t *nuevo_hueco = crear_hueco(segmento->base, segmento->tamanio);
+    pthread_mutex_unlock(&segmento->mutex_segmento);
     pthread_mutex_lock(&memoria_sistema->mutex);
     list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     pthread_mutex_unlock(&memoria_sistema->mutex);
@@ -158,10 +164,12 @@ bool traer_segmento_de_swap (segmento_t* segmento){
     }
 
     // actualizo la info del segmento sobre swap
+    pthread_mutex_lock(&segmento->mutex_segmento);
     free(segmento->bloques_swap);
     segmento->bloques_swap = NULL;
     segmento->cantidad_bloques_swap = 0;
     segmento->esta_en_swap = false;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
     log_debug(logger, "se trajo segmento de swap");
 
     // busco hueco libre y asigno ese espacio al segmento
@@ -173,7 +181,9 @@ bool traer_segmento_de_swap (segmento_t* segmento){
         return false;
     }
     //actualizo la base del segmento 
+    pthread_mutex_lock(&segmento->mutex_segmento);
     segmento->base = hueco_libre->base;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
     reservar_hueco(hueco_libre, segmento->tamanio);
     pthread_mutex_unlock(&memoria_sistema->mutex);
     
