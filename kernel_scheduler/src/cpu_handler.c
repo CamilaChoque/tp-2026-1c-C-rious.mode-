@@ -85,9 +85,9 @@ void *atender_cpu(void *arg)
             case SYSCALL_MEM_ALLOC:
             {   
                 pthread_mutex_lock(&mtx_cpus);
-                disponibilidad estado_local = cpu_actual->estado; 
+                disponibilidad estado_cpu = cpu_actual->estado; 
                 pthread_mutex_unlock(&mtx_cpus);
-                log_debug(logger,"la CPU : %d pidio syscall MEM_ALLOC, su estado es: %d",socket,cpu_actual->estado);
+                log_debug(logger,"la CPU : %d pidio syscall MEM_ALLOC, su estado es: %d",socket,estado_cpu);
 
                 t_cxt_memoria *contexto = recv_cxt_mem_alloc(socket);
                 if(contexto==NULL){
