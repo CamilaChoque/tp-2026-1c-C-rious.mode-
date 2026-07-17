@@ -119,11 +119,14 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
             pthread_mutex_lock(&mtx_exec);
             list_add(l_exec,proceso);
             pthread_mutex_unlock(&mtx_exec);
+            
+            pthread_mutex_lock(&proceso->mtx_pcb);
             log_info(logger,"## (%d) Pasa del estado %s al estado %s",
                     proceso->pid,
                     estado_a_string(estado_anterior),
                     estado_a_string(EXECUTE));
-
+            pthread_mutex_unlock(&proceso->mtx_pcb);
+            
             enviar_pid(cpu_disponible,proceso);
         }else{
             log_warning(logger,"El proceso a finalizar no existe");

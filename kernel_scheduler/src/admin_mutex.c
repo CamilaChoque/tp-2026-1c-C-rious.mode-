@@ -4,7 +4,6 @@
 #include "../include/estructuras.h"
 #include "../include/evaluaciones.h"
 
-t_list* l_mutex_syscall;
 
 void mutex_create(t_mutex* pedido){
     pthread_mutex_lock(&pedido->proceso_actual->mtx_pcb);
@@ -187,8 +186,6 @@ void guardar_prioridad_original(t_pcb *proceso){
     }
     pthread_mutex_unlock(&proceso->mtx_pcb);
 }
-
-
 
 
 t_mutex *existe_mutex(t_mutex *pedido){ //validamos el mutex
