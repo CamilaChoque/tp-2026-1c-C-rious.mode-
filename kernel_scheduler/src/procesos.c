@@ -113,7 +113,7 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
     }
 }
 
-void liberar_estructuras(void (*motivo)(void*)){
+void liberar_procesos(void (*motivo)(void*)){
     
     
     pthread_mutex_lock(&mtx_block);
@@ -153,38 +153,6 @@ void liberar_estructuras(void (*motivo)(void*)){
         pthread_mutex_destroy(&mtx_colas_ready[i]);
         pthread_mutex_destroy(&mtx_colas_desalojados[i]);
         i++;
-    }
-
-    queue_destroy(cola_new);
-    queue_destroy(cola_desalojados_corrupcion);
-    list_destroy(l_susp_ready);
-    list_destroy(l_block);
-    list_destroy(l_exec);
-    
-    pthread_mutex_lock(&mtx_mutex);
-    list_destroy_and_destroy_elements(lista_global_mutex, destruir_mutex_particular);
-    pthread_mutex_unlock(&mtx_mutex);
-
-    pthread_mutex_lock(&mtx_cpus);
-    list_destroy_and_destroy_elements(cpus_conectadas, destruir_cpu_particular);
-    pthread_mutex_unlock(&mtx_cpus);
-
-    pthread_mutex_lock(&mtx_ios);
-    list_destroy_and_destroy_elements(ios_conectadas, destruir_io_particular);
-    pthread_mutex_unlock(&mtx_ios);
-
-
-    free(colas_ready);
-    free(colas_desalojados_compactacion);
-    free(mtx_colas_ready);
-    free(mtx_colas_desalojados);
-
-    liberar_mutex();
-    liberar_semaforos();
-    liberar_configuraciones();
-    
-    if (pid_susp_evaluados != NULL) {
-        list_destroy(pid_susp_evaluados);
     }
 }
 

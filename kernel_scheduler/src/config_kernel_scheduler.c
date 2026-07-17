@@ -292,3 +292,64 @@ void liberar_configuraciones(){
         log_destroy(logger);
     }
 }
+
+void liberar_estructuras(){
+    queue_destroy(cola_new);
+    queue_destroy(cola_desalojados_corrupcion);
+    list_destroy(l_susp_ready);
+    list_destroy(l_block);
+    list_destroy(l_exec);
+    
+    pthread_mutex_lock(&mtx_mutex);
+    list_destroy_and_destroy_elements(lista_global_mutex, destruir_mutex_particular);
+    pthread_mutex_unlock(&mtx_mutex);
+
+    pthread_mutex_lock(&mtx_cpus);
+    list_destroy_and_destroy_elements(cpus_conectadas, destruir_cpu_particular);
+    pthread_mutex_unlock(&mtx_cpus);
+
+    pthread_mutex_lock(&mtx_ios);
+    list_destroy_and_destroy_elements(ios_conectadas, destruir_io_particular);
+    pthread_mutex_unlock(&mtx_ios);
+
+
+    free(colas_ready);
+    free(colas_desalojados_compactacion);
+    free(mtx_colas_ready);
+    free(mtx_colas_desalojados);
+
+    liberar_mutex();
+    liberar_semaforos();
+    liberar_configuraciones();
+    
+    if (pid_susp_evaluados != NULL) {
+        list_destroy(pid_susp_evaluados);
+    }
+}
+
+//operaciones necesarias para liberar
+
+void destruir_mutex_particular(void *arg){
+    t_mutex *mtx = (t_mutex *)arg;
+    if (mtx != NULL) {
+        free(mtx->nombre);         
+        queue_destroy(mtx->bloqueados); 
+        free(mtx);                 
+    }
+}
+
+void destruir_cpu_particular(void *arg){
+    t_cpu *cpu = (t_cpu *)arg;
+    if (cpu != NULL) {
+        cpu->proceso_actual = NULL;
+        pthread_mutex_destroy(&cpu->mtx_cpu);
+        free(cpu);
+    }
+}
+
+void destruir_io_particular(void *arg){
+    t_io *io = (t_io *)arg;
+    if (io != NULL) {
+        free(io);
+    }
+}

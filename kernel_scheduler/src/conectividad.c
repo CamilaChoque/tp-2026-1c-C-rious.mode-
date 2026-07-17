@@ -114,7 +114,22 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
+void cerrar_socket_cpu(void* arg){
+    t_cpu* cpu = (t_cpu*) arg;
+    if (cpu != NULL && cpu->socket != -1) {
+        // para no quedar bloqueados con el recv() del hilo atender_cpu
+        close(cpu->socket); 
+        cpu->socket = -1; //lo invalidamos
+    }
+}
 
+void cerrar_socket_io(void* arg){
+    t_io* io = (t_io*) arg;
+    if (io != NULL && io->socket_fd != -1) {
+        close(io->socket_fd); 
+        io->socket_fd = -1;
+    }
+}
 
 
 

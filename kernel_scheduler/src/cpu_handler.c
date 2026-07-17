@@ -400,7 +400,7 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_cpus);
             
                 if( estan_libres == cpus_totales){
-                    liberar_estructuras(fin_por_bsod);
+                    liberar_procesos(fin_por_bsod);
                     config_destroy(config);
                     log_destroy(logger);
                     sem_post(&sem_fin_programa);

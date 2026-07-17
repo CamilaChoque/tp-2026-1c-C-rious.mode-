@@ -81,5 +81,9 @@ void liberar_semaforos();
 void inicializar_mutex();
 void liberar_mutex();
 void liberar_configuraciones();
+void liberar_estructuras();
 
+void destruir_mutex_particular(void *arg);
+void destruir_cpu_particular(void *arg);
+void destruir_io_particular(void *arg);
 #endif

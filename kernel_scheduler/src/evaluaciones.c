@@ -263,29 +263,3 @@ t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
     return proceso_prioritario;
 }
 
-
-void destruir_mutex_particular(void *arg){
-    t_mutex *mtx = (t_mutex *)arg;
-    if (mtx != NULL) {
-        free(mtx->nombre);         
-        queue_destroy(mtx->bloqueados); 
-        free(mtx);                 
-    }
-}
-
-void destruir_cpu_particular(void *arg){
-    t_cpu *cpu = (t_cpu *)arg;
-    if (cpu != NULL) {
-        cpu->proceso_actual = NULL;
-        pthread_mutex_destroy(&cpu->mtx_cpu);
-        free(cpu);
-    }
-}
-
-
-void destruir_io_particular(void *arg){
-    t_io *io = (t_io *)arg;
-    if (io != NULL) {
-        free(io);
-    }
-}
