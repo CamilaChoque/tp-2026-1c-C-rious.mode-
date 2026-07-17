@@ -84,6 +84,9 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_MEM_ALLOC:
             {   
+                pthread_mutex_lock(&mtx_cpus);
+                disponibilidad estado_local = cpu_actual->estado; 
+                pthread_mutex_unlock(&mtx_cpus);
                 log_debug(logger,"la CPU : %d pidio syscall MEM_ALLOC, su estado es: %d",socket,cpu_actual->estado);
 
                 t_cxt_memoria *contexto = recv_cxt_mem_alloc(socket);
@@ -607,9 +610,9 @@ t_pcb *atender_syscall_mutex(void(*aplicar_mutex)(t_mutex*),t_cpu *cpu_actual,op
     t_pcb *proceso_obtenido = (t_pcb*)obtener_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
     pthread_mutex_unlock(&mtx_exec);
     
-    pthread_mutex_lock(&cpu_actual->mtx_cpu);
+    pthread_mutex_lock(&mtx_cpus);
     bool cpu_coincide = (cpu_actual->proceso_actual == proceso_obtenido);
-    pthread_mutex_unlock(&cpu_actual->mtx_cpu);
+    pthread_mutex_unlock(&mtx_cpus);
 
     if(proceso_obtenido!=NULL && cpu_coincide){
         pthread_mutex_lock(&proceso_obtenido->mtx_pcb);
