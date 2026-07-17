@@ -244,7 +244,6 @@ void *atender_cpu(void *arg)
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     liberar_cpu(cpu_actual);
-
                     break;
                 }
                 
@@ -261,7 +260,10 @@ void *atender_cpu(void *arg)
 
                 if (proceso != NULL) 
                 {
+                    pthread_mutex_lock(&mtx_cpus);
                     cpu_actual->proceso_actual = NULL;
+                    pthread_mutex_unlock(&mtx_cpus);
+                    
                     pasar_a_exit(proceso, "SUCCESS");
                 }else{
                     log_warning(logger, "No se encontro el PID %d en l_exec", pid_buscado);
@@ -424,6 +426,10 @@ void *atender_cpu(void *arg)
                 
                 if( proceso != NULL)
                 {
+                    pthread_mutex_lock(&mtx_cpus);
+                    cpu_actual->proceso_actual = NULL;
+                    pthread_mutex_unlock(&mtx_cpus);
+
                     pasar_a_exit(proceso,"SEGMENTATION_FAULT");
                 }
                 else
@@ -447,9 +453,12 @@ void *atender_cpu(void *arg)
     t_pcb *proceso_afectado=NULL;
     pthread_mutex_lock(&mtx_cpus);
     bool cpu_con_proc_asignado = cpu_actual->proceso_actual != NULL;
-    pthread_mutex_unlock(&mtx_cpus);
     if(cpu_con_proc_asignado){ //Es un CPU que se esta desconectando teniendo un proceso asignado
         uint32_t pid_afectado = cpu_actual->proceso_actual->pid;
+        cpu_actual->proceso_actual = NULL;
+        pthread_mutex_unlock(&mtx_cpus);
+
+
         pthread_mutex_lock(&mtx_exec);
         proceso_afectado= extraer_elemento(l_exec,por_pid,&pid_afectado);
         pthread_mutex_unlock(&mtx_exec);
@@ -457,6 +466,7 @@ void *atender_cpu(void *arg)
         pasar_a_exit(proceso_afectado,"desconexión de cpu");
         
     }else{ // Se desconectó una CPU estando libre
+        pthread_mutex_unlock(&mtx_cpus);
         // Como esa CPU ya no debe existir --> decrementamos el semáforo de disponibles para el planif de corto plazo
         sem_wait(&sem_hay_cpus_libre);
     }
