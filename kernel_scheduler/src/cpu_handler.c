@@ -67,7 +67,7 @@ void *atender_cpu(void *arg)
 
                 if(proceso_obtenido!=NULL){
                     pthread_mutex_lock(&proceso_obtenido->mtx_pcb);
-                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso_obtenido->pid, cod_op_a_string(operacion_pedida));
+                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso_obtenido->pid, cod_op_a_string(cod_op));
                     pthread_mutex_unlock(&proceso_obtenido->mtx_pcb);
 
                     free(contexto->proceso_actual); 

@@ -162,8 +162,15 @@ t_pedido_km *armar_pedido(uint32_t pid_obtenido, char* texto_recibido ,t_pcb *pr
         pedido_a_km->caracteres_leidos = texto_recibido;
     }
 
-    t_cxt_std *contexto_del_proceso=(t_cxt_std*)proceso_encontrado->contexto_io;
-    pedido_a_km->direc_fisica = contexto_del_proceso->direc_fisica;
+    pthread_mutex_lock(&proceso_encontrado->mtx_pcb);
+    if (proceso_encontrado->contexto_io != NULL) {
+        t_cxt_std *contexto_del_proceso = (t_cxt_std*)proceso_encontrado->contexto_io;
+        pedido_a_km->direc_fisica = contexto_del_proceso->direc_fisica;
+    } else {
+        log_error(logger, "## (%d) Error: El contexto de IO ya no existe para armar pedido KM", pid_obtenido);
+        pedido_a_km->direc_fisica = 0;
+    }
+    pthread_mutex_unlock(&proceso_encontrado->mtx_pcb);
     return pedido_a_km;
 }
 
