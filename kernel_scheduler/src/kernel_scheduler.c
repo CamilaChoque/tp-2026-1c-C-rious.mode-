@@ -1,6 +1,9 @@
 #include "../include/kernel_scheduler.h"
 #include "../include/config_kernel_scheduler.h"
 #include "../include/evaluaciones.h"
+#include "../include/procesos.h"
+#include "../include/conectividad.h"
+
 t_list *cpus_conectadas;
 t_list *ios_conectadas;
 pthread_mutex_t mtx_ios;
@@ -9,7 +12,6 @@ pthread_t h_planificador_corto_plazo;
 
 int main(int argc, char *argv[])
 {
-
     saludar("kernel_scheduler");
     inicializar(argv[1]); // arma las conexiones, inicializa loggers, config y empieza el 1er proceso
     log_debug(logger, "Servidor listo para recibir cliente");
@@ -46,21 +48,36 @@ int main(int argc, char *argv[])
 
 void fin_programa(int valor){
     
-    
-    if (queue_algorithms != NULL) {
+    /*if (queue_algorithms != NULL) {
         string_array_destroy(queue_algorithms); // Macro de las commons para romper char**
-    }
+    }*/
+    if (socket_servidor != -1) close(socket_servidor);
     
+    pthread_mutex_lock(&mtx_socket_memoria);
+    bool socket_memory_activo = socket_kernel_memory != -1;
+    pthread_mutex_unlock(&mtx_socket_memoria);
+    if (socket_memory_activo) close(socket_kernel_memory);
+    
+    pthread_mutex_lock(&mtx_cpus);
+    if (cpus_conectadas != NULL) list_iterate(cpus_conectadas, cerrar_socket_cpu);
+    pthread_mutex_unlock(&mtx_cpus);
+    pthread_mutex_lock(&mtx_ios);
+    if (ios_conectadas != NULL) list_iterate(ios_conectadas, cerrar_socket_io);
+    pthread_mutex_unlock(&mtx_ios);
+
+
     pthread_cancel(h_planificador_largo_plazo);
     pthread_cancel(h_planificador_corto_plazo);
     pthread_cancel(h_memory);
 
-    pthread_join(h_planificador_largo_plazo, NULL); // El join sí limpia la memoria en el acto
+    pthread_join(h_planificador_largo_plazo, NULL); 
     pthread_join(h_planificador_corto_plazo, NULL);
 
-    liberar_estructuras(fin_por_programa);
+    liberar_procesos(fin_por_programa);
 
-    config_destroy(config);
-    log_destroy(logger);
+
+    liberar_estructuras();
+    /*config_destroy(config);
+    log_destroy(logger);*/
     exit(0);
 }

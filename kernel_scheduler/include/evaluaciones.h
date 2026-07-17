@@ -37,4 +37,5 @@ void fin_por_programa(void* arg);
 t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido);
 
 
+void destruir_pcb(void* arg, char* motivo);
 #endif

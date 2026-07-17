@@ -112,3 +112,47 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
         log_warning(logger, "## Proceso finalizó IO-STDIN, pero no existe. No pasa a READY");
     }
 }
+
+void liberar_procesos(void (*motivo)(void*)){
+    
+    
+    pthread_mutex_lock(&mtx_block);
+    list_clean_and_destroy_elements(l_block,motivo);
+    pthread_mutex_unlock(&mtx_block);
+
+    pthread_mutex_lock(&mtx_exec);
+    list_clean_and_destroy_elements(l_exec,motivo);
+    pthread_mutex_unlock(&mtx_exec);
+
+    pthread_mutex_lock(&mtx_new);
+    queue_clean_and_destroy_elements(cola_new,motivo);
+    pthread_mutex_unlock(&mtx_new);
+
+    pthread_mutex_lock(&mtx_susp_ready);
+    list_clean_and_destroy_elements(l_susp_ready, motivo);
+    pthread_mutex_unlock(&mtx_susp_ready);
+
+    pthread_mutex_lock(&mtx_desalojados_corrupcion);
+    queue_clean_and_destroy_elements(cola_desalojados_corrupcion,motivo);
+    pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+
+    int i = 0;
+    while(i < cantidad_de_colas)
+    {
+        pthread_mutex_lock(&mtx_colas_ready[i]);
+        queue_clean_and_destroy_elements(colas_ready[i],motivo);
+        pthread_mutex_unlock(&mtx_colas_ready[i]);
+        queue_destroy(colas_ready[i]);
+        
+        //en caso de que tenga contenido
+        pthread_mutex_lock(&mtx_colas_desalojados[i]);
+        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],motivo);
+        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
+        queue_destroy(colas_desalojados_compactacion[i]);
+
+        pthread_mutex_destroy(&mtx_colas_ready[i]);
+        pthread_mutex_destroy(&mtx_colas_desalojados[i]);
+        i++;
+    }
+}
+

@@ -50,12 +50,8 @@ void *atender_cliente(void *arg)
 
             log_info(logger, "## CPU %d Conectada", id_cpu);
             op_code saludo = HANDSHAKE_OK;
-            // ponerlo en una funcion para que sea mas claro: linea 46 al 48
-            send(socket_cliente,&saludo,sizeof(op_code),0);           
-            // t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            // respuesta->buffer = crear_buffer(0); // Corroborar si no deberia ser un send, o si existe un enviar_operacion
-            // enviar_paquete(respuesta, socket_cliente);
-            // eliminar_paquete(respuesta);
+            
+            send(socket_cliente,&saludo,sizeof(op_code),0);   
 
             int *socket_cpu_hilo = malloc(sizeof(int));
             *socket_cpu_hilo = socket_cliente;
@@ -118,7 +114,22 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
+void cerrar_socket_cpu(void* arg){
+    t_cpu* cpu = (t_cpu*) arg;
+    if (cpu != NULL && cpu->socket != -1) {
+        // para no quedar bloqueados con el recv() del hilo atender_cpu
+        close(cpu->socket); 
+        cpu->socket = -1; //lo invalidamos
+    }
+}
 
+void cerrar_socket_io(void* arg){
+    t_io* io = (t_io*) arg;
+    if (io != NULL && io->socket_fd != -1) {
+        close(io->socket_fd); 
+        io->socket_fd = -1;
+    }
+}
 
 
 
