@@ -41,7 +41,6 @@ pthread_mutex_t mtx_susp_ready;
 pthread_mutex_t mtx_susp_block;
 pthread_mutex_t* mtx_colas_ready; //Tengo que revisar si esto es correcto, pero como no sabes la cantidad de colas que vas a crear, tambien el mtx tiene que ser dinamico para cada una generada (creo).
 pthread_mutex_t* mtx_colas_desalojados;
-pthread_mutex_t mtx_exit;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
@@ -165,6 +164,8 @@ void inicializar(char* path_proceso_inicial)
     cpus_conectadas = list_create();
     ios_conectadas = list_create();
     lista_global_mutex = list_create();
+    pid_susp_evaluados = list_create();
+    
 
     if(strcmp(planification_algorithm, "CMN") == 0) //Esto es para que verifique el .config y si es CMN, entonces empiece a crear la cantidad de colas requeridas.
     {
@@ -227,7 +228,6 @@ void inicializar_mutex(){
     // pthread_mutex_init(&mtx_ready, NULL);
     pthread_mutex_init(&mtx_susp_ready, NULL);
     pthread_mutex_init(&mtx_susp_block,NULL);
-    pthread_mutex_init(&mtx_exit,NULL);
     pthread_mutex_init(&mtx_cpus, NULL);
     pthread_mutex_init(&mtx_block,NULL);
     pthread_mutex_init(&mtx_exec,NULL);
@@ -252,63 +252,19 @@ void inicializar_semaforos(){
     sem_init(&sem_proceso_creado, 0, 0);
 }
 
-void liberar_estructuras(void (*motivo)(void*)){
-    pthread_mutex_lock(&mtx_block);
-    list_clean_and_destroy_elements(l_block,motivo);
-    pthread_mutex_unlock(&mtx_block);
-
-    pthread_mutex_lock(&mtx_exec);
-    list_clean_and_destroy_elements(l_exec,motivo);
-    pthread_mutex_unlock(&mtx_exec);
-
-    pthread_mutex_lock(&mtx_new);
-    queue_clean_and_destroy_elements(cola_new,motivo);
-    pthread_mutex_unlock(&mtx_new);
-
-    pthread_mutex_lock(&mtx_susp_ready);
-    list_clean_and_destroy_elements(l_susp_ready, motivo);
-    pthread_mutex_unlock(&mtx_susp_ready);
-
-    pthread_mutex_lock(&mtx_desalojados_corrupcion);
-    queue_clean_and_destroy_elements(cola_desalojados_corrupcion,motivo);
-    pthread_mutex_unlock(&mtx_desalojados_corrupcion);
-
-    int i = 0;
-    while(i < cantidad_de_colas)
-    {
-        pthread_mutex_lock(&mtx_colas_ready[i]);
-        queue_clean_and_destroy_elements(colas_ready[i],motivo);
-        pthread_mutex_unlock(&mtx_colas_ready[i]);
-        queue_destroy(colas_ready[i]);
-        
-        //en caso de que tenga contenido
-        pthread_mutex_lock(&mtx_colas_desalojados[i]);
-        queue_clean_and_destroy_elements(colas_desalojados_compactacion[i],motivo);
-        pthread_mutex_unlock(&mtx_colas_desalojados[i]);
-        queue_destroy(colas_desalojados_compactacion[i]);
-
-        pthread_mutex_destroy(&mtx_colas_ready[i]);
-        pthread_mutex_destroy(&mtx_colas_desalojados[i]);
-        i++;
-    }
-
-    queue_destroy(cola_new);
-    queue_destroy(cola_desalojados_corrupcion);
-    list_destroy(l_susp_ready);
-    list_destroy(l_block);
-    list_destroy(l_exec);
-    list_destroy(cpus_conectadas);
-    list_destroy(ios_conectadas);
-    list_destroy(lista_global_mutex);
-
-
-    free(colas_ready);
-    free(colas_desalojados_compactacion);
-    free(mtx_colas_ready);
-    free(mtx_colas_desalojados);
-
-
+void liberar_semaforos(){
+    sem_destroy(&sem_hay_cpus_libre);
+    sem_destroy(&sem_hay_proceso_ready);
+    sem_destroy(&sem_hay_proceso_new);
+    sem_destroy(&sem_hay_proceso_block);
+    sem_destroy(&sem_permitir_planificacion_LP);
+    sem_destroy(&sem_permitir_planificacion_CP);
+    sem_destroy(&sem_proceso_creado);
+    sem_destroy(&sem_fin_programa);
+}
+void liberar_mutex(){
     pthread_mutex_destroy(&mtx_susp_ready);
+    pthread_mutex_destroy(&mtx_susp_block);
     pthread_mutex_destroy(&mtx_cpus);
     pthread_mutex_destroy(&mtx_block);
     pthread_mutex_destroy(&mtx_exec);
@@ -319,15 +275,20 @@ void liberar_estructuras(void (*motivo)(void*)){
     pthread_mutex_destroy(&mtx_mutex);
     pthread_mutex_destroy(&mtx_ios);
     pthread_mutex_destroy(&mtx_pid_nuevo);
+    pthread_mutex_destroy(&mtx_socket_memoria);
+    pthread_mutex_destroy(&mtx_los_evaluados);
+}
 
-
-
-    sem_destroy(&sem_hay_cpus_libre);
-    sem_destroy(&sem_hay_proceso_ready);
-    sem_destroy(&sem_hay_proceso_new);
-    sem_destroy(&sem_hay_proceso_block);
-    sem_destroy(&sem_permitir_planificacion_LP);
-    sem_destroy(&sem_permitir_planificacion_CP);
-    sem_destroy(&sem_proceso_creado);
-
+void liberar_configuraciones(){
+    if (strcmp(planification_algorithm, "CMN") == 0 && queue_algorithms != NULL) {
+        string_array_destroy(queue_algorithms); 
+    }
+    
+    if (config != NULL) {
+        config_destroy(config);
+    }
+    
+    if (logger != NULL) {
+        log_destroy(logger);
+    }
 }

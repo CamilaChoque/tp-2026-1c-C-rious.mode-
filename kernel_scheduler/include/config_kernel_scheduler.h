@@ -48,7 +48,6 @@ extern pthread_mutex_t mtx_susp_ready;
 extern pthread_mutex_t mtx_block;
 extern pthread_mutex_t mtx_susp_block;
 extern pthread_mutex_t mtx_exec;
-extern pthread_mutex_t mtx_exit;
 extern pthread_mutex_t mtx_desalojados;
 extern pthread_mutex_t mtx_desalojados_corrupcion;
 extern pthread_mutex_t mtx_cpus;
@@ -78,8 +77,9 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_kernel_memory)
 void inicializar(char* path_proceso_inicial);
 void crear_colas_multinivel();
 void inicializar_semaforos();
+void liberar_semaforos();
 void inicializar_mutex();
-
-void liberar_estructuras(void (*motivo)(void*));
+void liberar_mutex();
+void liberar_configuraciones();
 
 #endif

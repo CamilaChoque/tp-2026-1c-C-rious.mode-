@@ -36,5 +36,8 @@ void fin_por_bsod(void* arg);
 void fin_por_programa(void* arg);
 t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido);
 
-
+void destruir_mutex_particular(void *arg);
+void destruir_cpu_particular(void *arg);
+void destruir_io_particular(void *arg);
+void destruir_pcb(void* arg, char* motivo);
 #endif
