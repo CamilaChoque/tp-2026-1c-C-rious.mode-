@@ -96,16 +96,16 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
         }
 
         estados_t estado_guardado = proceso_consumidor->estado;
-
+        uint32_t pid = proceso_consumidor->pid;
         pthread_mutex_unlock(&proceso_consumidor->mtx_pcb);
         
 
         //lo pasamos a ready o susp_ready
         if(estado_guardado == BLOCK){
-            log_info(logger,"## (%d) Finalizó IO, pasa a READY",proceso_consumidor->pid);
+            log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid);
             pasar_a_ready(proceso_consumidor);
         }else if(estado_guardado == SUSP_BLOCK){ //mediano-plazo
-            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",proceso_consumidor->pid);
+            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid);
             pasar_a_susp_ready(proceso_consumidor);
         }
     }else{
