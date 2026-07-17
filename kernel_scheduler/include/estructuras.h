@@ -13,6 +13,7 @@ typedef struct{
     int socket;
     t_pcb* proceso_actual;
     pthread_t h_quantum;
+    pthread_mutex_t mtx_cpu;
     bool causante_compactacion;
 } t_cpu;
 

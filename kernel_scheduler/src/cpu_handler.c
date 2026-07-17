@@ -38,14 +38,19 @@ void *atender_cpu(void *arg)
                 
                 
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb *proceso_extraido = (t_pcb*)extraer_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
+                t_pcb *proceso_obtenido = (t_pcb*)obtener_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
                 pthread_mutex_unlock(&mtx_exec);
-                if(proceso_extraido!=NULL){
-                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso_extraido->pid, cod_op_a_string(cod_op));
+                
+                pthread_mutex_lock(&mtx_cpus);
+                bool cpu_coincide = (cpu_actual->proceso_actual == proceso_obtenido);
+                pthread_mutex_unlock(&mtx_cpus);
+                
+                if(proceso_obtenido!=NULL && cpu_actual->proceso_actual==proceso_obtenido){
+                    log_info(logger, "##(%d) - Solicitó syscall: %s", proceso_obtenido->pid, cod_op_a_string(cod_op));
                     free(contexto->proceso_actual); 
-                    contexto->proceso_actual = proceso_extraido;
+                    contexto->proceso_actual = proceso_obtenido;
                     mutex_create(contexto);
-                    pasar_a_exec(proceso_extraido,cpu_actual);
+                    enviar_pid(cpu_actual,cpu_obtenido->proceso_actual); //recien aca xq debe hacer el proceso de restaurar su prioridad
                 }else {
                     log_warning(logger, "El PID %d solicitó LOCK pero no se encuentra en l_exec (posible desalojo)", contexto->proceso_actual->pid);
                     free(contexto->proceso_actual);
@@ -67,15 +72,15 @@ void *atender_cpu(void *arg)
                 }
                 
                 pthread_mutex_lock(&mtx_exec);
-                t_pcb *proceso_extraido = (t_pcb*)extraer_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
+                t_pcb *proceso_obtenido = (t_pcb*)obtener_elemento(l_exec, por_pid, &contexto->proceso_actual->pid);
                 pthread_mutex_unlock(&mtx_exec);
 
-                if(proceso_extraido!=NULL){
-                    log_info(logger, "##(%d) - Solicitó syscall: %s",proceso_extraido->pid, cod_op_a_string(cod_op));
+                if(proceso_obtenido!=NULL && cpu_actual->proceso_actual==proceso_obtenido){
+                    log_info(logger, "##(%d) - Solicitó syscall: %s",proceso_obtenido->pid, cod_op_a_string(cod_op));
                     free(contexto->proceso_actual); 
-                    contexto->proceso_actual = proceso_extraido;
+                    contexto->proceso_actual = proceso_obtenido;
                     mutex_unlock(contexto);
-                    pasar_a_exec(proceso_extraido,cpu_actual); //recien aca xq debe hacer el proceso de restaurar su prioridad
+                    enviar_pid(cpu_actual,cpu_obtenido->proceso_actual); //recien aca xq debe hacer el proceso de restaurar su prioridad
                     
                 }else {
                     log_warning(logger, "El PID %d solicitó LOCK pero no se encuentra en l_exec (posible desalojo)", contexto->proceso_actual->pid);
