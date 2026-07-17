@@ -4,6 +4,7 @@
 #include "../include/evaluaciones.h"
 #include "../include/planificacion.h"
 #include "../include/procesos.h"
+#include "../include/serializacion.h"
 
 void *atender_memoria(void *arg)
 {
