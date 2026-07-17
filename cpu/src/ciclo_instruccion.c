@@ -36,13 +36,10 @@ void ejecutar_proceso()
         {
             // Aumento PC y desalojo por syscall
             (g_registros_cpu->pc)++;
-            guardar_contexto();
+            continuar_ejecutando = false;
+            desalojar_proceso();
             enviar_paquete(paquete_syscall, socket_kernel_scheduler);
             eliminar_paquete(paquete_syscall);
-            continuar_ejecutando = false;
-            pthread_mutex_lock(&g_mx_pid_en_ejecucion);
-            g_pid_en_ejecucion = -1;
-            pthread_mutex_unlock(&g_mx_pid_en_ejecucion);
         }
         else
         {
