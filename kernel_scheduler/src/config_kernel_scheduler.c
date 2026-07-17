@@ -60,7 +60,6 @@ sem_t sem_hay_proceso_block;
 sem_t sem_fin_programa;
 sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
-sem_t sem_permitir_planificacion_CP;
 sem_t sem_consumo_stdout;
 sem_t sem_consumo_stdin;
 sem_t sem_proceso_creado;
