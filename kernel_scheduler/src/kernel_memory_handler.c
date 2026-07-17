@@ -107,6 +107,7 @@ void *atender_memoria(void *arg)
                 if (list_size(cpu_ocupadas) == 0) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
                     sem_wait(&sem_consumo_stdout);
                     sem_wait(&sem_consumo_stdin);
+                    log_debug(logger,"No hay ios consumiendo, validando compactación...");
                     enviar_KM(VALIDAR_COMPACTACION, NULL);
                 } else {
                     // Si había CPUs activas, les mandamos el desalojo por red

@@ -366,6 +366,7 @@ void *atender_cpu(void *arg)
                 if( estan_libres == (cpus_totales-1)){ //menos uno xq no estamos contando a la CPU que marca como OCUPADO que del proceso-solicitante
                     sem_wait(&sem_consumo_stdout);
                     sem_wait(&sem_consumo_stdin);
+                    log_debug(logger,"No hay ios consumiendo, validando compactación...");
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }
                 

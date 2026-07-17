@@ -283,7 +283,6 @@ void liberar_mutex(){
     pthread_mutex_destroy(&mtx_pid_nuevo);
     pthread_mutex_destroy(&mtx_socket_memoria);
     pthread_mutex_destroy(&mtx_los_evaluados);
-    pthread_mutex_destroy(&mtx_los_evaluados);
 }
 
 void liberar_configuraciones(){
