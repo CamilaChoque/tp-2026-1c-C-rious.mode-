@@ -252,7 +252,6 @@ void inicializar_semaforos(){
     sem_init(&sem_permitir_planificacion_CP,0,1);
     sem_init(&sem_consumo_stdin,0,1);
     sem_init(&sem_consumo_stdout,0,1);
-    sem_init(&sem_permitir_planificacion_CP,0,1);
     sem_init(&sem_fin_programa,0,1);
     sem_init(&sem_proceso_creado, 0, 0);
 }
