@@ -45,7 +45,7 @@ typedef struct
 	void *contexto_io;
 	bool consumiendo_io;
 	// uso de mutex
-	char *uso_mutex; //aplicado asi el mutex sabe que mutex esta esperando este proceso en procesos_lista_espera 
+	//char *uso_mutex; //aplicado asi el mutex sabe que mutex esta esperando este proceso en procesos_lista_espera 
 	// contador suspension
 	pthread_t h_espera;
 	pthread_mutex_t mtx_pcb;

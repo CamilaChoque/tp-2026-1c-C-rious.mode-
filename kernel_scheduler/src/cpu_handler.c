@@ -216,7 +216,7 @@ void *atender_cpu(void *arg)
                     liberar_cpu(cpu_actual);
                     break;
                 }
-
+                
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &(contexto->pid_solicitante));
                 pthread_mutex_unlock(&mtx_exec);
@@ -233,8 +233,8 @@ void *atender_cpu(void *arg)
                 }else{
                     log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
                 }
-
                 liberar_cpu(cpu_actual);
+                
                 break;
             }
             case SYSCALL_EXIT:
@@ -402,7 +402,7 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_cpus);
             
                 if( estan_libres == cpus_totales){
-                    liberar_estructuras(fin_por_bsod);
+                    liberar_procesos(fin_por_bsod);
                     config_destroy(config);
                     log_destroy(logger);
                     sem_post(&sem_fin_programa);

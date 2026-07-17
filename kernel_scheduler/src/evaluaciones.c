@@ -205,15 +205,16 @@ bool es_causante_compactacion(void* arg){
 }
 
 void fin_por_bsod(void* arg){
+    //al liberar el pcb, se libera todos los datos asociados al proceso, no necesitas llamar a pasar_a_exit
+        //EL path_instrucciones es lo ultimo que se crea a partir del proceso pero que no pertenecia al pcb y por lo que es necesario liberarlo especificamente
+        //Debido a la urgencia del BSOD, no podes usar pasar_a_exit porque realiza pasos innecesarios, como por ejemplo la preparacion del CPU.
+    
     t_pcb *pcb = (t_pcb*) arg;
     if (pcb != NULL) {
 
         log_info(logger, "## (%d) finalizó su ejecución con motivo de Blue Screen of Death",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
 
-        //al liberar el pcb, se libera todos los datos asociados al proceso, no necesitas llamar a pasar_a_exit
-        //EL path_instrucciones es lo ultimo que se crea a partir del proceso pero que no pertenecia al pcb y por lo que es necesario liberarlo especificamente
-        //Debido a la urgencia del BSOD, no podes usar pasar_a_exit porque realiza pasos innecesarios, como por ejemplo la preparacion del CPU.
-        
+        pthread_mutex_destroy(&(pcb->mtx_pcb));
         if(pcb->path_instrucciones != NULL)
         {
             free(pcb->path_instrucciones);
@@ -223,19 +224,22 @@ void fin_por_bsod(void* arg){
 }
 
 void fin_por_programa(void* arg){
+    
+    destruir_pcb(arg,"fin programa derrepente");
+}
+
+void destruir_pcb(void* arg, char* motivo){
     t_pcb *pcb = (t_pcb*) arg;
     if (pcb != NULL) {
 
-        log_debug(logger, "## (%d) finalizó su ejecución con motivo de fin programa derrepente",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
+        log_debug(logger, "## (%d) finalizó su ejecución con motivo de %s",pcb->pid,motivo); //Aca hardcodee el motivo porque no sabia que iba
 
-        //al liberar el pcb, se libera todos los datos asociados al proceso, no necesitas llamar a pasar_a_exit
-        //EL path_instrucciones es lo ultimo que se crea a partir del proceso pero que no pertenecia al pcb y por lo que es necesario liberarlo especificamente
-        //Debido a la urgencia del BSOD, no podes usar pasar_a_exit porque realiza pasos innecesarios, como por ejemplo la preparacion del CPU.
-        
+        pthread_mutex_destroy(&(pcb->mtx_pcb));
         if(pcb->path_instrucciones != NULL)
         {
             free(pcb->path_instrucciones);
         }
+        
         free(pcb);
     }
 }
