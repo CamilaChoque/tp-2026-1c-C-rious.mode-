@@ -35,6 +35,7 @@ void *atender_memoria(void *arg)
                 if(proceso  != NULL){
                 log_debug(logger, "Caracteres guardados, (%d) pasará a READY/SUSP-READY...", proceso->pid);
                 restaurar_proceso_consumidor_de_io(proceso);
+                sem_post(&sem_consumo_stdin); //para la compactacion
                 }else{
                     log_warning(logger,"Se recibió confirmación de STDIN pero el PID %d no está bloqueado",pid);
                 }
@@ -104,6 +105,9 @@ void *atender_memoria(void *arg)
                 t_list *cpu_ocupadas = list_filter(cpus_conectadas,cpu_ocupada_no_causante); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
                 pthread_mutex_unlock(&mtx_cpus);
                 if (list_size(cpu_ocupadas) == 0) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
+                    sem_wait(&sem_consumo_stdout);
+                    sem_wait(&sem_consumo_stdin);
+                    log_debug(logger,"No hay ios consumiendo, validando compactación...");
                     enviar_KM(VALIDAR_COMPACTACION, NULL);
                 } else {
                     // Si había CPUs activas, les mandamos el desalojo por red
