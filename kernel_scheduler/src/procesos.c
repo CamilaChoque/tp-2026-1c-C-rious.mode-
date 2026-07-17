@@ -98,6 +98,7 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
         estados_t estado_guardado = proceso_consumidor->estado;
 
         pthread_mutex_unlock(&proceso_consumidor->mtx_pcb);
+        
 
         //lo pasamos a ready o susp_ready
         if(estado_guardado == BLOCK){
