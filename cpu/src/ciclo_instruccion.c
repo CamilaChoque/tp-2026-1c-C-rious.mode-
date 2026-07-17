@@ -36,10 +36,10 @@ void ejecutar_proceso()
         {
             // Aumento PC y desalojo por syscall
             (g_registros_cpu->pc)++;
+            continuar_ejecutando = false;
             desalojar_proceso();
             enviar_paquete(paquete_syscall, socket_kernel_scheduler);
             eliminar_paquete(paquete_syscall);
-            continuar_ejecutando = false;
         }
         else
         {
