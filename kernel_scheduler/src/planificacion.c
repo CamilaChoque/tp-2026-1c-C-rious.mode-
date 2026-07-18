@@ -109,8 +109,8 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
     //el semaforo de cpu libres se desconto antes por el planif de corto plazo -> aca no descontamos la cant de cpus libres
         if(proceso!=NULL){
 
-            pthread_mutex_lock(&proceso->mtx_pcb);
             estados_t estado_anterior = cambiar_estado_seguro(proceso,EXECUTE);
+            pthread_mutex_lock(&proceso->mtx_pcb);
 
             pthread_mutex_lock(&mtx_cpus);
             cpu_disponible->estado=OCUPADO;
@@ -125,9 +125,10 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
                     proceso->pid,
                     estado_a_string(estado_anterior),
                     estado_a_string(EXECUTE));
-            enviar_pid(cpu_disponible,proceso);
-            
+
             pthread_mutex_unlock(&proceso->mtx_pcb);
+            
+            enviar_pid(cpu_disponible,proceso);
         }else{
             log_warning(logger,"El proceso a finalizar no existe");
         }
@@ -219,8 +220,8 @@ void pasar_a_susp_block(t_pcb* proceso){
 
 void pasar_a_exit(t_pcb* proceso, char* motivo){
     
-    pthread_mutex_lock(&proceso->mtx_pcb);
     estados_t estado_anterior = cambiar_estado_seguro(proceso,EXIT);
+    pthread_mutex_lock(&proceso->mtx_pcb);
 
     log_info(logger, "## (%d) Pasa al estado de %s al estado %s",proceso->pid,estado_a_string(estado_anterior), estado_a_string(EXIT));
     log_info(logger,"## (%d) Finalizó su ejecucion con motivo de %s",proceso->pid,motivo);
@@ -241,8 +242,8 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
         pthread_cancel(proceso->h_espera);
         proceso->h_espera = 0;
     }
-    
     pthread_mutex_unlock(&proceso->mtx_pcb);
+    
     pthread_mutex_destroy(&(proceso->mtx_pcb));
 
     free(proceso);
