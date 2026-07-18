@@ -114,14 +114,32 @@ t_pcb_memoria *crear_proceso(uint32_t pid, char *path, char *directorio, t_log *
     {
         return NULL;
     }
+    pthread_mutex_init(&(auxiliar->mutex_t_pcb_memoria), NULL);
     auxiliar->pid = pid;
     auxiliar->registros = malloc(sizeof(t_registros));
+    if(auxiliar->registros==NULL){
+        log_error(logger, "fallo el malloc en la creacion del PCB en registros");
+        pthread_mutex_destroy(&(auxiliar->mutex_t_pcb_memoria));
+        free(auxiliar);
+        return NULL;
+    }
     memset(auxiliar->registros, 0, sizeof(t_registros));
     auxiliar->instrucciones = obtener_lista_de_instrucciones(path, directorio);
-    auxiliar->tabla_de_segmentos = list_create();
     if (auxiliar->instrucciones == NULL)
     {
-        list_destroy(auxiliar->tabla_de_segmentos);
+        log_error(logger, "No se pudieron cargar las instrucciones del proceso");
+        free(auxiliar->registros);
+        pthread_mutex_destroy(&(auxiliar->mutex_t_pcb_memoria));
+        free(auxiliar);
+        return NULL;
+    }
+    auxiliar->tabla_de_segmentos = list_create();
+    if (auxiliar->tabla_de_segmentos == NULL)
+    {
+        log_error(logger, "Falló la creación de la tabla de segmentos");
+        list_destroy_and_destroy_elements(auxiliar->instrucciones, free);
+        free(auxiliar->registros);
+        pthread_mutex_destroy(&(auxiliar->mutex_t_pcb_memoria));
         free(auxiliar);
         return NULL;
     }
@@ -159,12 +177,29 @@ t_pcb_memoria *buscar_en_lista_por_pid(t_list *lista_procesos, uint32_t pid_busc
  */
 t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
 {
+    pthread_mutex_lock(&pcb->mutex_t_pcb_memoria);
     t_contexto *auxiliar = malloc(sizeof(t_contexto));
+    if(auxiliar==NULL){
+        pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
+        log_error(logger, "fallo el malloc");
+        exit(EXIT_FAILURE);
+    }
     auxiliar->registros = malloc(sizeof(t_registros));
+    if(auxiliar->registros==NULL){
+        pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
+        log_error(logger, "fallo el malloc");
+        exit(EXIT_FAILURE);
+    }
+    auxiliar->tabla_segmentos = malloc(sizeof(*(auxiliar->tabla_segmentos)));
+    if(auxiliar->tabla_segmentos==NULL){
+        pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
+        log_error(logger, "fallo el malloc");
+        exit(EXIT_FAILURE);
+    }
     auxiliar->pid = pcb->pid;
     memcpy(auxiliar->registros, pcb->registros, sizeof(t_registros));
-    auxiliar->tabla_segmentos = malloc(sizeof(auxiliar->tabla_segmentos));
     auxiliar->tabla_segmentos->segmentos = crear_lista_segmentos_para_cpu(pcb->tabla_de_segmentos);
+    pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
     return auxiliar;
 }
 
@@ -176,21 +211,38 @@ t_contexto *armar_contexto_con_pcb(t_pcb_memoria *pcb)
 void destruir_proceso(t_pcb_memoria *pcb)
 {
     list_destroy_and_destroy_elements(pcb->instrucciones, free);
-    if (pcb->tabla_de_segmentos != NULL)
+
+    if(pcb->tabla_de_segmentos != NULL)
     {
-        int cantidad_segmentos = list_size(pcb->tabla_de_segmentos);
-        for (int i = 0; i < cantidad_segmentos; i++)
-        {
-            segmento_t *segmento = list_get(pcb->tabla_de_segmentos, i);
-            if (segmento->bloques_swap != NULL)
-            {
-                free(segmento->bloques_swap);
-            }
-        }
-        list_destroy_and_destroy_elements(pcb->tabla_de_segmentos, free);
+        list_destroy(pcb->tabla_de_segmentos);
     }
+    free(pcb->registros);
+    pthread_mutex_destroy(&pcb->mutex_t_pcb_memoria);
     free(pcb);
 }
+
+void liberar_segmento(segmento_t* segmento)
+{
+    hueco_t* nuevo_hueco = crear_hueco(segmento->base, segmento->tamanio);
+    list_add(memoria_sistema->lista_huecos, nuevo_hueco);
+    liberar_memoria(segmento->tamanio);
+    eliminar_segmento_lista_global(segmento);
+    if(segmento->bloques_swap != NULL){
+        pthread_mutex_lock(&swap->mutex_bitmap);
+        for (int i = 0; i < segmento->cantidad_bloques_swap; i++){
+            int bloque_a_liberar = segmento->bloques_swap[i];
+            bitarray_clean_bit(swap->bitmap_bloques, bloque_a_liberar);
+        }
+        pthread_mutex_unlock(&swap->mutex_bitmap);
+        free(segmento->bloques_swap);
+    }
+    pthread_mutex_destroy(&segmento->mutex_segmento);
+    free(segmento);
+}
+
+
+
+
 
 cpu_t* inicializar_cpu(uint32_t id, int socket){
     cpu_t* cpu = malloc(sizeof(cpu_t));
@@ -233,6 +285,7 @@ void monitor_eliminar_cpu_de_lista(cpu_t* cpu)
     if (cpu_eliminada != NULL)
     {
         pthread_mutex_destroy(&cpu_eliminada->mutex_cpu);
+        close(cpu_eliminada->socket_cpu);
         free(cpu_eliminada);
     }
 }

@@ -13,16 +13,18 @@ typedef struct{
     int socket;
     t_pcb* proceso_actual;
     pthread_t h_quantum;
+    pthread_mutex_t mtx_cpu;
+    bool causante_compactacion;
 } t_cpu;
 
 typedef struct {
     t_pcb *proceso_actual;
     char* nombre;
     bool habilitado;
-    t_list* bloqueados; // Procesos esperando este mutex
+    t_queue* bloqueados; // Procesos esperando este mutex
 } t_mutex;
 typedef struct{
-    int io_id;
+    op_code tipo;
     disponibilidad estado;
     int socket_fd;
     t_pcb* proceso_actual;

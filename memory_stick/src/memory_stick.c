@@ -1,9 +1,13 @@
 #include "../include/memory_stick.h"
 
 void *g_memory;
-
-
+t_configuraciones *configuraciones;
+t_config *config;
+t_log *logger;
+int socket_kernel_memory;
+uint32_t g_memory_size;
 pthread_mutex_t mx_memoria;
+int socket_server_memory_stick;
 
 int main(int argc, char *argv[])
 {
@@ -38,13 +42,18 @@ int main(int argc, char *argv[])
         finalizar();
         return EXIT_FAILURE;
     }
-    g_memory = malloc(g_memory_size);
+    g_memory = calloc(1, g_memory_size);
+    if (g_memory == NULL) {
+        error_show("Error al hacer calloc de g_memory");
+        exit(EXIT_FAILURE);
+    }
+    
+    // Inicializo mutex
+    pthread_mutex_init(&mx_memoria, NULL);
 
     // Conecto con el kernel memory
     conectar_kernel_memory();
 
-    // Inicializo mutex
-    pthread_mutex_init(&mx_memoria, NULL);
 
     // Inicio servidor para esperara a los cpus
     iniciar_servidor_memory_stick();

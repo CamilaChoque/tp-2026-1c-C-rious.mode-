@@ -1,6 +1,7 @@
 #include "../include/handlers.h"
 
 void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tamanio_swap){
+    pthread_mutex_lock(&mutex_swap_global);
     swap = malloc(sizeof(swap_t));
     if(swap == NULL){
         log_error(logger, "fallo el malloc del swap");
@@ -10,11 +11,7 @@ void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tama
     swap->tamanio_bloque = tamanio_bloque;
     swap->tamanio_swap = tamanio_swap;
     swap->cantidad_bloques = tamanio_swap / tamanio_bloque;
-    /*if (tamanio_swap % tamanio_bloque != 0) {
-        uint32_t bytes_desperdiciados = tamanio_swap % tamanio_bloque;
-        log_warning(logger, "Configuración ineficiente: El tamaño del SWAP (%d) no es múltiplo perfecto del bloque (%d).", tamanio_swap, tamanio_bloque);
-        log_warning(logger, "Se desperdiciarán %d bytes de espacio", bytes_desperdiciados);
-    }*/
+    pthread_mutex_init(&swap->mutex_envio, NULL);
     pthread_mutex_init(&swap->mutex_bitmap, NULL);
     //el +7 es para asegurarse que la division entera siempre de un resultado techo comparado con la division real, size_t porque lo pide bitarray, divido en 8 para que sean bytes
     size_t tamanio = (size_t) (swap->cantidad_bloques + 7) / 8;
@@ -25,13 +22,17 @@ void inicializar_swap(int socket_cliente, uint32_t tamanio_bloque, uint32_t tama
         exit(1);
     }
     swap->bitmap_bloques = bitarray_create_with_mode (memoria_bitmap, tamanio, LSB_FIRST);
+    pthread_mutex_unlock(&mutex_swap_global);
+    log_debug(logger, "Inicializo la estructura de swap");
 }
 
 void eliminar_swap(){
     pthread_mutex_destroy(&swap->mutex_bitmap);
+    pthread_mutex_destroy(&swap->mutex_envio);
     bitarray_destroy(swap->bitmap_bloques);
     close(swap->socket_swap);
     free(swap);
+    pthread_mutex_destroy(&mutex_swap_global);
 }
 
 bool escribir_bloque_swap(uint32_t numero_bloque, uint32_t tamanio_datos, void* datos){
@@ -39,23 +40,29 @@ bool escribir_bloque_swap(uint32_t numero_bloque, uint32_t tamanio_datos, void* 
     paquete->buffer = crear_buffer(tamanio_datos + 2*sizeof(uint32_t));
     agregar_uint32_a_buffer(paquete->buffer, numero_bloque);
     agregar_string_a_buffer(paquete->buffer, tamanio_datos, (char *) datos);
+    pthread_mutex_lock(&swap->mutex_envio);
     enviar_paquete(paquete, swap->socket_swap);
-
     op_code codigo = recibir_operacion(swap->socket_swap);
+    pthread_mutex_unlock(&swap->mutex_envio);
+    eliminar_paquete(paquete);
     return codigo==CONFIRMACION_ESCRITURA_SWAP;
 }
 
 void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
+    pthread_mutex_lock(&mutex_swap_global);
     //obtengo el numero entero (redondeado hacia arriba) de en cuantos bloques entra el segmento
     uint32_t cant_bloques = (segmento->tamanio + swap->tamanio_bloque - 1) / swap->tamanio_bloque;
     //creo el array dinamico de los bloques_swap, a los que se les ira asignando los respectivos bloques despues
+    pthread_mutex_lock(&segmento->mutex_segmento);
     segmento->bloques_swap = malloc(cant_bloques * sizeof(uint32_t));
     if (segmento->bloques_swap == NULL) {
+        pthread_mutex_unlock(&segmento->mutex_segmento);
         log_error(logger, "Error al asignar memoria para bloques_swap");
         exit(1);
     }
     //asigna al campo del segmento
     segmento->cantidad_bloques_swap = cant_bloques;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
 
     //variables contadores para modificar en cada iteracion
     uint32_t bloques_restantes = cant_bloques;
@@ -69,7 +76,7 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
         pthread_mutex_lock(&swap->mutex_bitmap);
         //busca un bit libre en el bitarray y lo setea como ocupado
         for (int i = 0; i < tamanio_bitmap; i++) {
-            if (bitarray_test_bit(swap->bitmap_bloques, i)) {
+            if (!bitarray_test_bit(swap->bitmap_bloques, i)) {
                 bitarray_set_bit(swap->bitmap_bloques, i);
                 posicion_libre_swap = i;
                 break;
@@ -90,28 +97,41 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
         if (!escribir_bloque_swap((uint32_t) posicion_libre_swap,  tamanio_a_escribir, buffer + desplazamiento_buffer)) {
             log_error(logger, "Error al escribir en el bloque %d de Swap", posicion_libre_swap);
         }
-
+        pthread_mutex_lock(&segmento->mutex_segmento);
         //indica bloque de swap en el que se encuentra lo escrito
         segmento->bloques_swap[indice_bloque_actual] = posicion_libre_swap;
+        pthread_mutex_unlock(&segmento->mutex_segmento);
         
         desplazamiento_buffer += tamanio_a_escribir;
         indice_bloque_actual++;
         bloques_restantes--;
     }
+    pthread_mutex_unlock(&mutex_swap_global);
+    pthread_mutex_lock(&segmento->mutex_segmento);
+    log_debug(logger, "Se escribieron todos los bloques del segmento en swap");
     segmento->esta_en_swap = true;
     hueco_t *nuevo_hueco = crear_hueco(segmento->base, segmento->tamanio);
+    pthread_mutex_unlock(&segmento->mutex_segmento);
     pthread_mutex_lock(&memoria_sistema->mutex);
+    pthread_mutex_lock(&segmento->mutex_segmento);
+    memoria_sistema->tamanio_libre += segmento->tamanio;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
     list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     pthread_mutex_unlock(&memoria_sistema->mutex);
 }
 
 bool leer_bloque_swap (uint32_t numero_bloque, uint32_t bytes_a_leer, void* buffer){
+    
+    pthread_mutex_lock(&swap->mutex_envio);    
     enviar_paquete_con_pid(swap->socket_swap, LECTURA_SWAP, numero_bloque);
-
     op_code codigo = recibir_operacion(swap->socket_swap);
-    if (codigo != FINALIZACION_LECTURA_SWAP) return false;
+    if (codigo != FINALIZACION_LECTURA_SWAP){
+        pthread_mutex_unlock(&swap->mutex_envio);
+        return false;
+    }
+    t_buffer* buffer_paquete = obtener_buffer(swap->socket_swap);
+    pthread_mutex_unlock(&swap->mutex_envio);
 
-    t_buffer* buffer_paquete = crear_buffer(swap->tamanio_bloque + sizeof(uint32_t));
     uint32_t tamanio_datos;
     char* datos_recibidos = leer_string_de_buffer(buffer_paquete, &tamanio_datos);
     liberar_buffer(buffer_paquete);
@@ -129,6 +149,7 @@ bool traer_segmento_de_swap (segmento_t* segmento){
         return false;
     }
     uint32_t desplazamiento_buffer = 0;
+    pthread_mutex_lock(&mutex_swap_global);
 
     for (int i = 0; i < segmento->cantidad_bloques_swap; i++) {
         int posicion_swap = segmento->bloques_swap[i];
@@ -150,24 +171,31 @@ bool traer_segmento_de_swap (segmento_t* segmento){
         pthread_mutex_unlock(&swap->mutex_bitmap);
         desplazamiento_buffer += bytes_a_leer;
     }
-
+    pthread_mutex_unlock(&mutex_swap_global);
     // actualizo la info del segmento sobre swap
+    pthread_mutex_lock(&segmento->mutex_segmento);
     free(segmento->bloques_swap);
     segmento->bloques_swap = NULL;
     segmento->cantidad_bloques_swap = 0;
     segmento->esta_en_swap = false;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
+    log_debug(logger, "se trajo segmento de swap");
 
     // busco hueco libre y asigno ese espacio al segmento
     pthread_mutex_lock(&memoria_sistema->mutex);
     hueco_t* hueco_libre = buscar_hueco_libre(segmento->tamanio);
     if(hueco_libre == NULL){
         log_error(logger, "fallo al encontrar un hueco libre");
+        pthread_mutex_unlock(&memoria_sistema->mutex);
         return false;
     }
     //actualizo la base del segmento 
+    pthread_mutex_lock(&segmento->mutex_segmento);
     segmento->base = hueco_libre->base;
     reservar_hueco(hueco_libre, segmento->tamanio);
-    pthread_mutex_lock(&memoria_sistema->mutex);
+    memoria_sistema->tamanio_libre -= segmento->tamanio;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
+    pthread_mutex_unlock(&memoria_sistema->mutex);
     
     //escribo en el memory stick
     escritura_memory_stick_general_mutex(segmento->pid, segmento->base, segmento->tamanio, buffer_segmento);

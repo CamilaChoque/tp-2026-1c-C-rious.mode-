@@ -39,19 +39,21 @@ typedef struct
 } t_cxt_memoria;
 typedef struct
 {
-    uint32_t pid;
+    uint32_t pid_solicitante;
     char *path_intrucciones;
-    uint32_t prioridad;
+    uint32_t prioridad_nuevo_proc;
 }t_cxt_init;
 
-void liberar_cpu(t_cpu *cpu_actual);
+void liberar_cpu(t_cpu *cpu_actual); //libera la CPU y devuelve el proceso que tenía vinculado
 void enviar_IO(op_code operacion, t_pcb* proceso);
 void enviar_KM(op_code operacion, void *arg);
 
-void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso);
+void enviar_pid(t_cpu *cpu_disponible, uint32_t pid);
 void enviar_interrupcion(t_cpu *cpu_trabajando, op_code operacion);
 uint32_t recv_pid(int socket_cliente);
 char *recv_string(int socket_cliente);
 void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete *paquete, void *arg);
+uint64_t obtener_time_actual_ms();
+void enviar_a_memoria_protegido(t_paquete* paquete);
 #endif

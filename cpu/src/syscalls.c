@@ -1,4 +1,5 @@
 #include "../include/syscalls.h"
+#include "../include/mmu.h"
 
 /**
  * @brief Solicitud de syscalls tipo mutex
@@ -108,10 +109,27 @@ t_paquete *pedir_syscall_io(char *registro_direccion_logica, char *registro_size
 {
     uint32_t reg_direccion_log = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_direccion_logica));
     uint32_t reg_size = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_size));
+
+    int resultado_traduccion = mmu_traducir(reg_direccion_log, (size_t) reg_size);
+
+    pthread_mutex_lock(&g_mx_logg);
+    log_debug(logger,"Inicio pedido de IO direccion física: %d, tamaño: %d",resultado_traduccion, reg_size);
+    pthread_mutex_unlock(&g_mx_logg);
+    
+    if (resultado_traduccion == -1) 
+    {
+        // SEG FAULT detectado 
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
+    }
+
+    uint32_t direccion_fisica = (uint32_t) resultado_traduccion;
     t_paquete *paquete = crear_paquete(codigo_syscall_io);
     paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
     agregar_uint32_a_buffer(paquete->buffer, g_pid_en_ejecucion);
-    agregar_uint32_a_buffer(paquete->buffer, reg_direccion_log);
+    agregar_uint32_a_buffer(paquete->buffer, direccion_fisica);
     agregar_uint32_a_buffer(paquete->buffer, reg_size);
     return paquete;
 }
@@ -124,7 +142,7 @@ t_paquete *pedir_syscall_io(char *registro_direccion_logica, char *registro_size
  */
 t_paquete *ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
 {
-    t_paquete *paquete = pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDOUT);
+    t_paquete *paquete = pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_IO_STDOUT);
     return paquete;
 }
 
@@ -136,7 +154,7 @@ t_paquete *ejecutar_stdout(char *registro_direccion_logica, char *registro_size)
  */
 t_paquete *ejecutar_stdin(char *registro_direccion_logica, char *registro_size)
 {
-    t_paquete *paquete = pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_STDIN);
+    t_paquete *paquete = pedir_syscall_io(registro_direccion_logica, registro_size, SYSCALL_IO_STDIN);
     return paquete;
 }
 

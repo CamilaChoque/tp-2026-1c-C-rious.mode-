@@ -26,6 +26,8 @@ extern uint32_t pid_global;
 extern t_config *config;
 extern t_log_level log_level;
 
+extern pthread_t h_memory;
+
 extern t_queue* cola_new;
 extern t_queue** colas_ready;
 extern t_queue** colas_desalojados_compactacion;
@@ -44,6 +46,7 @@ extern pthread_mutex_t mtx_new;
 extern pthread_mutex_t mtx_ready;
 extern pthread_mutex_t mtx_susp_ready;
 extern pthread_mutex_t mtx_block;
+extern pthread_mutex_t mtx_susp_block;
 extern pthread_mutex_t mtx_exec;
 extern pthread_mutex_t mtx_desalojados;
 extern pthread_mutex_t mtx_desalojados_corrupcion;
@@ -52,9 +55,13 @@ extern pthread_mutex_t mtx_ios;
 extern pthread_mutex_t mtx_interrupcion;
 extern pthread_mutex_t mtx_mutex; //preguntar si este es igual que interrupcion. por ahora solo lo uso para syscall_mutex_create, por eso
 extern pthread_mutex_t mtx_pid_nuevo;
+extern pthread_mutex_t mtx_fin_programa;
 extern pthread_mutex_t* mtx_colas_ready;
 extern pthread_mutex_t* mtx_colas_desalojados;
-extern sem_t sem_hay_cpu_libre;
+extern pthread_mutex_t mtx_socket_memoria;
+extern pthread_mutex_t mtx_los_evaluados;
+
+extern sem_t sem_hay_cpus_libre;
 extern sem_t sem_hay_proceso_ready;
 extern sem_t sem_hay_proceso_new;
 extern sem_t sem_hay_proceso_block;
@@ -63,12 +70,19 @@ extern sem_t sem_permitir_planificacion_LP;
 extern sem_t sem_proceso_creado;
 
 
-
 t_config* obtener_config();
 t_log* iniciar_logger();
 int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_kernel_memory);
 void inicializar(char* path_proceso_inicial);
 void crear_colas_multinivel();
 void inicializar_semaforos();
+void liberar_semaforos();
 void inicializar_mutex();
+void liberar_mutex();
+void liberar_configuraciones();
+void liberar_estructuras();
+
+void destruir_mutex_particular(void *arg);
+void destruir_cpu_particular(void *arg);
+void destruir_io_particular(void *arg);
 #endif

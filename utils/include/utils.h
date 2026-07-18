@@ -37,18 +37,22 @@ typedef struct
 {
 	uint32_t pid;
 	uint8_t prioridad_actual;
-	uint8_t prioridad_original_reservada;
+	int8_t prioridad_original_reservada;
 	char *path_instrucciones;
 	estados_t estado;
 	// cuando hace peticion IO
 	op_code peticion_externa;
 	void *contexto_io;
+	bool consumiendo_io;
 	// uso de mutex
-	char *uso_mutex; //aplicado asi el mutex sabe que mutex esta esperando este proceso en procesos_lista_espera 
+	//char *uso_mutex; //aplicado asi el mutex sabe que mutex esta esperando este proceso en procesos_lista_espera 
 	// contador suspension
 	pthread_t h_espera;
+	pthread_mutex_t mtx_pcb;
+
 	uint64_t tiempo_ingreso_suspension;
 	uint64_t tiempo_total_suspension;
+
 } t_pcb;
 
 extern t_log *logger;

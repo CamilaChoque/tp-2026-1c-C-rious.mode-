@@ -9,28 +9,32 @@ void atender_cpu(cpu_t* cpu)
         switch (codigo_operacion)
         {
         case OBTENER_CONTEXTO:
+        {
             t_buffer *buffer_obtener_contexto = obtener_buffer(cpu->socket_cpu);
             obtener_contexto_handler(cpu, buffer_obtener_contexto);
             liberar_buffer(buffer_obtener_contexto);
             break;
-
+        }
         case ACTUALIZAR_CONTEXTO:
+        {
             t_buffer *buffer_actualizar_contexto = obtener_buffer(cpu->socket_cpu);
             actualizar_contexto_handler(buffer_actualizar_contexto);
             liberar_buffer(buffer_actualizar_contexto);
             break;
-
+        }
         case OBTENER_INSTRUCCION:
+        {
             t_buffer *buffer_obtener_instruccion = obtener_buffer(cpu->socket_cpu);
-            usleep(delay_instruccion * 1000); //nos pasan en milisegundos y la funcion recibe en microsegundos
+            usleep(delay_instruccion * 1000);
             enviar_instruccion_handler(cpu, buffer_obtener_instruccion);
             liberar_buffer(buffer_obtener_instruccion);
             break;
-
+        }
         case HANDSHAKE_ERROR:
-            log_error(logger, "Se desconectó la CPU");
+        {
+            log_error(logger, "Se desconectó la CPU");            
             return;
-
+        }
         default:
             log_error(logger, "Operacion desconocida CPU");
             break;
@@ -84,9 +88,10 @@ void enviar_instruccion_handler(cpu_t* cpu, t_buffer *buffer)
         log_error(logger, "PID no encontrado");
         return;
     }
-    uint32_t pc = leer_uint32_de_buffer(buffer); // pcb->registros.pc;
+    uint32_t pc = leer_uint32_de_buffer(buffer);
+    int cantidad_instrucciones = list_size(pcb->instrucciones);
 
-    if (pc > list_size(pcb->instrucciones))
+    if (pc >= cantidad_instrucciones)
     {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PC fuera de rango - PID: %d", pid);
@@ -99,17 +104,18 @@ void enviar_instruccion_handler(cpu_t* cpu, t_buffer *buffer)
     char *instruccion = list_get(pcb->instrucciones, pc);
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
-    uint32_t len = strlen(instruccion);
-    t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t) + len);
-    agregar_string_a_buffer(buffer_envio, len, instruccion);
-    op_code envio = ENVIAR_INSTRUCCION;
-    if (pc == list_size(pcb->instrucciones)){envio = ULTIMA_INSTRUCCION;}
-    t_paquete *paquete = crear_paquete(envio);
-    paquete->buffer = buffer_envio;
-    pthread_mutex_lock(&cpu->mutex_cpu);
-    enviar_paquete(paquete, cpu->socket_cpu);
-    pthread_mutex_unlock(&cpu->mutex_cpu);
-    eliminar_paquete(paquete);
+    if(instruccion!=NULL){
+        uint32_t len = strlen(instruccion);   
+        t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t) + len);
+        agregar_string_a_buffer(buffer_envio, len, instruccion);
+        op_code envio = ENVIAR_INSTRUCCION;
+        t_paquete *paquete = crear_paquete(envio);
+        paquete->buffer = buffer_envio;
+        pthread_mutex_lock(&cpu->mutex_cpu);
+        enviar_paquete(paquete, cpu->socket_cpu);
+        pthread_mutex_unlock(&cpu->mutex_cpu);
+        eliminar_paquete(paquete);
+    }
 }
 
 void enviar_contexto(int socket_cpu, t_contexto *contexto)
@@ -139,12 +145,14 @@ void actualizar_contexto_handler(t_buffer *buffer)
     if (pcb == NULL)
     {
         pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "PID no encontrado al actualizar contexto");
+        log_debug(logger, "PCB eliminado, previo a actualizacion");
         liberar_contexto(contexto_recibido);
         return;
     }
+    pthread_mutex_lock(&pcb->mutex_t_pcb_memoria);
     memcpy(pcb->registros, contexto_recibido->registros, sizeof(t_registros));
     actualizar_segmentos_con_contexto(contexto_recibido->tabla_segmentos->segmentos, pcb);
+    pthread_mutex_unlock(&pcb->mutex_t_pcb_memoria);
     pthread_mutex_unlock(&mutex_procesos);
     log_debug(logger, "## PID: %d - Contexto Actualizado", contexto_recibido->pid);
     liberar_contexto(contexto_recibido);
@@ -172,7 +180,7 @@ t_list* crear_lista_segmentos_para_cpu (t_list* tabla_de_segmentos){
 
 void liberar_contexto(t_contexto* contexto){
     list_destroy_and_destroy_elements(contexto->tabla_segmentos->segmentos, free);
-    free(contexto->tabla_segmentos);
+    if(contexto->tabla_segmentos!=NULL) free(contexto->tabla_segmentos);
     free(contexto->registros);
     free(contexto);
 }
@@ -188,8 +196,9 @@ void actualizar_segmentos_con_contexto(t_list* lista_seg_cpu, t_pcb_memoria* pcb
         segmento_t* seg_km = buscar_segmento_por_id(pcb, seg_cpu->id);
 
         if (seg_km == NULL) continue;
-
+        pthread_mutex_lock(&seg_km->mutex_segmento);
         seg_km->base = seg_cpu->base;
         seg_km->tamanio = seg_cpu->limite - seg_cpu->base + 1 ;
+        pthread_mutex_unlock(&seg_km->mutex_segmento);
     }
 }

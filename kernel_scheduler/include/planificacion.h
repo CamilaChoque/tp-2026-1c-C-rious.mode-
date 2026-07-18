@@ -16,7 +16,7 @@ void pasar_a_susp_ready(t_pcb* pcb);
 void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible);
 void pasar_a_susp_block(t_pcb* proceso);
 void pasar_a_block(t_pcb* proceso);
-void pasar_a_exit(t_pcb* proceso, t_cpu* cpu, char* motivo);
+void pasar_a_exit(t_pcb* proceso, char* motivo);
 
 
 void* contador_quantum(void* arg);
@@ -26,5 +26,6 @@ void cancelar_quantum(t_cpu* cpu);
 t_pcb* buscar_siguiente_proceso_CMN();
 void buscar_peor_prioridad_CMN(void* elemento);
 void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante);
+estados_t cambiar_estado(t_pcb* proceso, estados_t nuevo_estado);
 
 #endif

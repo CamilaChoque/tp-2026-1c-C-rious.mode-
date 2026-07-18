@@ -77,6 +77,7 @@ segmento_t* crear_estructura_segmento(uint32_t pid, uint32_t id_segmento, uint32
     nuevo_segmento->esta_en_swap = false;
     nuevo_segmento->cantidad_bloques_swap = 0;
     nuevo_segmento->bloques_swap = NULL;
+    pthread_mutex_init(&nuevo_segmento->mutex_segmento, NULL);
     return nuevo_segmento;
 }
 
@@ -249,43 +250,65 @@ void liberar_memoria(uint32_t tamanio)
 
 void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento,uint32_t tamanio)
 {
+    pthread_mutex_lock(&mutex_procesos);
+    pthread_mutex_lock(&memoria_sistema->mutex);
+    log_debug(logger, "CREAR_SEGMENTO -> PID=%u ID=%u TAM=%u MAX_SEG=%u LIBRE=%u TOTAL=%u", pid, id_segmento, tamanio, tamanio_maximo_segmento, memoria_sistema->tamanio_libre, memoria_sistema->tamanio_total);
     // Verifico si el tamaño que piden es mayor al tamaño máximo de segmento
+    log_debug(logger,"Comparando TAM(%u) > MAX_SEG(%u)", tamanio, tamanio_maximo_segmento);
     if(tamanio > tamanio_maximo_segmento)
     {
         log_error(logger,"El segmento solicitado supera SEGMENT_MAX_SIZE");
-        enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+        enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         return;
     }
     
     //verifico si el tamaño que piden es mayor al que tengo en memoria
-    log_debug(logger,"aqui memoria tamanio: %d",memoria_sistema->tamanio_total); //borrar
+    log_debug(logger, "Comparando TAM(%u) > TOTAL(%u)", tamanio, memoria_sistema->tamanio_total);
+    log_debug(logger, "Crear segmento -> solicitado=%u total=%u libre=%u", tamanio, memoria_sistema->tamanio_total, memoria_sistema->tamanio_libre);
     if(tamanio > memoria_sistema->tamanio_total)
     {
         log_error(logger, "Segmento mayor al tamaño total de memoria");
-        enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+        enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         return;
     }
-    //seccion critica, 
-    pthread_mutex_lock(&memoria_sistema->mutex);
+
+    if(tamanio > memoria_sistema->tamanio_libre){
+        log_error(logger, "El tamanio del segmento es mayor al espacio libre: %u > %u", tamanio, memoria_sistema->tamanio_libre);
+        enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
+        return;
+    }
+    log_debug(logger, "Buscando hueco para TAM=%u. Huecos disponibles=%d", tamanio, list_size(memoria_sistema->lista_huecos));
 
     //busco hueco disponible
+    debug_huecos();
     hueco_t* hueco_libre = buscar_hueco_libre(tamanio);
-    if(hueco_libre != NULL)
+     if(hueco_libre != NULL)
     {
+        log_debug(logger, "Hueco encontrado BASE=%u TAM=%u", hueco_libre->base, hueco_libre->tamanio);
         uint32_t base_segmento = hueco_libre->base;
         reservar_hueco( hueco_libre, tamanio);
         t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
         if(proceso == NULL)
         {
             pthread_mutex_unlock(&memoria_sistema->mutex);
+            pthread_mutex_unlock(&mutex_procesos);
             log_error(logger, "PID %u inexistente", pid);
             return;
         }
         segmento_t* nuevo_segmento = crear_estructura_segmento(pid, id_segmento, base_segmento, tamanio);
+        pthread_mutex_lock(&proceso->mutex_t_pcb_memoria);
         agregar_segmento_a_tabla(proceso,nuevo_segmento);
+        pthread_mutex_unlock(&proceso->mutex_t_pcb_memoria);
         agregar_segmento_lista_global(nuevo_segmento);
         actualizar_memoria_libre(tamanio);
         pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         log_info(logger, "## PID: %u - Segmento Creado %u - Tamaño: %u", pid, id_segmento, tamanio);
         enviar_paquete_con_pid_mutex (socket_kernel_scheduler, SEGMENTO_CREADO, pid, mutex_envio_ks);
         return;
@@ -293,12 +316,17 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     // si no hay hueco contiguo disponible 
     if(memoria_sistema->tamanio_libre >= tamanio)
     {
+        log_debug(logger, "Hay memoria libre suficiente (%u) pero fragmentada. Solicito compactacion.", memoria_sistema->tamanio_libre);
         pthread_mutex_unlock(&memoria_sistema->mutex);
-        enviar_op_code(socket_kernel_scheduler,SOLICITUD_COMPACTACION);
+        pthread_mutex_unlock(&mutex_procesos);
+        segmento_compactacion = crear_estructura_segmento(pid, id_segmento, 0, tamanio);
+        compactacion_por_crear_segmento = true;
+        enviar_paquete_con_pid_mutex(socket_kernel_scheduler, SOLICITUD_COMPACTACION, pid, mutex_envio_ks);
         return;
     }
     pthread_mutex_unlock(&memoria_sistema->mutex);
-    enviar_op_code(socket_kernel_scheduler, ERROR_MEMORIA_INSUFICIENTE);
+    pthread_mutex_unlock(&mutex_procesos);
+    enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
 }
 
 /**
@@ -308,44 +336,52 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
  * @param id_segmento
  */
 
-void eliminar_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segmento)
+void eliminar_segmento(int socket_kernel_scheduler,uint32_t pid,uint32_t id_segmento)
 {
+    pthread_mutex_lock(&mutex_procesos);
     pthread_mutex_lock(&memoria_sistema->mutex);
     t_pcb_memoria* proceso = buscar_en_lista_por_pid(lista_procesos, pid);
     if(proceso == NULL)
     {
         pthread_mutex_unlock(&memoria_sistema->mutex);
-        log_error(logger, "PID %u inexistente", pid);
+        pthread_mutex_unlock(&mutex_procesos);
         return;
     }
-    int cantidad_segmentos = list_size(proceso->tabla_de_segmentos);
-    for(int i = 0; i < cantidad_segmentos; i++)
+    pthread_mutex_lock(&proceso->mutex_t_pcb_memoria);
+    segmento_t* segmento = buscar_segmento_por_id(proceso, id_segmento);
+    if(segmento == NULL)
     {
-        segmento_t* segmento_actual = list_get(proceso->tabla_de_segmentos, i);
-        if(segmento_actual->id_segmento == id_segmento)
-        {
-            // Creo hueco libre
-
-            hueco_t* nuevo_hueco = crear_hueco(segmento_actual->base, segmento_actual->tamanio);
-            list_add( memoria_sistema->lista_huecos, nuevo_hueco);
-
-            //Actualizo la memoria 
-
-            liberar_memoria(segmento_actual->tamanio);
-            eliminar_segmento_lista_global(segmento_actual);
-
-            // lo elimino de tabla del proceso
-            segmento_t* segmento_removido = list_remove(proceso->tabla_de_segmentos,i);
-            if (segmento_removido->bloques_swap != NULL) free(segmento_removido->bloques_swap);
-            free(segmento_removido);
-            consolidar_huecos();
-            pthread_mutex_unlock(&memoria_sistema->mutex);
-            log_debug(logger, "## PID: %u - Segmento Eliminado %u", pid, id_segmento);
-            enviar_paquete_con_pid_mutex (socket_kernel_scheduler, SEGMENTO_ELIMINADO, pid, mutex_envio_ks);
-            return;
-        }
+        pthread_mutex_unlock(&proceso->mutex_t_pcb_memoria);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
+        return;
     }
+    eliminar_segmento_lista_local(segmento, proceso);
+    liberar_segmento(segmento);
+    consolidar_huecos();
+    pthread_mutex_unlock(&proceso->mutex_t_pcb_memoria);
     pthread_mutex_unlock(&memoria_sistema->mutex);
-    log_error(logger, "No existe el segmento %u del PID %u", id_segmento, pid);
+    pthread_mutex_unlock(&mutex_procesos);
+    enviar_paquete_con_pid_mutex(socket_kernel_scheduler, SEGMENTO_ELIMINADO, pid, mutex_envio_ks);
+    enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
 }
 
+void eliminar_segmento_lista_local(segmento_t* segmento, t_pcb_memoria* pcb){
+    int cantidad_segmentos = list_size(pcb->tabla_de_segmentos);
+    for(int i = 0; i < cantidad_segmentos; i++){
+        segmento_t* seg_auxiliar = list_get(pcb->tabla_de_segmentos, i);
+        if(seg_auxiliar->id_segmento == segmento->id_segmento){
+            list_remove(pcb->tabla_de_segmentos, i);
+            break;
+        }
+    }
+}
+
+void debug_huecos(){
+    int cantidad_huecos = list_size(memoria_sistema->lista_huecos);
+    for(int i = 0; i < cantidad_huecos; i++)
+    {
+        hueco_t* hueco_actual = list_get(memoria_sistema->lista_huecos, i);
+        log_debug(logger, "Hueco: %d, Base: %u, tamanio: %u", i, hueco_actual->base, hueco_actual->tamanio);
+    }
+}

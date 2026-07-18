@@ -8,28 +8,43 @@
 void liberar_cpu(t_cpu *cpu_actual){
     if(cpu_actual!=NULL){
         pthread_mutex_lock(&mtx_cpus);
+        if(cpu_actual->proceso_actual != NULL){
+            log_debug(logger,"cpu liberada por %d",cpu_actual->proceso_actual->pid);
+        }else{
+            log_debug(logger,"cpu liberada (proceso destruido)");
+        }
         cpu_actual->estado = LIBRE;
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&mtx_cpus);
-        sem_post(&sem_hay_cpu_libre);
+
+        sem_post(&sem_hay_cpus_libre);
+    }else{
+        log_warning(logger,"No se recibió ninguna cpu para liberar");
     }
-    log_debug(logger,"cpu liberada");
 }
+
 void enviar_IO(op_code operacion, t_pcb* proceso)
 {
     pthread_mutex_lock(&mtx_ios);           
-    t_io *io_indicada = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion);                            
-    pthread_mutex_unlock(&mtx_ios);
-    if(io_indicada==NULL){
-        log_warning(logger, "no hay IO's disponibles para enviar mensaje");
+    t_io *io_pedida = (t_io*)obtener_elemento( ios_conectadas, por_io_id, &operacion);                            
+    
+    if(io_pedida==NULL){
+        pthread_mutex_unlock(&mtx_ios);
+        log_warning(logger, "no hay IO %s disponible para enviar mensaje",cod_op_a_string(operacion));
         return;
     }
 
-    if (io_indicada->estado==LIBRE)
-    {
-        io_indicada->proceso_actual = proceso;
-        io_indicada->estado = OCUPADO;
+    // pthread_mutex_lock(&mtx_ios);           
+    // bool esta_libre = io_pedida->estado==LIBRE;                            
+    // pthread_mutex_unlock(&mtx_ios);
 
+    if (io_pedida->estado == LIBRE){
+        // pthread_mutex_lock(&mtx_ios);
+        io_pedida->proceso_actual = proceso;
+        proceso->consumiendo_io=true;
+        io_pedida->estado = OCUPADO;
+        pthread_mutex_unlock(&mtx_ios);
+        
         t_paquete *paquete = crear_paquete(operacion);
 
         switch (operacion)
@@ -45,19 +60,21 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso->contexto_io;
                 uint32_t tamanio = strlen(pedido->bytes) + 1;
 
-                uint32_t tamanio_buffer = sizeof(uint32_t)*2*2 + tamanio; //tamanio+pid //tamanio+pid
+                uint32_t tamanio_buffer = sizeof(uint32_t)*2 + tamanio; //tamanio+pid //tamanio+pid
                 paquete->buffer = crear_buffer(tamanio_buffer);
 
                 agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
-                agregar_uint32_a_buffer(paquete->buffer,tamanio);
+                //agregar_uint32_a_buffer(paquete->buffer,tamanio);
                 agregar_string_a_buffer(paquete->buffer, tamanio, pedido->bytes);
+                //sem_wait(&sem_consumo_stdout);
                 break;
             }
                 
             case IO_STDIN:
             {
-                paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
+                paquete->buffer = crear_buffer(sizeof(uint32_t) * 2); 
                 cargar_paquete_stdin(paquete, proceso->contexto_io);
+                //sem_wait(&sem_consumo_stdin);
                 break;
             }
                 
@@ -66,12 +83,13 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 eliminar_paquete(paquete);
                 return;
         }
-        enviar_paquete(paquete, io_indicada->socket_fd);
+        enviar_paquete(paquete, io_pedida->socket_fd);
         eliminar_paquete(paquete);
     }
     else
     {
-        log_warning(logger, "IO solicitada está ocupada");
+        pthread_mutex_unlock(&mtx_ios);
+        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",proceso->pid);
         return;
     }
 }
@@ -81,9 +99,16 @@ void enviar_KM(op_code operacion, void *arg)
     t_paquete *paquete = NULL;
     switch (operacion)
     {
-        case CREAR_SEGMENTO:
-        
         case ELIMINAR_SEGMENTO:{
+            t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
+            paquete = crear_paquete(operacion);
+            paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
+            agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
+            agregar_uint32_a_buffer(paquete->buffer, (uint32_t)pedido->id_segmento);
+            break;
+        }
+        
+        case CREAR_SEGMENTO:{
             t_cxt_memoria* pedido = (t_cxt_memoria*) arg;
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
@@ -104,6 +129,7 @@ void enviar_KM(op_code operacion, void *arg)
             
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_string_a_buffer(paquete->buffer, longitud, pedido->caracteres_leidos);
+            log_debug(logger,"Enviando...dir fisica: %d",pedido->direc_fisica);
             agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);
         break;
         }
@@ -111,7 +137,7 @@ void enviar_KM(op_code operacion, void *arg)
         case SYSCALL_STDOUT:
         {
             t_cxt_std *pedido = (t_cxt_std *)arg;
-            uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_fisica+tamanio
+            uint32_t tamanio_buffer = (sizeof(uint32_t) * 3) ; // pid+direc_fisica+tamanio
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
@@ -130,8 +156,8 @@ void enviar_KM(op_code operacion, void *arg)
             break; //Puse este break porque sino ejecuta todos los cambios pero sigue leyendo y pasa a validar_compactacion
         }
         case VALIDAR_COMPACTACION:{
-            paquete = crear_paquete(operacion);
-            paquete->buffer = crear_buffer(0);
+            paquete = NULL;
+            send(socket_kernel_memory,&operacion,sizeof(op_code),0); 
             log_info(logger,"## Inicio de compactación");
             break;
         }
@@ -143,18 +169,19 @@ void enviar_KM(op_code operacion, void *arg)
 
         if (paquete != NULL)
         {
-            enviar_paquete(paquete, socket_kernel_memory);
+            enviar_a_memoria_protegido(paquete);
             eliminar_paquete(paquete);
         }
+
 }
 
-void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso)
+
+void enviar_pid(t_cpu *cpu_disponible, uint32_t pid)
 {
     t_paquete *paquete = crear_paquete(EJECUTAR_PROCESO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
-    uint32_t pid_enviar = proceso->pid;
-
-    agregar_uint32_a_buffer(paquete->buffer, pid_enviar);
+    
+    agregar_uint32_a_buffer(paquete->buffer, pid);
     enviar_paquete(paquete, cpu_disponible->socket);
     eliminar_paquete(paquete);
 }
@@ -163,10 +190,11 @@ void enviar_interrupcion(t_cpu *cpu, op_code operacion)
 {
     t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
     paquete->buffer = crear_buffer(sizeof(uint32_t));
-    agregar_uint32_a_buffer(paquete->buffer, cpu->proceso_actual->pid);
-
-    enviar_paquete(paquete, cpu->socket);
-    eliminar_paquete(paquete);
+    if(cpu->proceso_actual!=NULL){
+        agregar_uint32_a_buffer(paquete->buffer, cpu->proceso_actual->pid);
+        enviar_paquete(paquete, cpu->socket);
+        eliminar_paquete(paquete);
+    }
 }
 
 uint32_t recv_pid(int socket)
@@ -178,8 +206,9 @@ uint32_t recv_pid(int socket)
         return -1;
     }
     leer_buffer(buffer, &(pid), sizeof(u_int32_t));
-
+    
     liberar_buffer(buffer);
+    
     return pid;
 }
 
@@ -197,6 +226,7 @@ char* recv_string(int socket){ //generico para reutilizarlo
     leer_buffer(buffer,caracteres_leidos,longitud);
     caracteres_leidos[longitud]='\0';
     liberar_buffer(buffer);
+    
     return caracteres_leidos;
 }
 
@@ -212,3 +242,16 @@ void cargar_paquete_stdin(t_paquete *paquete, void *arg)
     agregar_uint32_a_buffer(paquete->buffer, contexto->pid);
     agregar_uint32_a_buffer(paquete->buffer, (uint32_t)contexto->tamanio);
 }
+
+uint64_t obtener_time_actual_ms(){
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC,&time);
+    return (uint64_t)(time.tv_sec * 1000) + (uint64_t)(time.tv_nsec / 1000000);
+}
+
+void enviar_a_memoria_protegido(t_paquete* paquete){
+    pthread_mutex_lock(&mtx_socket_memoria);
+    enviar_paquete(paquete, socket_kernel_memory);
+    pthread_mutex_unlock(&mtx_socket_memoria);
+}
+

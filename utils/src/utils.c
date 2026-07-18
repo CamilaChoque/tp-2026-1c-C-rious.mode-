@@ -59,11 +59,11 @@ int esperar_conexion(int socket_servidor)
 
 	if (socket_cliente != -1)
 	{
-		log_info(logger, "Se conecto un cliente!");
+		log_debug(logger, "Se conecto un cliente!");
 	}
 	else
 	{
-		log_info(logger, "Error al aceptar al cliente.");
+		log_debug(logger, "Error al aceptar al cliente.");
 	}
 
 	return socket_cliente;

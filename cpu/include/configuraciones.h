@@ -4,6 +4,7 @@
 #include <commons/error.h>
 #include "../../utils/include/utils.h"
 #include "../../utils/include/serializacion.h"
+#include "kernel_memory_handler.h"
 
 extern int socket_kernel_scheduler;
 extern int socket_kernel_memory;
@@ -16,6 +17,7 @@ extern char *ip_kernel_scheduler;
 extern char *puerto_kernel_scheduler;
 extern char *ip_kernel_memory;
 extern char *puerto_kernel_memory;
+extern pthread_mutex_t g_mx_logg;
 
 void obtener_config(char *ruta_config);
 int conectar_kernel_scheduler(uint32_t cpu_id);

@@ -19,7 +19,7 @@ char** queue_algorithms;
 char* queue_preemption;
 int rr_quantum;
 int suspension_timeout;
-
+int cpus_liberadas_por_compactacion;
 
 int cantidad_de_colas = 1;
 uint32_t pid_global=0;
@@ -33,26 +33,30 @@ t_list* l_exec;
 t_list* pid_susp_evaluados;
 t_list *lista_global_mutex;
 
+pthread_t h_memory;
+
 pthread_mutex_t mtx_new;
 pthread_mutex_t mtx_ready;
 pthread_mutex_t mtx_susp_ready;
+pthread_mutex_t mtx_susp_block;
 pthread_mutex_t* mtx_colas_ready; //Tengo que revisar si esto es correcto, pero como no sabes la cantidad de colas que vas a crear, tambien el mtx tiene que ser dinamico para cada una generada (creo).
 pthread_mutex_t* mtx_colas_desalojados;
 pthread_mutex_t mtx_block;
 pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
+pthread_mutex_t mtx_los_evaluados;
 
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
 pthread_mutex_t mtx_pid_nuevo;
+pthread_mutex_t mtx_socket_memoria;
 
-sem_t sem_hay_cpu_libre;
+sem_t sem_hay_cpus_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
-//sem_t sem_hay_proceso_bloqueado;
 sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
 sem_t sem_proceso_creado;
@@ -114,6 +118,9 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
 
     op_code respuesta;
     size_t bytes_recibidos = recv(fd_kernel_memory, &respuesta, sizeof(op_code), MSG_WAITALL);
+
+    // log_debug(logger,"No llega el socket kernel_memory");
+    
     if (bytes_recibidos <= 0)
     {
         log_error(logger, "Kernel Memory no respondio o se desconecto.");
@@ -156,6 +163,8 @@ void inicializar(char* path_proceso_inicial)
     cpus_conectadas = list_create();
     ios_conectadas = list_create();
     lista_global_mutex = list_create();
+    pid_susp_evaluados = list_create();
+    
 
     if(strcmp(planification_algorithm, "CMN") == 0) //Esto es para que verifique el .config y si es CMN, entonces empiece a crear la cantidad de colas requeridas.
     {
@@ -189,11 +198,12 @@ void inicializar(char* path_proceso_inicial)
 
     inicializar_mutex();
     inicializar_semaforos();
-
+    log_info(logger, "Servidor listo para recibir clientes");
+    socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
+    
     if (socket_kernel_memory != -1)
     {
-        pthread_t h_memory;
         int *socket_kernel_memory_h = malloc(sizeof(int));
         *socket_kernel_memory_h = socket_kernel_memory;
         pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);
@@ -202,8 +212,6 @@ void inicializar(char* path_proceso_inicial)
     else{
         exit(EXIT_FAILURE);
     }
-    socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
-    log_info(logger, "Servidor listo para recibir clientes");
 
     //t_pcb* proceso_inicial = crear_proceso(0, path_proceso_inicial); 
     crear_proceso(0, path_proceso_inicial); 
@@ -218,6 +226,7 @@ void inicializar(char* path_proceso_inicial)
 void inicializar_mutex(){
     // pthread_mutex_init(&mtx_ready, NULL);
     pthread_mutex_init(&mtx_susp_ready, NULL);
+    pthread_mutex_init(&mtx_susp_block,NULL);
     pthread_mutex_init(&mtx_cpus, NULL);
     pthread_mutex_init(&mtx_block,NULL);
     pthread_mutex_init(&mtx_exec,NULL);
@@ -228,13 +237,116 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_mutex, NULL);
     pthread_mutex_init(&mtx_ios, NULL);
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
+    pthread_mutex_init(&mtx_socket_memoria, NULL);
+    pthread_mutex_init(&mtx_los_evaluados, NULL);
 }
 void inicializar_semaforos(){
-    sem_init(&sem_hay_cpu_libre,      0, 0);
+    sem_init(&sem_hay_cpus_libre,      0, 0);
     sem_init(&sem_hay_proceso_ready,  0, 0);
     sem_init(&sem_hay_proceso_new,    0, 0);
     sem_init(&sem_hay_proceso_block,  0, 0);
     sem_init(&sem_permitir_planificacion_LP,0,1);
     sem_init(&sem_permitir_planificacion_CP,0,1);
     sem_init(&sem_proceso_creado, 0, 0);
+}
+
+void liberar_semaforos(){
+    sem_destroy(&sem_hay_cpus_libre);
+    sem_destroy(&sem_hay_proceso_ready);
+    sem_destroy(&sem_hay_proceso_new);
+    sem_destroy(&sem_hay_proceso_block);
+    sem_destroy(&sem_permitir_planificacion_LP);
+    sem_destroy(&sem_permitir_planificacion_CP);
+    sem_destroy(&sem_proceso_creado);
+}
+void liberar_mutex(){
+    pthread_mutex_destroy(&mtx_susp_ready);
+    pthread_mutex_destroy(&mtx_susp_block);
+    pthread_mutex_destroy(&mtx_cpus);
+    pthread_mutex_destroy(&mtx_block);
+    pthread_mutex_destroy(&mtx_exec);
+    pthread_mutex_destroy(&mtx_new);
+    pthread_mutex_destroy(&mtx_desalojados);
+    pthread_mutex_destroy(&mtx_desalojados_corrupcion);
+    pthread_mutex_destroy(&mtx_interrupcion);
+    pthread_mutex_destroy(&mtx_mutex);
+    pthread_mutex_destroy(&mtx_ios);
+    pthread_mutex_destroy(&mtx_pid_nuevo);
+    pthread_mutex_destroy(&mtx_socket_memoria);
+    pthread_mutex_destroy(&mtx_los_evaluados);
+}
+
+void liberar_configuraciones(){
+    if (strcmp(planification_algorithm, "CMN") == 0 && queue_algorithms != NULL) {
+        string_array_destroy(queue_algorithms); 
+    }
+    
+    if (config != NULL) {
+        config_destroy(config);
+    }
+    
+    if (logger != NULL) {
+        log_destroy(logger);
+    }
+}
+
+void liberar_estructuras(){
+    queue_destroy(cola_new);
+    queue_destroy(cola_desalojados_corrupcion);
+    list_destroy(l_susp_ready);
+    list_destroy(l_block);
+    list_destroy(l_exec);
+    
+    pthread_mutex_lock(&mtx_mutex);
+    list_destroy_and_destroy_elements(lista_global_mutex, destruir_mutex_particular);
+    pthread_mutex_unlock(&mtx_mutex);
+
+    pthread_mutex_lock(&mtx_cpus);
+    list_destroy_and_destroy_elements(cpus_conectadas, destruir_cpu_particular);
+    pthread_mutex_unlock(&mtx_cpus);
+
+    pthread_mutex_lock(&mtx_ios);
+    list_destroy_and_destroy_elements(ios_conectadas, destruir_io_particular);
+    pthread_mutex_unlock(&mtx_ios);
+
+
+    free(colas_ready);
+    free(colas_desalojados_compactacion);
+    free(mtx_colas_ready);
+    free(mtx_colas_desalojados);
+
+    liberar_mutex();
+    liberar_semaforos();
+    liberar_configuraciones();
+    
+    if (pid_susp_evaluados != NULL) {
+        list_destroy(pid_susp_evaluados);
+    }
+}
+
+//operaciones necesarias para liberar
+
+void destruir_mutex_particular(void *arg){
+    t_mutex *mtx = (t_mutex *)arg;
+    if (mtx != NULL) {
+        free(mtx->nombre);         
+        queue_destroy(mtx->bloqueados); 
+        free(mtx);                 
+    }
+}
+
+void destruir_cpu_particular(void *arg){
+    t_cpu *cpu = (t_cpu *)arg;
+    if (cpu != NULL) {
+        cpu->proceso_actual = NULL;
+        pthread_mutex_destroy(&cpu->mtx_cpu);
+        free(cpu);
+    }
+}
+
+void destruir_io_particular(void *arg){
+    t_io *io = (t_io *)arg;
+    if (io != NULL) {
+        free(io);
+    }
 }

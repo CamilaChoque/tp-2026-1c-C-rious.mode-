@@ -4,6 +4,7 @@
 #include "../include/kernel_memory_handler.h"
 #include "../include/cpu_handler.h"
 #include "../include/io_handler.h"
+#include "../include/evaluaciones.h"
 
 
 int socket_cpu;
@@ -31,25 +32,26 @@ void *atender_cliente(void *arg)
             uint32_t id_cpu = *(uint32_t*)(buffer_recibido->stream);
             liberar_buffer(buffer_recibido);
 
+            
             t_cpu *cpu = malloc(sizeof(t_cpu));
+            memset(cpu, 0, sizeof(t_cpu));
             cpu->socket = socket_cliente;
             cpu->id = (int)id_cpu;
             cpu->proceso_actual = NULL;
+            cpu->estado = LIBRE;
+            cpu->causante_compactacion=false;
+            pthread_mutex_init(&cpu->mtx_cpu, NULL);
 
             pthread_mutex_lock(&mtx_cpus);
             list_add(cpus_conectadas, cpu);
             pthread_mutex_unlock(&mtx_cpus);
 
-            sem_post(&sem_hay_cpu_libre);
+            sem_post(&sem_hay_cpus_libre);
 
             log_info(logger, "## CPU %d Conectada", id_cpu);
             op_code saludo = HANDSHAKE_OK;
-            // ponerlo en una funcion para que sea mas claro: linea 46 al 48
-            send(socket_cliente,&saludo,sizeof(op_code),0);           
-            // t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            // respuesta->buffer = crear_buffer(0); // Corroborar si no deberia ser un send, o si existe un enviar_operacion
-            // enviar_paquete(respuesta, socket_cliente);
-            // eliminar_paquete(respuesta);
+            
+            send(socket_cliente,&saludo,sizeof(op_code),0);   
 
             int *socket_cpu_hilo = malloc(sizeof(int));
             *socket_cpu_hilo = socket_cliente;
@@ -63,12 +65,12 @@ void *atender_cliente(void *arg)
         case IO:
         {
             t_buffer *buffer_recibido = obtener_buffer(socket_cliente);
-            int id_io = *(int *)(buffer_recibido->stream);
+            op_code tipo_io = *(op_code*)buffer_recibido->stream;
             liberar_buffer(buffer_recibido);
 
             t_io *io = malloc(sizeof(t_io));
             io->socket_fd = socket_cliente;
-            io->io_id = id_io;
+            io->tipo = tipo_io;
             io->estado = LIBRE;
             io->proceso_actual=NULL;
 
@@ -76,18 +78,10 @@ void *atender_cliente(void *arg)
             list_add(ios_conectadas, io);
             pthread_mutex_unlock(&mtx_ios);
 
-            log_info(logger, "## IO %d Conectada", id_io);
+            log_info(logger, "## IO %s Conectada", cod_op_a_string(tipo_io));
 
             op_code saludo = HANDSHAKE_OK;
-            // ponerlo en una funcion para que sea mas claro: linea 46 al 48
-            send(socket_cliente,&saludo,sizeof(op_code),0);         
-            // t_paquete *respuesta = crear_paquete(HANDSHAKE_OK);
-            // respuesta->buffer = crear_buffer(0);
-            // enviar_paquete(respuesta, socket_cliente);
-            // eliminar_paquete(respuesta);
-
-            // t_io *io_hilo = malloc(sizeof(t_io));
-            // *io_hilo = *io;
+            send(socket_cliente,&saludo,sizeof(op_code),0);   
             pthread_t hilo_io;
             pthread_create(&hilo_io, NULL, atender_io, io);
             pthread_detach(hilo_io);
@@ -95,7 +89,7 @@ void *atender_cliente(void *arg)
         }
         default:
         {
-            log_error(logger, "Operacion desconocida.");
+            log_error(logger, "Operacion desconocida. La operacion obtenida es: %d, con el op_code: %d.", socket_cliente, cod_op);
             close(socket_cliente);
             return NULL;
         }
@@ -120,7 +114,22 @@ void aceptar_conexion(int socket_cliente)
     }
 }
 
+void cerrar_socket_cpu(void* arg){
+    t_cpu* cpu = (t_cpu*) arg;
+    if (cpu != NULL && cpu->socket != -1) {
+        // para no quedar bloqueados con el recv() del hilo atender_cpu
+        close(cpu->socket); 
+        cpu->socket = -1; //lo invalidamos
+    }
+}
 
+void cerrar_socket_io(void* arg){
+    t_io* io = (t_io*) arg;
+    if (io != NULL && io->socket_fd != -1) {
+        close(io->socket_fd); 
+        io->socket_fd = -1;
+    }
+}
 
 
 

@@ -7,5 +7,6 @@
 #include "configuraciones.h"
 #include "server.h"
 
+extern int socket_server_memory_stick;
 
 #endif

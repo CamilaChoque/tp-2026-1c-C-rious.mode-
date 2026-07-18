@@ -1,10 +1,6 @@
-#include <../include/configuraciones.h>
+#include "../include/configuraciones.h"
+#include "../include/server.h"
 
-t_configuraciones *configuraciones;
-t_config *config;
-t_log *logger;
-int socket_kernel_memory;
-uint32_t g_memory_size;
 /**
  * @brief Lee el archivo e inicializa las configraciones.
  */
@@ -60,16 +56,20 @@ void conectar_kernel_memory()
     uint32_t len_ip = string_length(configuraciones->ip_memory_stick);
     uint32_t len_port = string_length(configuraciones->puerto_memory_stick);
     paquete->buffer = crear_buffer(sizeof(uint32_t)*3 + len_ip + len_port);
-    agregar_uint32_a_buffer(paquete->buffer, len_ip);
     agregar_string_a_buffer(paquete->buffer, len_ip, configuraciones->ip_memory_stick);
-    agregar_uint32_a_buffer(paquete->buffer, len_port);
     agregar_string_a_buffer(paquete->buffer, len_port, configuraciones->puerto_memory_stick);
     agregar_uint32_a_buffer(paquete->buffer, g_memory_size);
-    log_debug(logger,"tamanio ms: %d",g_memory_size);
+    log_debug(logger,"Memory Stick enviada - Ip: %s - Puerto: %s - tamanio ms: %d", configuraciones->ip_memory_stick, configuraciones->puerto_memory_stick, g_memory_size);
     enviar_paquete(paquete, socket_kernel_memory);
     eliminar_paquete(paquete);
 
     log_info(logger, "## Conectado a kernel memory");
+
+    pthread_t hilo_km;
+    int *socket_km_ptr = malloc(sizeof(int));
+    *socket_km_ptr = socket_kernel_memory;
+    pthread_create(&hilo_km, NULL, (void *)atender_cpu, socket_km_ptr);
+    pthread_detach(hilo_km);
 }
 
 /**

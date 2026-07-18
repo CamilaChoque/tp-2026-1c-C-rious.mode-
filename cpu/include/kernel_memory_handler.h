@@ -7,6 +7,7 @@
 #include "../../utils/include/protocolo.h"
 #include "../../utils/include/serializacion.h"
 #include "../../utils/include/contexto.h"
+#include "configuraciones.h"
 
 extern t_registros *g_registros_cpu;
 extern sem_t sem_contexto;
@@ -20,6 +21,12 @@ extern t_list *lista_memory_sticks;
 extern pthread_mutex_t g_mx_lista_memory_sticks;
 
 extern t_contexto *g_contexto;
+
+extern uint32_t g_tam_max_segmento;
+extern pthread_mutex_t g_mx_tam_max_segmento;
+extern pthread_mutex_t g_mx_logg;
+
+extern uint32_t g_pid_en_ejecucion;
 
 /**
  * @brief Estructura del memory stick.
@@ -35,11 +42,12 @@ typedef struct
     pthread_mutex_t mx_stick; /*!< Mutex del stick */
     sem_t sem_respuesta;      /*!< Semaforo para sincronizar las respuestas de los sticks */
     void *buffer_destino;     /*!< Buffer enviado a los sticks */
+    bool esta_activo;         /*!< Flag de memory stick activo */
 } t_memory_stick;
 
 void kernel_memory_handler(void);
 void recibir_memory_stick(int socket_kernel_memory);
-void ts_agregar_memory_stick(t_memory_stick *memory_stick);
+void ts_agregar_memory_stick(t_memory_stick *memory_stick, uint32_t index);
 void ts_eliminar_memory_stick(t_memory_stick *memory_stick);
 int ts_obtener_socket_memory_stick(uint32_t memory_stick_id);
 void liberar_memory_stick(t_memory_stick *memory_stick);

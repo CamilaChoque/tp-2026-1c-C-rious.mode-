@@ -151,8 +151,10 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
     if (resultado_traduccion == -1) 
     {
         // Segmentation Fault.
-        g_interrupciones_pendientes = true; 
-        return NULL;
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
     }
 
     // 2. Alocar el buffer temporal donde los hilos asincrónicos van a consolidar la lectura
@@ -176,10 +178,10 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
     free(buffer_lectura);
 
     // LOG Obligatorio de la CPU
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %u", 
              g_pid_en_ejecucion, resultado_traduccion, valor_consolidado);
-
-    (g_registros_cpu->pc)++;
+    pthread_mutex_unlock(&g_mx_logg);
     return NULL;
 }
 
@@ -201,8 +203,10 @@ t_paquete *ejecutar_mov_out(char *registro_datos)
     if (resultado_traduccion == -1) 
     {
         // SEG FAULT detectado 
-        g_interrupciones_pendientes = true;
-        return NULL;
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
     }
 
     // 2. Preparar las sub-peticiones de fraccionamiento para los hilos
@@ -214,8 +218,10 @@ t_paquete *ejecutar_mov_out(char *registro_datos)
     enviar_solicitudes_a_sticks(sub_peticiones, MMU_ESCRIBIR, &valor_a_escribir);
 
     // LOG Obligatorio de la CPU
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %u", 
              g_pid_en_ejecucion, resultado_traduccion, valor_a_escribir);
+    pthread_mutex_unlock(&g_mx_logg);
 
     (g_registros_cpu->pc)++;
     return NULL;
@@ -235,7 +241,6 @@ t_paquete *ejecutar_sum(char *registro_destino, char *registro_origen)
     char *valor_str = string_itoa(valor_destino);
     ejecutar_set(registro_destino, valor_str);
     free(valor_str);
-    (g_registros_cpu->pc)++;
     return NULL;
 }
 
@@ -253,7 +258,6 @@ t_paquete *ejecutar_sub(char *registro_destino, char *registro_origen)
     char *valor_str = string_itoa(valor_destino);
     ejecutar_set(registro_destino, valor_str);
     free(valor_str);
-    (g_registros_cpu->pc)++;
     return NULL;
 }
 
@@ -270,6 +274,8 @@ t_paquete *ejecutar_jnz(char *registro, char *nuevo_pc)
     if (valor != 0)
     {
         g_registros_cpu->pc = pc;
+    } else {
+        (g_registros_cpu->pc)++;
     }
     return NULL;
 }
@@ -290,8 +296,10 @@ t_paquete *ejecutar_copy_mem(char *registro_size)
     // --- 1. ETAPA LECTURA (Origen) ---
     int df_origen = mmu_traducir(dir_logica_origen, bytes_a_copiar);
     if (df_origen == -1) {
-        g_interrupciones_pendientes = true;
-        return NULL;
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
     }
 
     void *buffer_intermedio = calloc(1, bytes_a_copiar);
@@ -305,8 +313,10 @@ t_paquete *ejecutar_copy_mem(char *registro_size)
     int df_destino = mmu_traducir(dir_logica_destino, bytes_a_copiar);
     if (df_destino == -1) {
         free(buffer_intermedio);
-        g_interrupciones_pendientes = true;
-        return NULL;
+        t_paquete *paquete_seg_fault = crear_paquete(SEGMENTATION_FAULT);
+        paquete_seg_fault->buffer = crear_buffer(sizeof(uint32_t));
+        agregar_uint32_a_buffer(paquete_seg_fault->buffer, g_pid_en_ejecucion);
+        return paquete_seg_fault;
     }
 
     uint32_t num_seg_dest = dir_logica_destino / g_tam_max_segmento;
@@ -319,8 +329,10 @@ t_paquete *ejecutar_copy_mem(char *registro_size)
     (g_registros_cpu->pc)++;
 
     // LOG Obligatorio
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "PID: %d - Acción: COPY_MEM - DF Origen: %d - DF Destino: %d - Tamaño: %u", 
              g_pid_en_ejecucion, df_origen, df_destino, bytes_a_copiar);
+    pthread_mutex_unlock(&g_mx_logg);
 
     return NULL;
 }

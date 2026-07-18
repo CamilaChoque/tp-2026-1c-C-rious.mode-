@@ -14,6 +14,7 @@ extern pthread_mutex_t g_mx_lista_memory_sticks;
 extern sem_t sem_operacion_memoria;
 extern void *g_buffer_consolidado_mmu;
 extern uint32_t g_pid_en_ejecucion;
+extern pthread_mutex_t g_mx_logg;
 
 typedef struct
 {
@@ -43,7 +44,7 @@ int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar);
 int obtener_direccion_fisica(int num_segmento, int desplazamiento);
 t_list *dividir_solicitudes_a_sticks(size_t tamaño_total, uint32_t num_segmento, uint32_t desplazamiento);
 t_segmento *buscar_segmento_en_tabla(t_list *tabla, uint32_t num_segmento);
-void *hilo_envio_mmu(void *arg);
+void ejecutar_sub_peticion_mmu(t_sub_peticion *sub, t_mmu_op operacion, void *buffer_datos_total);
 void enviar_solicitudes_a_sticks(t_list *lista_sub_peticiones, t_mmu_op operacion, void *buffer_datos_total);
 
 #endif /* MMU_H_ */
