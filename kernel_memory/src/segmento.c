@@ -259,6 +259,8 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     {
         log_error(logger,"El segmento solicitado supera SEGMENT_MAX_SIZE");
         enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         return;
     }
     
@@ -269,12 +271,16 @@ void crear_segmento(int socket_kernel_scheduler, uint32_t pid, uint32_t id_segme
     {
         log_error(logger, "Segmento mayor al tamaño total de memoria");
         enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         return;
     }
 
     if(tamanio > memoria_sistema->tamanio_libre){
         log_error(logger, "El tamanio del segmento es mayor al espacio libre: %u > %u", tamanio, memoria_sistema->tamanio_libre);
         enviar_paquete_con_pid_mutex(socket_kernel_scheduler, MEMORIA_INSUFICIENTE, pid, mutex_envio_ks);
+        pthread_mutex_unlock(&memoria_sistema->mutex);
+        pthread_mutex_unlock(&mutex_procesos);
         return;
     }
     log_debug(logger, "Buscando hueco para TAM=%u. Huecos disponibles=%d", tamanio, list_size(memoria_sistema->lista_huecos));
