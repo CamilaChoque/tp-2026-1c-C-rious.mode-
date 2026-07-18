@@ -142,19 +142,23 @@ void pasar_a_ready(t_pcb* pcb){
 
     pthread_mutex_lock(&pcb->mtx_pcb);
     estados_t estado_anterior = cambiar_estado(pcb,READY);
+
+    uint32_t pid_guardado = pcb->pid;
+    int prioridad_guardada = pcb->prioridad_actual;
+
     pthread_mutex_unlock(&pcb->mtx_pcb);
-
+    
     int indice_cola = 0;
-
+    
     if(strcmp(planification_algorithm,"CMN") == 0) //Este seria el condicional que valida que la prioridad siempre este en el mismo rango de la cantidad de colas N-1
     {
-        if (pcb->prioridad_actual < 0 || pcb->prioridad_actual >= cantidad_de_colas)
+        if (prioridad_guardada < 0 || prioridad_guardada >= cantidad_de_colas)
         {
-            log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pcb->pid, pcb->prioridad_actual);
+            log_error(logger, "PID %u con prioridad invalida (%d). abortando.",pid_guardado, prioridad_guardada);
             pasar_a_exit(pcb, "INVALID_PRIORITY");
             return;
         }
-        indice_cola = pcb->prioridad_actual;
+        indice_cola = prioridad_guardada;
     }
     
     pthread_mutex_lock(&mtx_colas_ready[indice_cola]);
