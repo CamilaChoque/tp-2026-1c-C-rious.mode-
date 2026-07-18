@@ -110,30 +110,27 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
         if(proceso!=NULL){
 
             pthread_mutex_lock(&mtx_cpus);
-            pthread_mutex_lock(&proceso->mtx_pcb);
-            
-            estados_t estado_anterior = cambiar_estado(proceso,EXECUTE);
             cpu_disponible->estado=OCUPADO;
             cpu_disponible->proceso_actual = proceso;
-            
             pthread_mutex_unlock(&mtx_cpus);
-
+            
             pthread_mutex_lock(&mtx_exec);
             list_add(l_exec,proceso);
             pthread_mutex_unlock(&mtx_exec);
-            
+
+            uint32_t pid_guardado;
+
+            pthread_mutex_lock(&proceso->mtx_pcb);
+            pid_guardado = proceso->pid;
+            estados_t estado_anterior = cambiar_estado(proceso,EXECUTE);
+    
             log_info(logger,"## (%d) Pasa del estado %s al estado %s",
-                    proceso->pid,
+                    pid_guardado,
                     estado_a_string(estado_anterior),
                     estado_a_string(EXECUTE));
 
-            t_pcb proceso_guardado;
-            proceso_guardado.pid = proceso->pid;
-            proceso_guardado.mtx_pcb = proceso->mtx_pcb;
-
             pthread_mutex_unlock(&proceso->mtx_pcb);
-            
-            enviar_pid(cpu_disponible,&proceso_guardado);
+            enviar_pid(cpu_disponible,&pid_guardado);
 
         }else{
             log_warning(logger,"El proceso a finalizar no existe");

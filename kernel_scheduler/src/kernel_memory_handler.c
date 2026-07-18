@@ -125,7 +125,10 @@ void *atender_memoria(void *arg)
                 
                 if(cpu_obtenido!=NULL && cpu_obtenido->proceso_actual!=NULL){
                     cpu_obtenido->causante_compactacion=false;
-                    enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
+
+                    uint32_t pid_aux = cpu_obtenido->proceso_actual->pid;
+                    enviar_pid(cpu_obtenido,pid_aux);
+
                 }else{
                     log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
                 }
@@ -167,7 +170,10 @@ void *atender_memoria(void *arg)
                 t_cpu *cpu_obtenido = (t_cpu*)obtener_elemento(cpus_conectadas,por_pid_en_cpu,&pid_recibido);
                 
                 if(cpu_obtenido!=NULL){
-                    enviar_pid(cpu_obtenido,cpu_obtenido->proceso_actual);
+
+                    uint32_t pid_aux = cpu_obtenido->proceso_actual->pid;
+                    enviar_pid(cpu_obtenido,pid_aux);
+
                     log_debug(logger,"El pid volvio a la misma CPU(%d) a ejecutarse, el pid es: %d.",cpu_obtenido->socket,pid_recibido);
                 }else{
                     log_warning(logger,"La cpu buscada no está conectada para asignar proceso %d",pid_recibido);

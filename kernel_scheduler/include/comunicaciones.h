@@ -48,7 +48,7 @@ void liberar_cpu(t_cpu *cpu_actual); //libera la CPU y devuelve el proceso que t
 void enviar_IO(op_code operacion, t_pcb* proceso);
 void enviar_KM(op_code operacion, void *arg);
 
-void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso);
+void enviar_pid(t_cpu *cpu_disponible, uint32_t *pid);
 void enviar_interrupcion(t_cpu *cpu_trabajando, op_code operacion);
 uint32_t recv_pid(int socket_cliente);
 char *recv_string(int socket_cliente);

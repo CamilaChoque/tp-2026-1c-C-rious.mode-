@@ -31,7 +31,10 @@ void *atender_cpu(void *arg)
                 //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
                 t_pcb* proceso_vuelve_exec = atender_syscall_mutex(mutex_create, cpu_actual, cod_op);
                 if (proceso_vuelve_exec != NULL) {
-                    enviar_pid(cpu_actual, proceso_vuelve_exec);   
+                    pthread_mutex_lock(&proceso_vuelve_exec->mtx_pcb);
+                    uint32_t pid_aux = proceso_vuelve_exec->pid;
+                    pthread_mutex_unlock(&proceso_vuelve_exec->mtx_pcb);
+                    enviar_pid(cpu_actual, pid_aux);   
                 }
                 break;
                 
@@ -42,7 +45,10 @@ void *atender_cpu(void *arg)
                 
                 t_pcb* proceso_vuelve_exec = atender_syscall_mutex(mutex_unlock, cpu_actual, cod_op);
                 if (proceso_vuelve_exec != NULL) {
-                    enviar_pid(cpu_actual, proceso_vuelve_exec);   
+                    pthread_mutex_lock(&proceso_vuelve_exec->mtx_pcb);
+                    uint32_t pid_aux = proceso_vuelve_exec->pid;
+                    pthread_mutex_unlock(&proceso_vuelve_exec->mtx_pcb);      
+                    enviar_pid(cpu_actual, pid_aux);                 
                 }
                 break;
             }
