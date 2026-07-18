@@ -284,6 +284,9 @@ void stdout_handler(int socket_cliente, t_buffer *buffer_stdout){
     enviar_paquete(paquete, socket_cliente);
     pthread_mutex_unlock(&mutex_envio_ks);
     eliminar_paquete(paquete);
+    if(datos_leidos != NULL){
+        free(datos_leidos);
+    }
 }
 
 void suspender_proceso_handler(uint32_t pid){
@@ -310,6 +313,7 @@ void suspender_proceso_handler(uint32_t pid){
     pthread_mutex_lock(&memoria_sistema->mutex);
     consolidar_huecos();
     pthread_mutex_unlock(&memoria_sistema->mutex);
+    enviar_op_code_mutex(socket_kernel_scheduler, HAY_MEMORIA, mutex_envio_ks);
 }
 
 void desuspender_proceso_handler(uint32_t pid){
