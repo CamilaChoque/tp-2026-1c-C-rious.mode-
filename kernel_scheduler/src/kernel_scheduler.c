@@ -13,7 +13,7 @@ pthread_t h_planificador_corto_plazo;
 int main(int argc, char *argv[])
 {
     saludar("kernel_scheduler");
-    inicializar(argv[1]); // arma las conexiones, inicializa loggers, config y empieza el 1er proceso
+    inicializar(argv[2]); // arma las conexiones, inicializa loggers, config y empieza el 1er proceso
     log_debug(logger, "Servidor listo para recibir cliente");
 
     //sem_init(&sem_proceso_creado, 0, 0);
