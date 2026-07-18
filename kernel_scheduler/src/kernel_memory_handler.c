@@ -150,7 +150,7 @@ void *atender_memoria(void *arg)
                 if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
                     log_error(logger,"Ciere forzoso por PRAY. Apagando kernel");
                     sem_post(&sem_fin_programa);
-                    // liberar_procesos(fin_por_bsod);
+                    liberar_procesos(fin_por_bsod);
                     exit(EXIT_FAILURE); //finalizamos KS
                     
                 } else {
