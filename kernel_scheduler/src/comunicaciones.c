@@ -175,15 +175,12 @@ void enviar_KM(op_code operacion, void *arg)
 }
 
 
-void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso)
+void enviar_pid(t_cpu *cpu_disponible, uint32_t pid)
 {
     t_paquete *paquete = crear_paquete(EJECUTAR_PROCESO);
     paquete->buffer = crear_buffer(sizeof(uint32_t));
-    pthread_mutex_lock(&proceso->mtx_pcb);
-    uint32_t pid_enviar = proceso->pid;
-    pthread_mutex_unlock(&proceso->mtx_pcb);
-
-    agregar_uint32_a_buffer(paquete->buffer, pid_enviar);
+    
+    agregar_uint32_a_buffer(paquete->buffer, pid);
     enviar_paquete(paquete, cpu_disponible->socket);
     eliminar_paquete(paquete);
 }
