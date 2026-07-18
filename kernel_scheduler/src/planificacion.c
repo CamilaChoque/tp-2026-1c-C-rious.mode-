@@ -271,10 +271,15 @@ void* contador_quantum(void* arg){
     
     pthread_mutex_lock(&mtx_cpus);
 
-    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->proceso_actual->pid == pid_al_iniciar)
+    if(cpu_trabajando->proceso_actual != NULL)
     {
-        //interrupcion es solo para tiempo de ejeucion en CPU no IO
+        uint32_t pid_guardado = cpu_trabajando->proceso_actual->pid;
+
+        if(pid_guardado == pid_al_iniciar)
+        {
         enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
+        }
+        //interrupcion es solo para tiempo de ejeucion en CPU no IO
     }
     pthread_mutex_unlock(&mtx_cpus);
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado

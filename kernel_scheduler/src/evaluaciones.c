@@ -1,18 +1,18 @@
 #include "../include/evaluaciones.h"
 #include "../include/config_kernel_scheduler.h" 
 
-bool en_io_sleep(void* arg){
-    t_pcb* pcb= (t_pcb*)arg;
-    return pcb->peticion_externa==IO_SLEEP;
-}
-bool en_io_stdin(void* arg){
-    t_pcb* pcb= (t_pcb*)arg;
-    return pcb->peticion_externa==IO_STDIN;
-}
-bool en_io_stdout(void* arg){
-    t_pcb* pcb= (t_pcb*)arg;
-    return pcb->peticion_externa==IO_STDOUT;
-}
+// bool en_io_sleep(void* arg){
+//     t_pcb* pcb= (t_pcb*)arg;
+//     return pcb->peticion_externa==IO_SLEEP;
+// }
+// bool en_io_stdin(void* arg){
+//     t_pcb* pcb= (t_pcb*)arg;
+//     return pcb->peticion_externa==IO_STDIN;
+// }
+// bool en_io_stdout(void* arg){
+//     t_pcb* pcb= (t_pcb*)arg;
+//     return pcb->peticion_externa==IO_STDOUT;
+// }
 
 bool esta_disponible_cpu(void* arg){
     t_cpu* cpu = (t_cpu*)arg;
@@ -109,11 +109,11 @@ bool por_pid(void* arg1,void* arg2){
     return proceso->pid==pid_buscado;
 }
 
-bool por_prioridad(void* arg1,void* arg2){
-    t_pcb* proceso = (t_pcb*)arg1;
-    uint8_t prioridad_buscado = *(uint8_t*)arg2;
-    return proceso->prioridad_actual==prioridad_buscado;
-}
+// bool por_prioridad(void* arg1,void* arg2){
+//     t_pcb* proceso = (t_pcb*)arg1;
+//     uint8_t prioridad_buscado = *(uint8_t*)arg2;
+//     return proceso->prioridad_actual==prioridad_buscado;
+// }
 bool por_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     int socket_buscado = *(int*)arg2;
@@ -150,8 +150,18 @@ bool por_io_id(void* arg1, void* arg2){
 void* el_de_mayor_prioridad(void* a, void* b) {
     t_pcb *procesoA = (t_pcb*) a;
     t_pcb *procesoB = (t_pcb*) b;
-log_debug(logger,"Prueba: %d <= %d?",procesoA->prioridad_actual,procesoB->prioridad_actual);
-    return (procesoA->prioridad_actual <= procesoB->prioridad_actual) ? procesoA : procesoB;
+
+    pthread_mutex_lock(&procesoA->mtx_pcb);
+    uint8_t prioA = procesoA->prioridad_actual;
+    pthread_mutex_unlock(&procesoA->mtx_pcb);
+
+    pthread_mutex_lock(&procesoB->mtx_pcb);
+    uint8_t prioB = procesoB->prioridad_actual;
+    pthread_mutex_unlock(&procesoB->mtx_pcb);
+
+
+    log_debug(logger,"Prueba: %d <= %d?",prioA,prioB);
+    return (procesoA->prioridad_actual <= prioB) ? procesoA : procesoB;
 
 }
 
