@@ -74,7 +74,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             {
                 paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
                 cargar_paquete_stdin(paquete, proceso->contexto_io);
-                sem_wait(&sem_consumo_stdin);
+                //sem_wait(&sem_consumo_stdin);
                 break;
             }
                 
