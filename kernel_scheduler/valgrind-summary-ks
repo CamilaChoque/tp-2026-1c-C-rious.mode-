@@ -1,0 +1,110 @@
+==36345== Memcheck, a memory error detector
+==36345== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==36345== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==36345== Command: ./bin/kernel_scheduler kernel_scheduler.config ES3_4.prc
+==36345== Parent PID: 17114
+==36345== 
+==36345== Thread 2:
+==36345== Invalid read of size 4
+==36345==    at 0x10B731: enviar_interrupcion (comunicaciones.c:193)
+==36345==    by 0x10EE49: enviar_desalojo_corrupcion (kernel_memory_handler.c:275)
+==36345==    by 0x486C87A: list_iterate (in /usr/lib/libcommons.so)
+==36345==    by 0x10E9A6: atender_memoria (kernel_memory_handler.c:162)
+==36345==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==36345==    by 0x499AA83: clone (clone.S:100)
+==36345==  Address 0x0 is not stack'd, malloc'd or (recently) free'd
+==36345== 
+==36345== 
+==36345== Process terminating with default action of signal 11 (SIGSEGV)
+==36345==  Access not within mapped region at address 0x0
+==36345==    at 0x10B731: enviar_interrupcion (comunicaciones.c:193)
+==36345==    by 0x10EE49: enviar_desalojo_corrupcion (kernel_memory_handler.c:275)
+==36345==    by 0x486C87A: list_iterate (in /usr/lib/libcommons.so)
+==36345==    by 0x10E9A6: atender_memoria (kernel_memory_handler.c:162)
+==36345==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==36345==    by 0x499AA83: clone (clone.S:100)
+==36345==  If you believe this happened as a result of a stack
+==36345==  overflow in your program's main thread (unlikely but
+==36345==  possible), you can try to increase the size of the
+==36345==  main thread stack using the --main-stacksize= flag.
+==36345==  The main thread stack size used in this run was 8388608.
+==36345== 
+==36345== HEAP SUMMARY:
+==36345==     in use at exit: 31,058 bytes in 502 blocks
+==36345==   total heap usage: 94,168 allocs, 93,666 frees, 3,143,704 bytes allocated
+==36345== 
+==36345== Thread 1:
+==36345== 272 bytes in 1 blocks are possibly lost in loss record 58 of 75
+==36345==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==36345==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==36345==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==36345==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==36345==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==36345==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==36345==    by 0x10F759: inicializar (config_kernel_scheduler.c:209)
+==36345==    by 0x10BA40: main (kernel_scheduler.c:16)
+==36345== 
+==36345== 272 bytes in 1 blocks are possibly lost in loss record 59 of 75
+==36345==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==36345==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==36345==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==36345==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==36345==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==36345==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==36345==    by 0x10BA81: main (kernel_scheduler.c:23)
+==36345== 
+==36345== 272 bytes in 1 blocks are possibly lost in loss record 60 of 75
+==36345==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==36345==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==36345==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==36345==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==36345==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==36345==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==36345==    by 0x10BAA4: main (kernel_scheduler.c:28)
+==36345== 
+==36345== 272 bytes in 1 blocks are possibly lost in loss record 61 of 75
+==36345==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==36345==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==36345==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==36345==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==36345==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==36345==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==36345==    by 0x11128D: ejecutar_RR (planificacion.c:103)
+==36345==    by 0x11120E: ejecutar_algoritmo (planificacion.c:78)
+==36345==    by 0x111146: planificador_corto_plazo (planificacion.c:46)
+==36345==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==36345==    by 0x499AA83: clone (clone.S:100)
+==36345== 
+==36345== 816 bytes in 3 blocks are possibly lost in loss record 68 of 75
+==36345==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==36345==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==36345==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==36345==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==36345==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==36345==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==36345==    by 0x10AE71: atender_cliente (conectividad.c:86)
+==36345==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==36345==    by 0x499AA83: clone (clone.S:100)
+==36345== 
+==36345== 816 bytes in 3 blocks are possibly lost in loss record 69 of 75
+==36345==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==36345==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==36345==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==36345==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==36345==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==36345==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==36345==    by 0x10AD5F: atender_cliente (conectividad.c:59)
+==36345==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==36345==    by 0x499AA83: clone (clone.S:100)
+==36345== 
+==36345== LEAK SUMMARY:
+==36345==    definitely lost: 0 bytes in 0 blocks
+==36345==    indirectly lost: 0 bytes in 0 blocks
+==36345==      possibly lost: 2,720 bytes in 10 blocks
+==36345==    still reachable: 28,338 bytes in 492 blocks
+==36345==         suppressed: 0 bytes in 0 blocks
+==36345== Reachable blocks (those to which a pointer was found) are not shown.
+==36345== To see them, rerun with: --leak-check=full --show-leak-kinds=all
+==36345== 
+==36345== For lists of detected and suppressed errors, rerun with: -s
+==36345== ERROR SUMMARY: 7 errors from 7 contexts (suppressed: 0 from 0)

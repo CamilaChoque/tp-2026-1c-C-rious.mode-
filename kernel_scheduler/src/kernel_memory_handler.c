@@ -146,6 +146,10 @@ void *atender_memoria(void *arg)
             }
 
             case PRAY:{ //BSDO
+                //detenmos a las planificaciones para un mejor trabajo y no haya solapamiento
+                sem_wait(&sem_permitir_planificacion_LP);
+                sem_wait(&sem_permitir_planificacion_CP);
+
                 //iniciamos detencion cpu
                 pthread_mutex_lock(&mtx_cpus);
                 t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
