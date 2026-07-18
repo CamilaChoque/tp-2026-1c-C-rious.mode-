@@ -277,6 +277,7 @@ void enviar_desalojo_compactacion(void* arg){
 void enviar_desalojo_corrupcion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     pthread_mutex_lock(&mtx_cpus);
+    cpu->estado = OCUPADO; // La aislamos para que no reciba más procesos
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
     pthread_mutex_unlock(&mtx_cpus);
 }
