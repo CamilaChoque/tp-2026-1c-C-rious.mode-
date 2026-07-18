@@ -154,7 +154,7 @@ void *atender_cpu(void *arg)
                 }
                 
                 liberar_cpu(cpu_actual);
-                free(contexto); //critico
+                //free(contexto); 
                 break;
             }
 
@@ -192,7 +192,7 @@ void *atender_cpu(void *arg)
                 
                 liberar_cpu(cpu_actual);
                 
-                free(contexto); //critico
+                //free(contexto); //critico
                 break;
         }
 
@@ -226,7 +226,7 @@ void *atender_cpu(void *arg)
                 }
 
                 liberar_cpu(cpu_actual);
-                free(contexto); //critico
+                //free(contexto); //critico
                 break;
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine

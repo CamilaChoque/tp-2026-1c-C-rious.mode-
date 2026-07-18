@@ -129,6 +129,7 @@ void enviar_KM(op_code operacion, void *arg)
             
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);
             agregar_string_a_buffer(paquete->buffer, longitud, pedido->caracteres_leidos);
+            log_debug(logger,"Enviando...dir fisica: %d",pedido->direc_fisica);
             agregar_uint32_a_buffer(paquete->buffer,pedido->direc_fisica);
         break;
         }
