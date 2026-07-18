@@ -66,6 +66,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
                 agregar_uint32_a_buffer(paquete->buffer,tamanio);
                 agregar_string_a_buffer(paquete->buffer, tamanio, pedido->bytes);
+                sem_wait(&sem_consumo_stdout);
                 break;
             }
                 
@@ -73,6 +74,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             {
                 paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
                 cargar_paquete_stdin(paquete, proceso->contexto_io);
+                sem_wait(&sem_consumo_stdin);
                 break;
             }
                 
@@ -169,6 +171,32 @@ void enviar_KM(op_code operacion, void *arg)
             enviar_a_memoria_protegido(paquete);
             eliminar_paquete(paquete);
         }
+
+        liberar_pedido_km(operacion,arg);
+}
+
+void liberar_pedido_km(op_code operacion, void *arg){
+    if (arg != NULL) {
+        switch (operacion) {
+            case ELIMINAR_SEGMENTO:
+            case CREAR_SEGMENTO:
+            case SYSCALL_STDOUT:
+                free(arg);
+                break;
+                
+            case SYSCALL_STDIN: {
+                t_pedido_km *pedido = (t_pedido_km*) arg;
+                if (pedido->caracteres_leidos != NULL) {
+                    free(pedido->caracteres_leidos);
+                }
+                free(pedido);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
 }
 
 void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso)

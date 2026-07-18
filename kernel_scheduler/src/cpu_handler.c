@@ -225,6 +225,7 @@ void *atender_cpu(void *arg)
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     crear_proceso(contexto->prioridad_nuevo_proc, contexto->path_intrucciones);
                     
+                    
                     pasar_a_ready(proceso);
                     log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid_solicitante);    
                     
@@ -364,6 +365,9 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_cpus);
             
                 if( estan_libres == (cpus_totales-1)){ //menos uno xq no estamos contando a la CPU que marca como OCUPADO que del proceso-solicitante
+                    sem_wait(&sem_consumo_stdout);
+                    sem_wait(&sem_consumo_stdin);
+                    log_debug(logger,"No hay ios consumiendo, validando compactación...");
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }
                 
