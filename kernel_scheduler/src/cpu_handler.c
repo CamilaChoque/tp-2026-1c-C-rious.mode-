@@ -140,6 +140,7 @@ void *atender_cpu(void *arg)
 
                 if(proceso!=NULL){
                     pthread_mutex_lock(&proceso->mtx_pcb);
+                    proceso->contexto_io = malloc(sizeof(t_cxt_sleep));
                     proceso->peticion_externa = IO_SLEEP;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
@@ -153,7 +154,7 @@ void *atender_cpu(void *arg)
                 }
                 
                 liberar_cpu(cpu_actual);
-                //free(contexto);
+                free(contexto); //critico
                 break;
             }
 
@@ -176,6 +177,7 @@ void *atender_cpu(void *arg)
 
                 if(proceso!=NULL){
                     pthread_mutex_lock(&proceso->mtx_pcb);
+                    proceso->contexto_io = malloc(sizeof(t_cxt_std));
                     proceso->peticion_externa = IO_STDIN;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
@@ -190,7 +192,7 @@ void *atender_cpu(void *arg)
                 
                 liberar_cpu(cpu_actual);
                 
-                //free(contexto);
+                free(contexto); //critico
                 break;
         }
 
@@ -214,6 +216,7 @@ void *atender_cpu(void *arg)
                 if(proceso != NULL)
                 {
                     pthread_mutex_lock(&proceso->mtx_pcb);
+                    proceso->contexto_io = malloc(sizeof(t_cxt_std));
                     proceso->peticion_externa = IO_STDOUT;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
@@ -223,7 +226,7 @@ void *atender_cpu(void *arg)
                 }
 
                 liberar_cpu(cpu_actual);
-                //free(contexto);
+                free(contexto); //critico
                 break;
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine

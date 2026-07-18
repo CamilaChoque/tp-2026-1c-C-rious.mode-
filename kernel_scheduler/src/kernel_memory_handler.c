@@ -110,7 +110,9 @@ void *atender_memoria(void *arg)
                     enviar_KM(VALIDAR_COMPACTACION, NULL);
                 } else {
                     // Si había CPUs activas, les mandamos el desalojo por red
+                    pthread_mutex_lock(&mtx_cpus);
                     list_iterate(cpu_ocupadas, enviar_desalojo_compactacion);
+                    pthread_mutex_unlock(&mtx_cpus);
                 }
 
                 list_destroy(cpu_ocupadas);
@@ -160,7 +162,9 @@ void *atender_memoria(void *arg)
                     
                 } else {
                     // Si había CPUs activas, les mandamos el desalojo por red
+                    pthread_mutex_lock(&mtx_cpus);
                     list_iterate(cpu_ocupadas, enviar_desalojo_corrupcion);
+                    pthread_mutex_unlock(&mtx_cpus);
                 }
 
                 list_destroy(cpu_ocupadas);
