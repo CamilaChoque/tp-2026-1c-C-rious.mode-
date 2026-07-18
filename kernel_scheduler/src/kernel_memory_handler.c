@@ -104,9 +104,9 @@ void *atender_memoria(void *arg)
                 t_list *cpu_ocupadas = list_filter(cpus_conectadas,cpu_ocupada_no_causante); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
                 pthread_mutex_unlock(&mtx_cpus);
                 if (list_size(cpu_ocupadas) == 0) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
-                    sem_wait(&sem_consumo_stdout);
+                    /*sem_wait(&sem_consumo_stdout);
                     sem_wait(&sem_consumo_stdin);
-                    log_debug(logger,"No hay ios consumiendo, validando compactación...");
+                    log_debug(logger,"No hay ios consumiendo, validando compactación...");*/
                     enviar_KM(VALIDAR_COMPACTACION, NULL);
                 } else {
                     // Si había CPUs activas, les mandamos el desalojo por red
