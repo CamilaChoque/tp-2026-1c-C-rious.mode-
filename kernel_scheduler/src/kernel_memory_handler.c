@@ -151,7 +151,7 @@ void *atender_memoria(void *arg)
                 sem_wait(&sem_permitir_planificacion_CP);
 
                 //iniciamos detencion cpu
-                list_iterate(cpu_conectadas, enviar_desalojo_corrupcion);
+                list_iterate(cpus_conectadas, enviar_desalojo_corrupcion);
                 /*pthread_mutex_lock(&mtx_cpus);
                 t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
                 bool no_hay_ocupados = list_size(cpu_ocupadas) == 0;
