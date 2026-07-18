@@ -208,6 +208,7 @@ t_paquete *execute(t_instruccion_deserializada *instruccion_a_ejecutar)
         parametros_log = string_new();
         break;
     default:
+        parametros_log = string_new();
         pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "Instruccion desconocida");
         pthread_mutex_unlock(&g_mx_logg);
