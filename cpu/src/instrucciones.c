@@ -274,6 +274,8 @@ t_paquete *ejecutar_jnz(char *registro, char *nuevo_pc)
     if (valor != 0)
     {
         g_registros_cpu->pc = pc;
+    } else {
+        (g_registros_cpu->pc)++;
     }
     return NULL;
 }
