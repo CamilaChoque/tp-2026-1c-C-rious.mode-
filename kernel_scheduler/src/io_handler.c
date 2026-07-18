@@ -87,6 +87,7 @@ void *atender_io(void *arg)
                     atender_siguiente_en_espera(io_actual);
                     
                     restaurar_proceso_consumidor_de_io(proceso_consumidor);
+                    if(cod_op==FIN_IO_STDOUT) sem_post(&sem_consumo_stdout); //para la compactacion
                     
 
                 }else{
