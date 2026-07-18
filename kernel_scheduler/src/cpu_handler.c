@@ -154,7 +154,7 @@ void *atender_cpu(void *arg)
                 }
                 
                 liberar_cpu(cpu_actual);
-                free(contexto); //critico
+                //free(contexto); 
                 break;
             }
 
@@ -192,7 +192,7 @@ void *atender_cpu(void *arg)
                 
                 liberar_cpu(cpu_actual);
                 
-                free(contexto); //critico
+                //free(contexto); //critico
                 break;
         }
 
@@ -226,7 +226,7 @@ void *atender_cpu(void *arg)
                 }
 
                 liberar_cpu(cpu_actual);
-                free(contexto); //critico
+                //free(contexto); //critico
                 break;
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine
@@ -398,7 +398,7 @@ void *atender_cpu(void *arg)
                 
                 break;
             }
-            case PROCESO_DESALOJADO_CORRUPCION:
+            case PROCESO_DESALOJADO_CORRUPCION: //BSDO
             {
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
@@ -429,7 +429,6 @@ void *atender_cpu(void *arg)
                 int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
                 int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
-            
                 if( estan_libres == cpus_totales){
                     liberar_procesos(fin_por_bsod);
                     config_destroy(config);
