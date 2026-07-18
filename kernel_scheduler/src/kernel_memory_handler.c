@@ -127,7 +127,7 @@ void *atender_memoria(void *arg)
                     cpu_obtenido->causante_compactacion=false;
 
                     uint32_t pid_aux = cpu_obtenido->proceso_actual->pid;
-                    enviar_pid(cpu_obtenido,pid_aux);
+                    enviar_pid(cpu_obtenido,&pid_aux);
 
                 }else{
                     log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
@@ -172,7 +172,7 @@ void *atender_memoria(void *arg)
                 if(cpu_obtenido!=NULL){
 
                     uint32_t pid_aux = cpu_obtenido->proceso_actual->pid;
-                    enviar_pid(cpu_obtenido,pid_aux);
+                    enviar_pid(cpu_obtenido,&pid_aux);
 
                     log_debug(logger,"El pid volvio a la misma CPU(%d) a ejecutarse, el pid es: %d.",cpu_obtenido->socket,pid_recibido);
                 }else{
