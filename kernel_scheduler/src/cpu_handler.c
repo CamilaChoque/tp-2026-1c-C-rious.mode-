@@ -34,7 +34,7 @@ void *atender_cpu(void *arg)
                     pthread_mutex_lock(&proceso_vuelve_exec->mtx_pcb);
                     uint32_t pid_aux = proceso_vuelve_exec->pid;
                     pthread_mutex_unlock(&proceso_vuelve_exec->mtx_pcb);
-                    enviar_pid(cpu_actual, &pid_aux);   
+                    enviar_pid(cpu_actual, pid_aux);   
                 }
                 break;
                 
@@ -48,7 +48,7 @@ void *atender_cpu(void *arg)
                     pthread_mutex_lock(&proceso_vuelve_exec->mtx_pcb);
                     uint32_t pid_aux = proceso_vuelve_exec->pid;
                     pthread_mutex_unlock(&proceso_vuelve_exec->mtx_pcb);      
-                    enviar_pid(cpu_actual,&pid_aux);                 
+                    enviar_pid(cpu_actual,pid_aux);                 
                 }
                 break;
             }

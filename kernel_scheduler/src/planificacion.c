@@ -130,7 +130,7 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
                     estado_a_string(EXECUTE));
 
             pthread_mutex_unlock(&proceso->mtx_pcb);
-            enviar_pid(cpu_disponible,&pid_guardado);
+            enviar_pid(cpu_disponible,pid_guardado);
 
         }else{
             log_warning(logger,"El proceso a finalizar no existe");

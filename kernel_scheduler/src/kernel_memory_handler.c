@@ -177,8 +177,8 @@ void *atender_memoria(void *arg)
                     pthread_mutex_lock(&cpu_obtenido->proceso_actual->mtx_pcb);
                     uint32_t pid_aux = cpu_obtenido->proceso_actual->pid;
                     pthread_mutex_unlock(&cpu_obtenido->proceso_actual->mtx_pcb);
-                    
-                    enviar_pid(cpu_obtenido,&pid_aux);
+
+                    enviar_pid(cpu_obtenido,pid_aux);
 
                     log_debug(logger,"El pid volvio a la misma CPU(%d) a ejecutarse, el pid es: %d.",cpu_obtenido->socket,pid_recibido);
                 }else{
