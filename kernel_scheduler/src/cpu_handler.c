@@ -187,10 +187,8 @@ void *atender_cpu(void *arg)
                 }
                 
                 liberar_cpu(cpu_actual);
-                if (contexto->caracteres_leidos != NULL) {
-                    free(contexto->caracteres_leidos);
-                }
-                free(contexto);
+                
+                //free(contexto);
                 break;
         }
 

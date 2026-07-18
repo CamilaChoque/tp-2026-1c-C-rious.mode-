@@ -42,7 +42,11 @@ int main(int argc, char *argv[])
         finalizar();
         return EXIT_FAILURE;
     }
-    g_memory = malloc(g_memory_size);
+    g_memory = calloc(1, g_memory_size);
+    if (g_memory == NULL) {
+        error_show("Error al hacer calloc de g_memory");
+        exit(EXIT_FAILURE);
+    }
     
     // Inicializo mutex
     pthread_mutex_init(&mx_memoria, NULL);
