@@ -113,6 +113,9 @@ void enviar_segmento_a_swap(segmento_t* segmento, void *buffer){
     hueco_t *nuevo_hueco = crear_hueco(segmento->base, segmento->tamanio);
     pthread_mutex_unlock(&segmento->mutex_segmento);
     pthread_mutex_lock(&memoria_sistema->mutex);
+    pthread_mutex_lock(&segmento->mutex_segmento);
+    memoria_sistema->tamanio_libre += segmento->tamanio;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
     list_add(memoria_sistema->lista_huecos, nuevo_hueco);
     pthread_mutex_unlock(&memoria_sistema->mutex);
 }
@@ -189,8 +192,9 @@ bool traer_segmento_de_swap (segmento_t* segmento){
     //actualizo la base del segmento 
     pthread_mutex_lock(&segmento->mutex_segmento);
     segmento->base = hueco_libre->base;
-    pthread_mutex_unlock(&segmento->mutex_segmento);
     reservar_hueco(hueco_libre, segmento->tamanio);
+    memoria_sistema->tamanio_libre -= segmento->tamanio;
+    pthread_mutex_unlock(&segmento->mutex_segmento);
     pthread_mutex_unlock(&memoria_sistema->mutex);
     
     //escribo en el memory stick
