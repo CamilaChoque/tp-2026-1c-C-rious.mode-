@@ -149,6 +149,7 @@ void *atender_cpu(void *arg)
                     pasar_a_block(proceso);
                 }else{
                     log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
+                    free(contexto);
                 }
                 
                 liberar_cpu(cpu_actual);
@@ -184,6 +185,7 @@ void *atender_cpu(void *arg)
                     pasar_a_block(proceso);
                 }else{
                     log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
+                    free(contexto);
                 }
                 
                 liberar_cpu(cpu_actual);

@@ -260,6 +260,10 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
         pthread_cancel(proceso->h_espera);
         proceso->h_espera = 0;
     }
+
+    if(proceso->contexto_io != NULL){
+        free(proceso->contexto_io);
+    }
     pthread_mutex_unlock(&proceso->mtx_pcb);
     
     pthread_mutex_destroy(&(proceso->mtx_pcb));
