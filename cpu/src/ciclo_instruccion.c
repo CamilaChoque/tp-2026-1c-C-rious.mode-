@@ -137,7 +137,7 @@ t_paquete *execute(t_instruccion_deserializada *instruccion_a_ejecutar)
     {
     case NOOP:
         paquete = ejecutar_noop();
-        parametros_log = string_from_format("");
+        parametros_log = string_new();
         break;
     case SET:
         paquete = ejecutar_set(instruccion_a_ejecutar->args[1], instruccion_a_ejecutar->args[2]);
@@ -205,7 +205,7 @@ t_paquete *execute(t_instruccion_deserializada *instruccion_a_ejecutar)
         break;
     case I_EXIT:
         paquete = ejecutar_exit();
-        parametros_log = string_from_format("");
+        parametros_log = string_new();
         break;
     default:
         pthread_mutex_lock(&g_mx_logg);
