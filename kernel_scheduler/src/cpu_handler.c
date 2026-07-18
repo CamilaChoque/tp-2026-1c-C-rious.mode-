@@ -139,9 +139,16 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_exec);
 
                 if(proceso!=NULL){
+                    
                     pthread_mutex_lock(&proceso->mtx_pcb);
-                    proceso->contexto_io = malloc(sizeof(t_cxt_sleep));
                     proceso->peticion_externa = IO_SLEEP;
+                    
+                    //por si el proceso no tiene el contexto vacío
+                    if(proceso->contexto_io!=NULL){
+                        t_cxt_sleep *contexto_a_liberar = proceso->contexto_io;
+                        free(contexto_a_liberar);
+                        proceso->contexto_io=NULL;
+                    }
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     pthread_mutex_unlock(&proceso->mtx_pcb);
@@ -177,9 +184,15 @@ void *atender_cpu(void *arg)
 
                 if(proceso!=NULL){
                     pthread_mutex_lock(&proceso->mtx_pcb);
-                    proceso->contexto_io = malloc(sizeof(t_cxt_std));
                     proceso->peticion_externa = IO_STDIN;
+                    
+                    if(proceso->contexto_io!=NULL){
+                        t_cxt_std *contexto_a_liberar = proceso->contexto_io;
+                        free(contexto_a_liberar);
+                        proceso->contexto_io=NULL;
+                    }
                     proceso->contexto_io = contexto;
+
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     pthread_mutex_unlock(&proceso->mtx_pcb);
                     
@@ -216,9 +229,15 @@ void *atender_cpu(void *arg)
                 if(proceso != NULL)
                 {
                     pthread_mutex_lock(&proceso->mtx_pcb);
-                    proceso->contexto_io = malloc(sizeof(t_cxt_std));
                     proceso->peticion_externa = IO_STDOUT;
+                    
+                    if(proceso->contexto_io!=NULL){
+                        t_cxt_std *contexto_a_liberar = proceso->contexto_io;
+                        free(contexto_a_liberar);
+                        proceso->contexto_io=NULL;
+                    }
                     proceso->contexto_io = contexto;
+
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     pthread_mutex_unlock(&proceso->mtx_pcb);
                     enviar_KM(SYSCALL_STDOUT,contexto);
