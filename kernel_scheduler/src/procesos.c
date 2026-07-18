@@ -83,7 +83,7 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
         if(proceso_consumidor->h_espera != 0){
             pthread_cancel(proceso_consumidor->h_espera);
             proceso_consumidor->h_espera = 0;
-            log_info(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
+            log_debug(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
         }
 
         if(proceso_consumidor->peticion_externa != 0){
