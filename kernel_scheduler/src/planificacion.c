@@ -319,10 +319,24 @@ void* contador_quantum(void* arg){
 
 void* contador_espera(void *arg){
     t_pcb* proceso = (t_pcb*)arg;
+    pthread_t mi_id = pthread_self();
     
+    
+    pthread_mutex_lock(&proceso->mtx_pcb);
+    uint32_t pid = proceso->pid;
+    bool es_block = proceso->estado == BLOCK;
+    pthread_mutex_unlock(&proceso->mtx_pcb);
+
     usleep(suspension_timeout*1000); //usleep: entiende microsegundos
-    
-    pasar_a_susp_block(proceso);
+    if (proceso->h_espera == mi_id && es_block) 
+    {
+        proceso->h_espera = 0; 
+        log_debug(logger, "## (%d) - Timeout de suspensión vencido. Pasando a SUSP-BLOCK", pid);
+        pasar_a_susp_block(proceso); 
+    }else{
+        log_debug(logger,"No pasa a susp-block felicitaciones");
+    }
+
     return NULL; 
 }
 
