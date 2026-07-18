@@ -97,9 +97,10 @@ void ejecutar_RR(t_pcb* pcb)
 
     pthread_mutex_lock(&mtx_cpus);
     cpu->proceso_actual=pcb;
+    pthread_mutex_unlock(&mtx_cpus);
+    
     pthread_create(&(cpu->h_quantum), NULL, contador_quantum, (void*)cpu);
     pthread_detach(cpu->h_quantum);
-    pthread_mutex_unlock(&mtx_cpus);
 }
 
 // se intenta imprimir un enum(estados_t) directamente con %s, esto imprime char, no numeros, me va a dar segment fault creo
@@ -296,18 +297,19 @@ void cancelar_quantum(t_cpu* cpu)
 {
     if (cpu != NULL && cpu->proceso_actual != NULL && cpu->h_quantum != 0)
     {
-
         char* algoritmo_actual = planification_algorithm;
         uint32_t pid_aux;
+        int prioridad_aux;
+    
         pthread_mutex_lock(&cpu->proceso_actual->mtx_pcb);
-
         pid_aux = cpu->proceso_actual->pid;
+        prioridad_aux = cpu->proceso_actual->prioridad_actual;
+        pthread_mutex_unlock(&cpu->proceso_actual->mtx_pcb);
 
         if (strcmp(planification_algorithm, "CMN") == 0)
         {
-            algoritmo_actual = queue_algorithms[cpu->proceso_actual->prioridad_actual];
+            algoritmo_actual = queue_algorithms[prioridad_aux];
         }
-        pthread_mutex_unlock(&cpu->proceso_actual->mtx_pcb);
 
         if(strcmp(algoritmo_actual,"RR")==0)
         {
