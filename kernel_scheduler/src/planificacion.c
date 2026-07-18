@@ -272,15 +272,24 @@ void* contador_quantum(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
     pthread_t mi_id = pthread_self();
 
+
     pthread_mutex_lock(&mtx_cpus);
+    if(cpu_trabajando->proceso_actual == NULL) {
+        pthread_mutex_unlock(&mtx_cpus);
+        return NULL;
+    }
     uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
     pthread_mutex_unlock(&mtx_cpus);
+
+    /*pthread_mutex_lock(&mtx_cpus);
+    uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
+    pthread_mutex_unlock(&mtx_cpus);*/
 
     usleep(rr_quantum*1000); //usleep: entiende microsegundos
     
     pthread_mutex_lock(&mtx_cpus);
 
-    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->h_quantum==mi_id) //corroboramos que el hilo siga vivo a estas instancias (si son diferentes es porque h_quantum es cero -> murio alguien la cancelo)
+    /*if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->h_quantum==mi_id) //corroboramos que el hilo siga vivo a estas instancias (si son diferentes es porque h_quantum es cero -> murio alguien la cancelo)
     {
         uint32_t pid_guardado = cpu_trabajando->proceso_actual->pid;
 
@@ -290,6 +299,11 @@ void* contador_quantum(void* arg){
             cpu_trabajando->h_quantum=0;
         }
         //interrupcion es solo para tiempo de ejeucion en CPU no IO
+    }*/
+    if(cpu_trabajando->h_quantum == mi_id && cpu_trabajando->proceso_actual != NULL && cpu_trabajando->proceso_actual->pid == pid_al_iniciar) 
+    {
+        enviar_interrupcion(cpu_trabajando, DESALOJAR_FIN_QUANTUM);
+        cpu_trabajando->h_quantum = 0;
     }
     pthread_mutex_unlock(&mtx_cpus);
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
