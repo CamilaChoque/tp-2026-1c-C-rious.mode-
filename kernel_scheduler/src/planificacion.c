@@ -95,9 +95,10 @@ void ejecutar_RR(t_pcb* pcb)
 
     if(cpu == NULL) return;
 
+    pthread_mutex_lock(&mtx_cpus);
     cpu->proceso_actual=pcb;
-
-    // h_quantum era una variable local que se usaba en RR, lo pase como info parte del struct t_cpu_aux asi lo puedo usar en el atender_io para encontrar la referencia.
+    pthread_mutex_unlock(&mtx_cpus);
+    
     pthread_create(&(cpu->h_quantum), NULL, contador_quantum, (void*)cpu);
     pthread_detach(cpu->h_quantum);
 }
@@ -178,7 +179,8 @@ void pasar_a_ready(t_pcb* pcb){
 
 void pasar_a_susp_ready(t_pcb* pcb){
 
-    
+    pthread_mutex_lock(&pcb->mtx_pcb);
+    uint32_t pid_guardado = pcb->pid;
     estados_t estado_anterior = cambiar_estado(pcb, SUSP_READY);
     pthread_mutex_lock(&pcb->mtx_pcb);
     uint32_t pid = pcb->pid;
@@ -189,7 +191,7 @@ void pasar_a_susp_ready(t_pcb* pcb){
     pthread_mutex_unlock(&mtx_susp_ready);
 
     log_info(logger, "## (%d) Pasa del estado %s al estado %s",
-            pid,
+            pid_guardado,
             estado_a_string(estado_anterior),
             estado_a_string(SUSP_READY));
 }
@@ -296,22 +298,27 @@ void cancelar_quantum(t_cpu* cpu)
 {
     if (cpu != NULL && cpu->proceso_actual != NULL && cpu->h_quantum != 0)
     {
-
         char* algoritmo_actual = planification_algorithm;
+        uint32_t pid_aux;
+        int prioridad_aux;
+    
+        pthread_mutex_lock(&cpu->proceso_actual->mtx_pcb);
+        pid_aux = cpu->proceso_actual->pid;
+        prioridad_aux = cpu->proceso_actual->prioridad_actual;
+        pthread_mutex_unlock(&cpu->proceso_actual->mtx_pcb);
 
         if (strcmp(planification_algorithm, "CMN") == 0)
         {
-            algoritmo_actual = queue_algorithms[cpu->proceso_actual->prioridad_actual];
+            algoritmo_actual = queue_algorithms[prioridad_aux];
         }
 
         if(strcmp(algoritmo_actual,"RR")==0)
         {
             pthread_cancel(cpu->h_quantum);
-            log_debug(logger, "## Quantum cancelado para PID %u", cpu->proceso_actual->pid);
+            log_debug(logger, "## Quantum cancelado para PID %u", pid_aux);
             cpu->h_quantum = 0; // Lo reseteamos
         }
     }
-
 }
 
 
