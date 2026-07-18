@@ -263,6 +263,7 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
 
     if(proceso->contexto_io != NULL){
         free(proceso->contexto_io);
+        proceso->contexto_io = NULL;
     }
     pthread_mutex_unlock(&proceso->mtx_pcb);
     
