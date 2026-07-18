@@ -67,10 +67,7 @@ extern sem_t sem_hay_proceso_new;
 extern sem_t sem_hay_proceso_block;
 extern sem_t sem_permitir_planificacion_CP;
 extern sem_t sem_permitir_planificacion_LP;
-/*extern sem_t sem_consumo_stdin;
-extern sem_t sem_consumo_stdout;*/
 extern sem_t sem_proceso_creado;
-extern sem_t sem_fin_programa;
 
 
 t_config* obtener_config();
