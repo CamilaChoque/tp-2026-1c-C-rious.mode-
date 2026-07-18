@@ -159,14 +159,18 @@ t_pedido_km *armar_pedido(uint32_t pid_obtenido, char* texto_recibido ,t_pcb *pr
     if(texto_recibido == NULL){
         log_warning(logger, "El texto recibido de IO STDIN es NULL. Se asignará string vacío");
         pedido_a_km->caracteres_leidos = string_duplicate("");
+
     }else{
+        
         pedido_a_km->caracteres_leidos = texto_recibido;
+        log_debug(logger, "El texto recibido de IO STDIN es %s",pedido_a_km->caracteres_leidos);
     }
 
     pthread_mutex_lock(&proceso_encontrado->mtx_pcb);
     if (proceso_encontrado->contexto_io != NULL) {
         t_cxt_std *contexto_del_proceso = (t_cxt_std*)proceso_encontrado->contexto_io;
         pedido_a_km->direc_fisica = contexto_del_proceso->direc_fisica;
+        log_debug(logger, "DIrección física recibida: %d",pedido_a_km->direc_fisica);
     } else {
         log_error(logger, "## (%d) Error: El contexto de IO ya no existe para armar pedido KM", pid_obtenido);
         pedido_a_km->direc_fisica = 0;
