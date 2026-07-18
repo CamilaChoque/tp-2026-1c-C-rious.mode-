@@ -57,11 +57,8 @@ sem_t sem_hay_cpus_libre;
 sem_t sem_hay_proceso_ready;
 sem_t sem_hay_proceso_new;
 sem_t sem_hay_proceso_block;
-sem_t sem_fin_programa;
 sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
-/*sem_t sem_consumo_stdout;
-sem_t sem_consumo_stdin;*/
 sem_t sem_proceso_creado;
 
 t_config *obtener_config()
@@ -250,9 +247,6 @@ void inicializar_semaforos(){
     sem_init(&sem_hay_proceso_block,  0, 0);
     sem_init(&sem_permitir_planificacion_LP,0,1);
     sem_init(&sem_permitir_planificacion_CP,0,1);
-    /*sem_init(&sem_consumo_stdin,0,1);
-    sem_init(&sem_consumo_stdout,0,1);*/
-    sem_init(&sem_fin_programa,0,1);
     sem_init(&sem_proceso_creado, 0, 0);
 }
 
@@ -263,10 +257,7 @@ void liberar_semaforos(){
     sem_destroy(&sem_hay_proceso_block);
     sem_destroy(&sem_permitir_planificacion_LP);
     sem_destroy(&sem_permitir_planificacion_CP);
-    /*sem_destroy(&sem_consumo_stdin);
-    sem_destroy(&sem_consumo_stdout);*/
     sem_destroy(&sem_proceso_creado);
-    sem_destroy(&sem_fin_programa);
 }
 void liberar_mutex(){
     pthread_mutex_destroy(&mtx_susp_ready);

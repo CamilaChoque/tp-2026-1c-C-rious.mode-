@@ -147,8 +147,6 @@ void *atender_memoria(void *arg)
 
             case PRAY:{ //BSDO
                 //iniciamos detencion cpu
-                //si recibimos más de un PRAY el semaforo solo le permitirá usarlo una vez - se validara la siguiente usada cuando termine este proceso
-                sem_wait(&sem_fin_programa);
                 pthread_mutex_lock(&mtx_cpus);
                 t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
                 bool no_hay_ocupados = list_size(cpu_ocupadas) == 0;
@@ -156,7 +154,6 @@ void *atender_memoria(void *arg)
 
                 if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
                     log_error(logger,"Cierre forzoso por PRAY. Apagando kernel");
-                    sem_post(&sem_fin_programa); //ya terminamos y permitimos que otra petición PRAY aparezca
                     liberar_procesos(fin_por_bsod);
                     exit(EXIT_FAILURE); //finalizamos KS
                     

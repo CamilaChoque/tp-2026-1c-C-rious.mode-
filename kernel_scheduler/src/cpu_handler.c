@@ -452,7 +452,6 @@ void *atender_cpu(void *arg)
                     liberar_procesos(fin_por_bsod);
                     config_destroy(config);
                     log_destroy(logger);
-                    sem_post(&sem_fin_programa);
                     exit(EXIT_FAILURE); //finalizamos KS
                 }
                 break;
