@@ -35,7 +35,7 @@ void *atender_memoria(void *arg)
                 if(proceso  != NULL){
                 log_debug(logger, "Caracteres guardados, (%d) pasará a READY/SUSP-READY...", proceso->pid);
                 restaurar_proceso_consumidor_de_io(proceso);
-                sem_post(&sem_consumo_stdin); //para la compactacion
+                //sem_post(&sem_consumo_stdin); //para la compactacion
                 }else{
                     log_warning(logger,"Se recibió confirmación de STDIN pero el PID %d no está bloqueado",pid);
                 }

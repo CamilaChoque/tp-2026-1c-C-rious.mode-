@@ -99,9 +99,15 @@ void ejecutar_RR(t_pcb* pcb)
     cpu->proceso_actual=pcb;
     pthread_mutex_unlock(&mtx_cpus);*/
     pthread_t h_nuevo;
-    pthread_create(&(h_nuevo), NULL, contador_quantum, (void*)cpu);
-    pthread_detach(h_nuevo);
-    cpu->h_quantum=h_nuevo;
+    //pthread_create(&(h_nuevo), NULL, contador_quantum, (void*)cpu);
+    if (pthread_create(&h_nuevo, NULL, contador_quantum, (void*)cpu) == 0) {
+        pthread_detach(h_nuevo);
+        pthread_mutex_lock(&mtx_cpus);
+        cpu->h_quantum=h_nuevo;
+        pthread_mutex_unlock(&mtx_cpus);
+    }
+
+    
 }
 
 // se intenta imprimir un enum(estados_t) directamente con %s, esto imprime char, no numeros, me va a dar segment fault creo
@@ -265,7 +271,7 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
 void* contador_quantum(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
     pthread_t mi_id = pthread_self();
-    
+
     pthread_mutex_lock(&mtx_cpus);
     uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
     pthread_mutex_unlock(&mtx_cpus);
@@ -274,7 +280,7 @@ void* contador_quantum(void* arg){
     
     pthread_mutex_lock(&mtx_cpus);
 
-    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->h_quantum==mi_id) //corroboramos que el hilo siga vivo a estas instancias (si son diferentes es porque h_quantum es cero -> murio)
+    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->h_quantum==mi_id) //corroboramos que el hilo siga vivo a estas instancias (si son diferentes es porque h_quantum es cero -> murio alguien la cancelo)
     {
         uint32_t pid_guardado = cpu_trabajando->proceso_actual->pid;
 
@@ -321,9 +327,9 @@ void cancelar_quantum(t_cpu* cpu)
 
         if(strcmp(algoritmo_actual,"RR")==0)
         {
-            pthread_cancel(cpu->h_quantum);
+            //pthread_cancel(cpu->h_quantum);
             log_debug(logger, "## Quantum cancelado para PID %u", pid_aux);
-            cpu->h_quantum = 0; // Lo reseteamos
+            cpu->h_quantum = 0; // Lo reseteamos - usar cancel corre riesgo de cancelar la operacion y atrape un mutex y la lleve con ella
         }
     }
 }
