@@ -151,22 +151,23 @@ void *atender_memoria(void *arg)
                 sem_wait(&sem_permitir_planificacion_CP);
 
                 //iniciamos detencion cpu
-                pthread_mutex_lock(&mtx_cpus);
+                list_iterate(cpu_conectadas, enviar_desalojo_corrupcion);
+                /*pthread_mutex_lock(&mtx_cpus);
                 t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
                 bool no_hay_ocupados = list_size(cpu_ocupadas) == 0;
-                pthread_mutex_unlock(&mtx_cpus);
+                pthread_mutex_unlock(&mtx_cpus);*/
 
-                if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
+                /*if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
                     log_error(logger,"Cierre forzoso por PRAY. Apagando kernel");
                     liberar_procesos(fin_por_bsod);
                     exit(EXIT_FAILURE); //finalizamos KS
                     
                 } else {
                     // Si había CPUs activas, les mandamos el desalojo por red
-                    list_iterate(cpu_ocupadas, enviar_desalojo_corrupcion);
-                }
+                    //list_iterate(cpu_ocupadas, enviar_desalojo_corrupcion);
+                }*/
 
-                list_destroy(cpu_ocupadas);
+                //list_destroy(cpu_ocupadas);
                 break;
             }
             case SEGMENTO_CREADO:
