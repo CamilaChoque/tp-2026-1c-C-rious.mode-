@@ -95,12 +95,13 @@ void ejecutar_RR(t_pcb* pcb)
 
     if(cpu == NULL) return;
 
-    pthread_mutex_lock(&mtx_cpus);
+    /*pthread_mutex_lock(&mtx_cpus);
     cpu->proceso_actual=pcb;
-    pthread_mutex_unlock(&mtx_cpus);
-    
-    pthread_create(&(cpu->h_quantum), NULL, contador_quantum, (void*)cpu);
-    pthread_detach(cpu->h_quantum);
+    pthread_mutex_unlock(&mtx_cpus);*/
+    pthread_t h_nuevo;
+    pthread_create(&(h_nuevo), NULL, contador_quantum, (void*)cpu);
+    pthread_detach(h_nuevo);
+    cpu->h_quantum=h_nuevo;
 }
 
 // se intenta imprimir un enum(estados_t) directamente con %s, esto imprime char, no numeros, me va a dar segment fault creo
@@ -263,6 +264,8 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
 
 void* contador_quantum(void* arg){
     t_cpu* cpu_trabajando = (t_cpu*)arg;
+    pthread_t mi_id = pthread_self();
+    
     pthread_mutex_lock(&mtx_cpus);
     uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
     pthread_mutex_unlock(&mtx_cpus);
@@ -271,13 +274,14 @@ void* contador_quantum(void* arg){
     
     pthread_mutex_lock(&mtx_cpus);
 
-    if(cpu_trabajando->proceso_actual != NULL)
+    if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->h_quantum==mi_id) //corroboramos que el hilo siga vivo a estas instancias (si son diferentes es porque h_quantum es cero -> murio)
     {
         uint32_t pid_guardado = cpu_trabajando->proceso_actual->pid;
 
         if(pid_guardado == pid_al_iniciar)
         {
-        enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
+            enviar_interrupcion(cpu_trabajando,DESALOJAR_FIN_QUANTUM);
+            cpu_trabajando->h_quantum=0;
         }
         //interrupcion es solo para tiempo de ejeucion en CPU no IO
     }
