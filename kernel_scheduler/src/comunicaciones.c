@@ -60,21 +60,21 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso->contexto_io;
                 uint32_t tamanio = strlen(pedido->bytes) + 1;
 
-                uint32_t tamanio_buffer = sizeof(uint32_t)*2*2 + tamanio; //tamanio+pid //tamanio+pid
+                uint32_t tamanio_buffer = sizeof(uint32_t)*2 + tamanio; //tamanio+pid //tamanio+pid
                 paquete->buffer = crear_buffer(tamanio_buffer);
 
                 agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
-                agregar_uint32_a_buffer(paquete->buffer,tamanio);
+                //agregar_uint32_a_buffer(paquete->buffer,tamanio);
                 agregar_string_a_buffer(paquete->buffer, tamanio, pedido->bytes);
-                sem_wait(&sem_consumo_stdout);
+                //sem_wait(&sem_consumo_stdout);
                 break;
             }
                 
             case IO_STDIN:
             {
-                paquete->buffer = crear_buffer(sizeof(uint32_t) * 3);
+                paquete->buffer = crear_buffer(sizeof(uint32_t) * 2); 
                 cargar_paquete_stdin(paquete, proceso->contexto_io);
-                sem_wait(&sem_consumo_stdin);
+                //sem_wait(&sem_consumo_stdin);
                 break;
             }
                 
@@ -136,7 +136,7 @@ void enviar_KM(op_code operacion, void *arg)
         case SYSCALL_STDOUT:
         {
             t_cxt_std *pedido = (t_cxt_std *)arg;
-            uint32_t tamanio_buffer = (sizeof(uint32_t) * 2) + sizeof(int); // pid+direc_fisica+tamanio
+            uint32_t tamanio_buffer = (sizeof(uint32_t) * 3) ; // pid+direc_fisica+tamanio
             paquete = crear_paquete(operacion);
             paquete->buffer = crear_buffer(tamanio_buffer);
             agregar_uint32_a_buffer(paquete->buffer, pedido->pid);

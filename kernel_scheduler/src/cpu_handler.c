@@ -140,6 +140,7 @@ void *atender_cpu(void *arg)
 
                 if(proceso!=NULL){
                     pthread_mutex_lock(&proceso->mtx_pcb);
+                    proceso->contexto_io = malloc(sizeof(t_cxt_sleep));
                     proceso->peticion_externa = IO_SLEEP;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
@@ -149,10 +150,11 @@ void *atender_cpu(void *arg)
                     pasar_a_block(proceso);
                 }else{
                     log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
+                    free(contexto);
                 }
                 
                 liberar_cpu(cpu_actual);
-                //free(contexto);
+                free(contexto); //critico
                 break;
             }
 
@@ -175,6 +177,7 @@ void *atender_cpu(void *arg)
 
                 if(proceso!=NULL){
                     pthread_mutex_lock(&proceso->mtx_pcb);
+                    proceso->contexto_io = malloc(sizeof(t_cxt_std));
                     proceso->peticion_externa = IO_STDIN;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
@@ -184,11 +187,12 @@ void *atender_cpu(void *arg)
                     pasar_a_block(proceso);
                 }else{
                     log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
+                    free(contexto);
                 }
                 
                 liberar_cpu(cpu_actual);
                 
-                //free(contexto);
+                free(contexto); //critico
                 break;
         }
 
@@ -212,6 +216,7 @@ void *atender_cpu(void *arg)
                 if(proceso != NULL)
                 {
                     pthread_mutex_lock(&proceso->mtx_pcb);
+                    proceso->contexto_io = malloc(sizeof(t_cxt_std));
                     proceso->peticion_externa = IO_STDOUT;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
@@ -221,7 +226,7 @@ void *atender_cpu(void *arg)
                 }
 
                 liberar_cpu(cpu_actual);
-                //free(contexto);
+                free(contexto); //critico
                 break;
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine
@@ -385,9 +390,9 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_cpus);
             
                 if( estan_libres == (cpus_totales-1)){ //menos uno xq no estamos contando a la CPU que marca como OCUPADO que del proceso-solicitante
-                    sem_wait(&sem_consumo_stdout);
+                    /*sem_wait(&sem_consumo_stdout);
                     sem_wait(&sem_consumo_stdin);
-                    log_debug(logger,"No hay ios consumiendo, validando compactación...");
+                    log_debug(logger,"No hay ios consumiendo, validando compactación...");*/
                     enviar_KM(VALIDAR_COMPACTACION,NULL);
                 }
                 
