@@ -65,10 +65,19 @@ void kernel_scheduler_handler()
         }
         case DESALOJAR_POR_CORRUPCION:
         {
+            // No importa el pid que reciba debe desalojar el proceso
+            t_buffer *buffer = obtener_buffer(socket_kernel_scheduler);
+            uint32_t pid_recibido = leer_uint32_de_buffer(buffer);
+            liberar_buffer(buffer);
+            pthread_mutex_lock(&g_mx_logg);
+            log_debug(logger, "Se recibio el PID %d para desalojar por corrupcion de memoria", pid_recibido);
+            pthread_mutex_unlock(&g_mx_logg);
             pthread_mutex_lock(&g_mx_respuesta_por_desalojo);
             g_respuesta_por_desalojo = PROCESO_DESALOJADO_CORRUPCION;
             pthread_mutex_unlock(&g_mx_respuesta_por_desalojo);
-            recibir_interrupcion(socket_kernel_scheduler);
+            pthread_mutex_lock(&g_mx_interrupciones);
+            g_interrupciones_pendientes = true;
+            pthread_mutex_unlock(&g_mx_interrupciones);
             break;
         }
         case INTERRUPCION:
