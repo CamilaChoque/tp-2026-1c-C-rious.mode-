@@ -20,6 +20,7 @@ char* queue_preemption;
 int rr_quantum;
 int suspension_timeout;
 int cpus_liberadas_por_compactacion;
+bool hay_corrupcion=false;
 
 int cantidad_de_colas = 1;
 uint32_t pid_global=0;
@@ -46,6 +47,8 @@ pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
 pthread_mutex_t mtx_los_evaluados;
+
+pthread_mutex_t mutex_corrupcion;
 
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
@@ -239,6 +242,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
     pthread_mutex_init(&mtx_socket_memoria, NULL);
     pthread_mutex_init(&mtx_los_evaluados, NULL);
+    pthread_mutex_init(&mutex_corrupcion, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);
