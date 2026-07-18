@@ -225,6 +225,7 @@ void *atender_cpu(void *arg)
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     crear_proceso(contexto->prioridad_nuevo_proc, contexto->path_intrucciones);
                     
+                    
                     pasar_a_ready(proceso);
                     log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid_solicitante);    
                     
