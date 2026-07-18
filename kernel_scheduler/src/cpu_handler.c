@@ -97,6 +97,7 @@ void *atender_cpu(void *arg)
                 //no desvinculamos al proceso porque luego el proceso-solicitante debe volver a la CPU + CPU se mantiene como 'ocupado'
                 enviar_KM(CREAR_SEGMENTO, contexto);
                 log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid, cod_op_a_string(cod_op));
+                free(contexto);
                 break;
             }
 
@@ -109,6 +110,7 @@ void *atender_cpu(void *arg)
                 }
                 log_info(logger, "##(%d) - Solicitó syscall: %s", contexto->pid, cod_op_a_string(cod_op));
                 enviar_KM(ELIMINAR_SEGMENTO, contexto);
+                free(contexto);
                 break;
             }
 
@@ -131,9 +133,11 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_exec);
 
                 if(proceso!=NULL){
+                    pthread_mutex_lock(&proceso->mtx_pcb);
                     proceso->peticion_externa = IO_SLEEP;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                    pthread_mutex_unlock(&proceso->mtx_pcb);
 
                     enviar_IO(IO_SLEEP, proceso);
                     pasar_a_block(proceso);
@@ -142,6 +146,7 @@ void *atender_cpu(void *arg)
                 }
                 
                 liberar_cpu(cpu_actual);
+                //free(contexto);
                 break;
             }
 
@@ -163,10 +168,11 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_exec);
 
                 if(proceso!=NULL){
+                    pthread_mutex_lock(&proceso->mtx_pcb);
                     proceso->peticion_externa = IO_STDIN;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
-                    
+                    pthread_mutex_unlock(&proceso->mtx_pcb);
                     
                     enviar_IO(IO_STDIN,proceso);
                     pasar_a_block(proceso);
@@ -175,6 +181,10 @@ void *atender_cpu(void *arg)
                 }
                 
                 liberar_cpu(cpu_actual);
+                if (contexto->caracteres_leidos != NULL) {
+                    free(contexto->caracteres_leidos);
+                }
+                free(contexto);
                 break;
         }
 
@@ -197,14 +207,17 @@ void *atender_cpu(void *arg)
 
                 if(proceso != NULL)
                 {
+                    pthread_mutex_lock(&proceso->mtx_pcb);
                     proceso->peticion_externa = IO_STDOUT;
                     proceso->contexto_io = contexto;
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+                    pthread_mutex_unlock(&proceso->mtx_pcb);
                     enviar_KM(SYSCALL_STDOUT,contexto);
                     pasar_a_block(proceso);
                 }
 
                 liberar_cpu(cpu_actual);
+                //free(contexto);
                 break;
             }
             case SYSCALL_INIT_PROC: //iniciar proceso pero no significa que el proceso actual termine

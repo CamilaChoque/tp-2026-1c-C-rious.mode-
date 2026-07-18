@@ -146,6 +146,9 @@ void ts_eliminar_memory_stick(t_memory_stick *memory_stick)
     }
     pthread_mutex_lock(&g_mx_lista_memory_sticks);
     t_memory_stick *ms_remove = list_remove_by_condition(lista_memory_sticks, (void *)_es_el_memory_stick);
+    pthread_mutex_lock(&g_mx_logg);
+    log_debug(logger, "Se elimina el stick de la lista para liberar - ip: %s - puerto: %s - tamaño: %d - base global: %d", ms_remove->ip, ms_remove->puerto, ms_remove->tamaño, ms_remove->base_global);
+    pthread_mutex_unlock(&g_mx_logg);
     pthread_mutex_unlock(&g_mx_lista_memory_sticks);
 } 
 
