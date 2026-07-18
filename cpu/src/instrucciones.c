@@ -182,8 +182,6 @@ t_paquete *ejecutar_mov_in(char *registro_datos)
     log_info(logger, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %u", 
              g_pid_en_ejecucion, resultado_traduccion, valor_consolidado);
     pthread_mutex_unlock(&g_mx_logg);
-
-    (g_registros_cpu->pc)++;
     return NULL;
 }
 
@@ -243,7 +241,6 @@ t_paquete *ejecutar_sum(char *registro_destino, char *registro_origen)
     char *valor_str = string_itoa(valor_destino);
     ejecutar_set(registro_destino, valor_str);
     free(valor_str);
-    (g_registros_cpu->pc)++;
     return NULL;
 }
 
@@ -261,7 +258,6 @@ t_paquete *ejecutar_sub(char *registro_destino, char *registro_origen)
     char *valor_str = string_itoa(valor_destino);
     ejecutar_set(registro_destino, valor_str);
     free(valor_str);
-    (g_registros_cpu->pc)++;
     return NULL;
 }
 
