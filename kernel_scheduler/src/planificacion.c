@@ -407,10 +407,8 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
 
 estados_t cambiar_estado(t_pcb* proceso, estados_t nuevo_estado)
 {
-    pthread_mutex_lock(&(proceso->mtx_pcb));
     estados_t estado_anterior = proceso->estado;
     proceso->estado = nuevo_estado;
-    pthread_mutex_unlock(&(proceso->mtx_pcb));
     
     return estado_anterior;
 }
