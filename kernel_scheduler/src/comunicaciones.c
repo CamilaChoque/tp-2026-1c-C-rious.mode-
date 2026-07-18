@@ -171,6 +171,32 @@ void enviar_KM(op_code operacion, void *arg)
             enviar_a_memoria_protegido(paquete);
             eliminar_paquete(paquete);
         }
+
+        liberar_pedido_km(operacion,arg);
+}
+
+void liberar_pedido_km(op_code operacion, void *arg){
+    if (arg != NULL) {
+        switch (operacion) {
+            case ELIMINAR_SEGMENTO:
+            case CREAR_SEGMENTO:
+            case SYSCALL_STDOUT:
+                free(arg);
+                break;
+                
+            case SYSCALL_STDIN: {
+                t_pedido_km *pedido = (t_pedido_km*) arg;
+                if (pedido->caracteres_leidos != NULL) {
+                    free(pedido->caracteres_leidos);
+                }
+                free(pedido);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
 }
 
 void enviar_pid(t_cpu *cpu_disponible, t_pcb *proceso)
