@@ -182,8 +182,6 @@ void pasar_a_susp_ready(t_pcb* pcb){
     pthread_mutex_lock(&pcb->mtx_pcb);
     uint32_t pid_guardado = pcb->pid;
     estados_t estado_anterior = cambiar_estado(pcb, SUSP_READY);
-    pthread_mutex_lock(&pcb->mtx_pcb);
-    uint32_t pid = pcb->pid;
     pthread_mutex_unlock(&pcb->mtx_pcb);
 
     pthread_mutex_lock(&mtx_susp_ready);
