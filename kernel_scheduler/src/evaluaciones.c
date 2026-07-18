@@ -123,6 +123,9 @@ bool por_cpu(void* arg1, void* arg2){
 bool por_pid_en_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     uint32_t pid_buscado = *(uint32_t*)arg2;
+    if (cpu->proceso_actual == NULL) { // si no tiene proceso
+        return false; 
+    }
     return cpu->proceso_actual->pid==pid_buscado;
 }
 
