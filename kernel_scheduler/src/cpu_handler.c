@@ -346,7 +346,10 @@ void *atender_cpu(void *arg)
 
                 if(proceso != NULL)
                 {   
-                    cambiar_estado_seguro(proceso,READY); //Aca hacemos un pasar_a_ready pero reducido, excepcional para ingresar a las colas auxiliares, tambien podria modularizarlo, pero como solo se usa aca, lo escribi directamente
+                    pthread_mutex_lock(&proceso->mtx_pcb);
+                    cambiar_estado(proceso,READY); //Aca hacemos un pasar_a_ready pero reducido, excepcional para ingresar a las colas auxiliares, tambien podria modularizarlo, pero como solo se usa aca, lo escribi directamente
+                    pthread_mutex_unlock(&proceso->mtx_pcb);
+
                     int i = proceso->prioridad_actual;
 
                     pthread_mutex_lock(&mtx_colas_desalojados[i]);
