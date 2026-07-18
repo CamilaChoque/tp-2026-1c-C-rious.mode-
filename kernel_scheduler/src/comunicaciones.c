@@ -66,7 +66,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 agregar_uint32_a_buffer(paquete->buffer,pedido->pid);
                 agregar_uint32_a_buffer(paquete->buffer,tamanio);
                 agregar_string_a_buffer(paquete->buffer, tamanio, pedido->bytes);
-                sem_wait(&sem_consumo_stdout);
+                //sem_wait(&sem_consumo_stdout);
                 break;
             }
                 
