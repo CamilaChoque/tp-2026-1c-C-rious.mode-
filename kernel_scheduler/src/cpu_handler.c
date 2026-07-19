@@ -69,7 +69,7 @@ void *atender_cpu(void *arg)
             else {continue;}
         
         }
-
+        pthread_mutex_unlock(&mutex_corrupcion);
         switch (cod_op)
         {
 

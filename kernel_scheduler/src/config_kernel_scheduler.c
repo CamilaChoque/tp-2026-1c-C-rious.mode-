@@ -64,9 +64,9 @@ sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
 sem_t sem_proceso_creado;
 
-t_config *obtener_config()
+t_config *obtener_config(char* archivo_config)
 {
-    config = config_create("kernel_scheduler.config");
+    config = config_create(archivo_config);
 
     if (config == NULL)
     {
@@ -93,7 +93,7 @@ t_log *iniciar_logger(void)
 {
     t_log *nuevo_log;
 
-    nuevo_log = log_create("./kernel.log", "KERNEL", true, log_level);
+    nuevo_log = log_create("kernel.log", "KERNEL", true, log_level);
 
     if (nuevo_log == NULL)
     {
@@ -148,9 +148,9 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
 }
 
 
-void inicializar(char* path_proceso_inicial)
+void inicializar(char* config, char* path_proceso_inicial)
 {
-    obtener_config();
+    obtener_config(config);
     logger = iniciar_logger();
     if (logger == NULL)
     {
