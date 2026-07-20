@@ -495,12 +495,12 @@ void *atender_cpu(void *arg)
                 int cpus_totales = list_size(cpus_conectadas);
                 log_debug(logger,"Desalojados %d de %d",estan_desalojadas,cpus_totales);
                 pthread_mutex_unlock(&mtx_cpus);
-                //if( estan_libres == cpus_totales){
+                if( estan_desalojadas == cpus_totales){
                     liberar_procesos(fin_por_bsod);
                     config_destroy(config);
                     log_destroy(logger);
                     exit(EXIT_FAILURE); //finalizamos KS
-                //}
+                }
                 break;
             }
             case SEGMENTATION_FAULT:
