@@ -149,7 +149,7 @@ void *atender_memoria(void *arg)
                 //detenmos a las planificaciones para un mejor trabajo y no haya solapamiento
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
-
+                log_error(logger, "Liberando CPUs por BSOD");
                 //iniciamos detencion cpu
                 pthread_mutex_lock(&mtx_cpus);
                 list_iterate(cpus_conectadas, enviar_desalojo_corrupcion);
@@ -280,6 +280,7 @@ void enviar_desalojo_compactacion(void* arg){
 void enviar_desalojo_corrupcion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     pthread_mutex_lock(&mtx_cpus);
+    cpu->estado = OCUPADO; // La aislamos para que no reciba más procesos
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
     pthread_mutex_unlock(&mtx_cpus);
 }
