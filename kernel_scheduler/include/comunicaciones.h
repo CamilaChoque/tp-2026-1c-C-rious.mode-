@@ -56,4 +56,5 @@ void cargar_paquete_stdin(t_paquete *paquete, void *arg);
 void cargar_paquete_sleep(t_paquete *paquete, void *arg);
 uint64_t obtener_time_actual_ms();
 void enviar_a_memoria_protegido(t_paquete* paquete);
+void designar_como_desalojada(t_cpu *cpu_actual);
 #endif
