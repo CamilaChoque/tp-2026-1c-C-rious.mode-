@@ -149,9 +149,29 @@ void *atender_memoria(void *arg)
                 //detenmos a las planificaciones para un mejor trabajo y no haya solapamiento
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
-                log_error(logger, "Liberando CPUs por BSOD");
+                log_error(logger, "Desalojando CPUs por BSOD...");
                 //iniciamos detencion cpu
-                list_iterate(cpus_conectadas, enviar_desalojo_corrupcion);
+                
+                //desalojamos ios para que dejen de trabajar y dejen de recibir procesos
+                pthread_mutex_lock(&mtx_ios);
+                list_iterate(ios_conectadas, enviar_desalojo_io);
+                pthread_mutex_unlock(&mtx_ios);
+                
+                pthread_mutex_lock(&mtx_cpus);
+                //list_iterate(cpus_conectadas, enviar_desalojo_corrupcion);
+                bool no_hay_ocupados = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
+                pthread_mutex_unlock(&mtx_cpus);
+
+                if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
+                    log_error(logger,"Cierre forzoso por PRAY. Apagando kernel");
+                    liberar_procesos(fin_por_bsod);
+                    exit(EXIT_FAILURE); //finalizamos KS
+                }else{
+                    // Si había CPUs ocupadas, les mandamos el desalojo
+                    pthread_mutex_lock(&mtx_cpus); //englobamos el iterate xq quiero que opere con todas las cpus bloqueando cualquier acceso de un proceso a una cpu
+                    list_iterate(cpus_conectadas, enviar_desalojo_corrupcion);
+                    pthread_mutex_unlock(&mtx_cpus);
+                }
                 /*pthread_mutex_lock(&mtx_cpus);
                 t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
                 bool no_hay_ocupados = list_size(cpu_ocupadas) == 0;
@@ -268,18 +288,24 @@ void *atender_memoria(void *arg)
     return NULL;
 }
 
+void enviar_desalojo_io(void* arg){
+    t_io *io = (t_io*)arg;
+    io->estado=OCUPADO;
+    io->proceso_actual=NULL;
+    log_debug(logger,"io %s desalojada",cod_op_a_string(io->tipo));
+    
+}
 void enviar_desalojo_compactacion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
     pthread_mutex_lock(&mtx_cpus);
     enviar_interrupcion(cpu,DESALOJAR_POR_COMPACTACION);
     pthread_mutex_unlock(&mtx_cpus);
 }
-void enviar_desalojo_corrupcion(void* arg){
+void enviar_desalojo_corrupcion(void* arg){ //envia solo aquellas que tenga un proceso vinculado
     t_cpu *cpu = (t_cpu*)arg;
-    pthread_mutex_lock(&mtx_cpus);
-    cpu->estado = OCUPADO; // La aislamos para que no reciba más procesos
+    
+    if(cpu->estado==LIBRE) cpu->estado = OCUPADO; // Las libres la aislamos para que no reciba más procesos teniendo o no procesos
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
-    pthread_mutex_unlock(&mtx_cpus);
 }
 
 

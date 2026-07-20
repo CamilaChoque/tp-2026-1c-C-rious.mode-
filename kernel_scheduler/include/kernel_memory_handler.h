@@ -5,6 +5,7 @@
 #include "../include/config_kernel_scheduler.h" 
 
 void *atender_memoria(void *arg);
+void enviar_desalojo_io(void* arg);
 void enviar_desalojo_compactacion(void* arg);
 void enviar_desalojo_corrupcion(void* arg);
 void evaluar_el_siguiente_desuspendido();
