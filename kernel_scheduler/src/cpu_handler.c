@@ -491,9 +491,9 @@ void *atender_cpu(void *arg)
 
                 //se hace aqui por la cpu constantemente ira mandandonos este opcode y es la manera de poder analizar si se estan desalojando todas. NO analizamos esto en PRAY xq solo recibimos el mensaje una vez
                 pthread_mutex_lock(&mtx_cpus);
-                int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
-                log_debug(logger,"liberados %d",estan_libres);
+                int estan_desalojadas = list_count_satisfying(cpus_conectadas,esta_ocupada_cpu);
                 int cpus_totales = list_size(cpus_conectadas);
+                log_debug(logger,"Desalojados %d de %d",estan_desalojadas,cpus_totales);
                 pthread_mutex_unlock(&mtx_cpus);
                 //if( estan_libres == cpus_totales){
                     liberar_procesos(fin_por_bsod);
