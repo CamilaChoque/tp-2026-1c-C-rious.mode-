@@ -487,8 +487,7 @@ void *atender_cpu(void *arg)
                     queue_push(cola_desalojados_corrupcion,proceso);
                     pthread_mutex_unlock(&mtx_desalojados_corrupcion);
                 }
-
-                liberar_cpu(cpu_actual);
+                designar_como_desalojada(cpu_actual);
 
                 //se hace aqui por la cpu constantemente ira mandandonos este opcode y es la manera de poder analizar si se estan desalojando todas. NO analizamos esto en PRAY xq solo recibimos el mensaje una vez
                 pthread_mutex_lock(&mtx_cpus);
