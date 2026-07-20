@@ -155,6 +155,15 @@ void *atender_memoria(void *arg)
                 list_iterate(cpus_conectadas, enviar_desalojo_corrupcion);
                 bool no_hay_ocupados = list_all_satisfy(cpus_conectadas,esta_disponible_cpu);
                 pthread_mutex_unlock(&mtx_cpus);
+
+                if (no_hay_ocupados) { // Si no había ninguna otra CPU ejecutando nada, entonces validamos
+                    log_error(logger,"Cierre forzoso por PRAY. Apagando kernel");
+                    liberar_procesos(fin_por_bsod);
+                    exit(EXIT_FAILURE); //finalizamos KS
+                }else{
+                    // Si había CPUs activas, les mandamos el desalojo por red
+                    list_iterate(cpu_ocupadas, enviar_desalojo_corrupcion);
+                }
                 /*pthread_mutex_lock(&mtx_cpus);
                 t_list *cpu_ocupadas = list_filter(cpus_conectadas,esta_ocupada_cpu); //filtramos cpu que estan ocupadas y que no hayan causado compactacion
                 bool no_hay_ocupados = list_size(cpu_ocupadas) == 0;
@@ -277,10 +286,10 @@ void enviar_desalojo_compactacion(void* arg){
     enviar_interrupcion(cpu,DESALOJAR_POR_COMPACTACION);
     pthread_mutex_unlock(&mtx_cpus);
 }
-void enviar_desalojo_corrupcion(void* arg){
+void enviar_desalojo_corrupcion(void* arg){ //envia solo aquellas que tenga un proceso vinculado
     t_cpu *cpu = (t_cpu*)arg;
     pthread_mutex_lock(&mtx_cpus);
-    cpu->estado = OCUPADO; // La aislamos para que no reciba más procesos
+    //cpu->estado = OCUPADO; // La aislamos para que no reciba más procesos
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
     pthread_mutex_unlock(&mtx_cpus);
 }
