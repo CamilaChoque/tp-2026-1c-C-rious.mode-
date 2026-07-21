@@ -14,6 +14,8 @@ t_cxt_memoria *recv_cxt_mem_free(int socket_cliente);
 t_cxt_sleep *recv_contexto_sleep(int socket_cliente);
 t_cxt_init *recv_contexto_init(int socket_cliente);
 t_pcb *atender_syscall_mutex(void(*aplicar_mutex)(t_mutex*),t_cpu *cpu_actual,op_code operacion_pedida); //solo aplicable para create y unlock del mutex
+extern bool hay_corrupcion;
+extern pthread_mutex_t mutex_corrupcion;
 
 
 #endif

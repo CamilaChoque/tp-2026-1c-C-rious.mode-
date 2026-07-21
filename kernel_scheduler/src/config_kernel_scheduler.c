@@ -20,6 +20,7 @@ char* queue_preemption;
 int rr_quantum;
 int suspension_timeout;
 int cpus_liberadas_por_compactacion;
+bool hay_corrupcion=false;
 
 int cantidad_de_colas = 1;
 uint32_t pid_global=0;
@@ -47,6 +48,8 @@ pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
 pthread_mutex_t mtx_los_evaluados;
 
+pthread_mutex_t mutex_corrupcion;
+
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
 pthread_mutex_t mtx_interrupcion;
@@ -61,9 +64,9 @@ sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
 sem_t sem_proceso_creado;
 
-t_config *obtener_config()
+t_config *obtener_config(char* archivo_config)
 {
-    config = config_create("kernel_scheduler.config");
+    config = config_create(archivo_config);
 
     if (config == NULL)
     {
@@ -90,7 +93,7 @@ t_log *iniciar_logger(void)
 {
     t_log *nuevo_log;
 
-    nuevo_log = log_create("./kernel.log", "KERNEL", true, log_level);
+    nuevo_log = log_create("kernel.log", "KERNEL", true, log_level);
 
     if (nuevo_log == NULL)
     {
@@ -145,9 +148,9 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
 }
 
 
-void inicializar(char* path_proceso_inicial)
+void inicializar(char* config, char* path_proceso_inicial)
 {
-    obtener_config();
+    obtener_config(config);
     logger = iniciar_logger();
     if (logger == NULL)
     {
@@ -239,6 +242,7 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
     pthread_mutex_init(&mtx_socket_memoria, NULL);
     pthread_mutex_init(&mtx_los_evaluados, NULL);
+    pthread_mutex_init(&mutex_corrupcion, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);
