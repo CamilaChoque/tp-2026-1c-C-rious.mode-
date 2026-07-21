@@ -107,8 +107,8 @@ t_paquete *ejecutar_sleep(char *tiempo)
  */
 t_paquete *pedir_syscall_io(char *registro_direccion_logica, char *registro_size, op_code codigo_syscall_io)
 {
-    uint32_t reg_direccion_log = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_direccion_logica));
-    uint32_t reg_size = obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_size));
+    uint32_t reg_direccion_log = (uint32_t) obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_direccion_logica));
+    uint32_t reg_size = (uint32_t) obtener_valor_de_registro(obtener_cod_registros_desde_string(registro_size));
 
     int resultado_traduccion = mmu_traducir(reg_direccion_log, (size_t) reg_size);
 
