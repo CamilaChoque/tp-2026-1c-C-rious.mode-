@@ -94,7 +94,7 @@ void mutex_unlock(t_mutex* pedido){
         bool no_hay_bloqueados = queue_is_empty(mutex_requerido->bloqueados);
         if(no_hay_bloqueados){
             pthread_mutex_lock(&mutex_requerido->proceso_actual->mtx_pcb);
-            log_info(logger, "## (%d) Libera el mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
+            log_info(logger, "## (%d) Libera el Mutex %s", mutex_requerido->proceso_actual->pid, mutex_requerido->nombre);
             pthread_mutex_unlock(&mutex_requerido->proceso_actual->mtx_pcb);
 
             mutex_requerido->habilitado=true;
@@ -104,6 +104,10 @@ void mutex_unlock(t_mutex* pedido){
             
             t_pcb *proceso_actual_del_mutex = mutex_requerido->proceso_actual;
             if(proceso_actual_del_mutex!=NULL){
+
+                pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);
+                lof_info(logger, "## (%d) Libera el Mutex %s", proceso_actual_del_mutex->pid,mutex_requerido->nombre);
+
                 pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);
                 bool proc_cambio_prioridad_antes = proceso_actual_del_mutex->prioridad_original_reservada != -1;
                 pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);

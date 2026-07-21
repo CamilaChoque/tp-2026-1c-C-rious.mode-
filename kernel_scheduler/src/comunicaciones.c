@@ -48,12 +48,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
         return;
     }
 
-    // pthread_mutex_lock(&mtx_ios);           
-    // bool esta_libre = io_pedida->estado==LIBRE;                            
-    // pthread_mutex_unlock(&mtx_ios);
-
     if (io_pedida->estado == LIBRE){
-        // pthread_mutex_lock(&mtx_ios);
         io_pedida->proceso_actual = proceso;
         proceso->consumiendo_io=true;
         io_pedida->estado = OCUPADO;
