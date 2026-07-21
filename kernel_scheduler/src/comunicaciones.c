@@ -197,9 +197,9 @@ void enviar_pid(t_cpu *cpu_disponible, uint32_t pid)
     
     agregar_uint32_a_buffer(paquete->buffer, pid);
 
-    pthread_mutex_lock(&cpu_actual->mtx_cpu);
-    int socket_cpu = cpu_disponible->socket
-    pthread_mutex_unlock(&cpu_actual->mtx_cpu);
+    pthread_mutex_lock(&cpu_disponible->mtx_cpu);
+    int socket_cpu = cpu_disponible->socket;
+    pthread_mutex_unlock(&cpu_disponible->mtx_cpu);
 
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);

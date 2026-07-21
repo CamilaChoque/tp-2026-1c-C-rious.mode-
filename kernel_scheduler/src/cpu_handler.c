@@ -722,7 +722,7 @@ t_pcb *atender_syscall_mutex(void(*aplicar_mutex)(t_mutex*),t_cpu *cpu_actual,op
     
     pthread_mutex_lock(&cpu_actual->mtx_cpu);
     bool cpu_coincide = (cpu_actual->proceso_actual == proceso_obtenido);
-    pthread_mutex_unlock(&cpu_actual->mtx_cpu;
+    pthread_mutex_unlock(&cpu_actual->mtx_cpu);
 
     if(proceso_obtenido!=NULL && cpu_coincide){
         pthread_mutex_lock(&proceso_obtenido->mtx_pcb);

@@ -128,10 +128,10 @@ void *atender_memoria(void *arg)
                 pthread_mutex_lock(&mtx_cpus);
                 t_cpu *cpu_obtenido = (t_cpu*)list_find(cpus_conectadas,es_causante_compactacion);
                 
-                pthread_mutex_lock(&cpu_causante->mtx_cpu);
+                pthread_mutex_lock(&cpu_obtenido->mtx_cpu);
                 if(cpu_obtenido!=NULL && cpu_obtenido->proceso_actual!=NULL){
                     cpu_obtenido->causante_compactacion=false;
-                    pthread_mutex_unlock(&cpu_causante->mtx_cpu);
+                    pthread_mutex_unlock(&cpu_obtenido->mtx_cpu);
 
                     pthread_mutex_lock(&cpu_obtenido->proceso_actual->mtx_pcb);
                     uint32_t pid_aux = cpu_obtenido->proceso_actual->pid;
@@ -141,7 +141,7 @@ void *atender_memoria(void *arg)
 
                 }else{
                     log_warning(logger,"Ninguna cpu está ocupado ó la cpu no posee un proceso vinculado");
-                    pthread_mutex_unlock(&cpu_causante->mtx_cpu);
+                    pthread_mutex_unlock(&cpu_obtenido->mtx_cpu);
                 }
                 pthread_mutex_unlock(&mtx_cpus);
                 sem_post(&sem_permitir_planificacion_LP);
