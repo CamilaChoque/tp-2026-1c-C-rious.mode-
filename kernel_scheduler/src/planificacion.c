@@ -410,11 +410,13 @@ void buscar_peor_prioridad_CMN(void* elemento)
     pthread_mutex_lock(&cpu->mtx_cpu);
     if(cpu->estado == OCUPADO && cpu->proceso_actual != NULL)
     {
+        pthread_mutex_lock(&mtx_peor_prioridad);
         if(cpu->proceso_actual->prioridad_actual > peor_prioridad_vista)
         {
             peor_prioridad_vista = cpu->proceso_actual->prioridad_actual;
             cpu_candidata_desalojo = cpu;
         }
+        pthread_mutex_unlock(&mtx_peor_prioridad);
     }
     pthread_mutex_unlock(&cpu->mtx_cpu);
 }
@@ -427,17 +429,19 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
         return;
     }
 
-    pthread_mutex_lock(&mtx_cpus);
+    cpu_candidata_desalojo = NULL; //es global
+    
 
-    cpu_candidata_desalojo = NULL;
+    pthread_mutex_lock(&mtx_peor_prioridad);
     peor_prioridad_vista = proceso_entrante->prioridad_actual;
+    pthread_mutex_unlock(&mtx_peor_prioridad);
 
-    list_iterate(cpus_conectadas, buscar_peor_prioridad_CMN);
+    pthread_mutex_lock(&mtx_cpus);
+    list_iterate(cpus_conectadas, buscar_peor_prioridad_CMN); //recorrer todas las CPUs y ninguna tenía peor prioridad que el proceso entrante
 
-    pthread_mutex_lock(&cpu_candidata_desalojo->mtx_cpu);
     if(cpu_candidata_desalojo != NULL)
     {
-    
+        pthread_mutex_lock(&cpu_candidata_desalojo->mtx_cpu);
         t_pcb* proceso_desalojado = cpu_candidata_desalojo->proceso_actual;
         pthread_mutex_lock(&proceso_desalojado->mtx_pcb);
         uint32_t pid_del_desalojado = proceso_desalojado->pid;
@@ -458,10 +462,11 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
         cancelar_quantum(cpu_candidata_desalojo);
 
         enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
-    
+        pthread_mutex_unlock(&cpu_candidata_desalojo->mtx_cpu);
         // liberar_cpu(cpu_candidata_desalojo);
     }
-    pthread_mutex_unlock(&cpu_candidata_desalojo->mtx_cpu);
+    pthread_mutex_unlock(&mtx_cpus);
+    
 }
 
 estados_t cambiar_estado(t_pcb* proceso, estados_t nuevo_estado)

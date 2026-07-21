@@ -47,7 +47,7 @@ pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
 pthread_mutex_t mtx_los_evaluados;
-
+pthread_mutex_t mtx_peor_prioridad;
 pthread_mutex_t mutex_corrupcion;
 
 pthread_mutex_t mtx_cpus;
@@ -243,6 +243,8 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_socket_memoria, NULL);
     pthread_mutex_init(&mtx_los_evaluados, NULL);
     pthread_mutex_init(&mutex_corrupcion, NULL);
+    pthread_mutex_init(&mtx_peor_prioridad, NULL);
+    
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);
@@ -278,6 +280,8 @@ void liberar_mutex(){
     pthread_mutex_destroy(&mtx_pid_nuevo);
     pthread_mutex_destroy(&mtx_socket_memoria);
     pthread_mutex_destroy(&mtx_los_evaluados);
+    pthread_mutex_destroy(&mtx_peor_prioridad);
+    
 }
 
 void liberar_configuraciones(){

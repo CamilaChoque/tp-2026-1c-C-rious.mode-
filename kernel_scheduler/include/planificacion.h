@@ -5,7 +5,6 @@
 #include "comunicaciones.h"
 
 
-
 void resolver_bloqueo();
 void planificador_largo_plazo();
 void planificador_corto_plazo();
