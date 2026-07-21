@@ -288,7 +288,7 @@ t_paquete *ejecutar_jnz(char *registro, char *nuevo_pc)
 t_paquete *ejecutar_copy_mem(char *registro_size)
 {
     t_cod_registro reg_size_cod = obtener_cod_registros_desde_string(registro_size);
-    uint32_t bytes_a_copiar = obtener_valor_de_registro(reg_size_cod);
+    uint32_t bytes_a_copiar = (uint32_t) obtener_valor_de_registro(reg_size_cod);
     
     uint32_t dir_logica_origen = g_registros_cpu->SI;
     uint32_t dir_logica_destino = g_registros_cpu->DI;
