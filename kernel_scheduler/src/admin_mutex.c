@@ -105,8 +105,8 @@ void mutex_unlock(t_mutex* pedido){
             t_pcb *proceso_actual_del_mutex = mutex_requerido->proceso_actual;
             if(proceso_actual_del_mutex!=NULL){
 
-                pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);
-                lof_info(logger, "## (%d) Libera el Mutex %s", proceso_actual_del_mutex->pid,mutex_requerido->nombre);
+                pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);         
+                log_info(logger, "## (%d) Libera el Mutex %s", proceso_actual_del_mutex->pid,mutex_requerido->nombre);
                 pthread_mutex_unlock(&proceso_actual_del_mutex->mtx_pcb);
 
                 pthread_mutex_lock(&proceso_actual_del_mutex->mtx_pcb);
