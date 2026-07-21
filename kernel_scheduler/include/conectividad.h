@@ -12,7 +12,7 @@ void *atender_cliente(void *arg);
 
 void aceptar_conexion(int socket_cliente);
 void cerrar_socket_io(void* arg);
-void cerrar_socket_cpu(void* arg);
+void cerrar_socket_cpu(void* arg); //tiene cpu->mtx integrada
 
 
 

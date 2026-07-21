@@ -102,9 +102,9 @@ void ejecutar_RR(t_pcb* pcb)
     //pthread_create(&(h_nuevo), NULL, contador_quantum, (void*)cpu);
     if (pthread_create(&h_nuevo, NULL, contador_quantum, (void*)cpu) == 0) {
         pthread_detach(h_nuevo);
-        pthread_mutex_lock(&mtx_cpus);
+        pthread_mutex_lock(&cpu->mtx_cpu);
         cpu->h_quantum=h_nuevo;
-        pthread_mutex_unlock(&mtx_cpus);
+        pthread_mutex_unlock(&cpu->mtx_cpu);
     }
 
     
@@ -117,10 +117,10 @@ void pasar_a_exec(t_pcb* proceso, t_cpu* cpu_disponible){
     //el semaforo de cpu libres se desconto antes por el planif de corto plazo -> aca no descontamos la cant de cpus libres
         if(proceso!=NULL){
 
-            pthread_mutex_lock(&mtx_cpus);
+            pthread_mutex_lock(&cpu_disponible->mtx_cpu);
             cpu_disponible->estado=OCUPADO;
             cpu_disponible->proceso_actual = proceso;
-            pthread_mutex_unlock(&mtx_cpus);
+            pthread_mutex_unlock(&cpu_disponible->mtx_cpu);
             
             pthread_mutex_lock(&mtx_exec);
             list_add(l_exec,proceso);
@@ -280,13 +280,13 @@ void* contador_quantum(void* arg){
     pthread_t mi_id = pthread_self();
 
 
-    pthread_mutex_lock(&mtx_cpus);
+    pthread_mutex_lock(&cpu_trabajando->mtx_cpu);
     if(cpu_trabajando->proceso_actual == NULL) {
-        pthread_mutex_unlock(&mtx_cpus);
+        pthread_mutex_unlock(&cpu_trabajando->mtx_cpu);
         return NULL;
     }
     uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
-    pthread_mutex_unlock(&mtx_cpus);
+    pthread_mutex_unlock(&cpu_trabajando->mtx_cpu);
 
     /*pthread_mutex_lock(&mtx_cpus);
     uint32_t pid_al_iniciar = cpu_trabajando->proceso_actual->pid;
@@ -294,7 +294,7 @@ void* contador_quantum(void* arg){
 
     usleep(rr_quantum*1000); //usleep: entiende microsegundos
     
-    pthread_mutex_lock(&mtx_cpus);
+    pthread_mutex_lock(&cpu_trabajando->mtx_cpu);
 
     /*if(cpu_trabajando->proceso_actual != NULL && cpu_trabajando->h_quantum==mi_id) //corroboramos que el hilo siga vivo a estas instancias (si son diferentes es porque h_quantum es cero -> murio alguien la cancelo)
     {
@@ -312,7 +312,7 @@ void* contador_quantum(void* arg){
         enviar_interrupcion(cpu_trabajando, DESALOJAR_FIN_QUANTUM);
         cpu_trabajando->h_quantum = 0;
     }
-    pthread_mutex_unlock(&mtx_cpus);
+    pthread_mutex_unlock(&cpu_trabajando->mtx_cpu);
     //free(cpu_trabajando); si se libera la lista tendra un espacio liberado
     return NULL; //xq; como es un puntero que apunta a cualquier cosa debe retornar algo
 }
@@ -407,7 +407,7 @@ t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el 
 void buscar_peor_prioridad_CMN(void* elemento)
 {
     t_cpu* cpu = (t_cpu*)elemento;
-
+    pthread_mutex_lock(&cpu->mtx_cpu);
     if(cpu->estado == OCUPADO && cpu->proceso_actual != NULL)
     {
         if(cpu->proceso_actual->prioridad_actual > peor_prioridad_vista)
@@ -416,6 +416,7 @@ void buscar_peor_prioridad_CMN(void* elemento)
             cpu_candidata_desalojo = cpu;
         }
     }
+    pthread_mutex_unlock(&cpu->mtx_cpu);
 }
 
 

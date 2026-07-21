@@ -83,6 +83,6 @@ void liberar_configuraciones();
 void liberar_estructuras();
 
 void destruir_mutex_particular(void *arg);
-void destruir_cpu_particular(void *arg);
+void destruir_cpu_particular(void *arg); //tiene cpu->mtx integrada
 void destruir_io_particular(void *arg);
 #endif

@@ -16,12 +16,18 @@
 
 bool esta_disponible_cpu(void* arg){
     t_cpu* cpu = (t_cpu*)arg;
-    return cpu->estado==LIBRE;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool disponibilidad = cpu->estado==LIBRE;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return disponibilidad;
 }
 
 bool esta_ocupada_cpu(void* arg){
     t_cpu* cpu = (t_cpu*)arg;
-    return cpu->estado==OCUPADO;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool disponibilidad = cpu->estado==OCUPADO;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return disponibilidad;
 }
 
 
@@ -117,22 +123,33 @@ bool por_pid(void* arg1,void* arg2){
 bool por_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     int socket_buscado = *(int*)arg2;
-    return cpu->socket==socket_buscado;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool coincidencia = cpu->socket==socket_buscado;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return coincidencia;
 }
 
 bool por_pid_en_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     uint32_t pid_buscado = *(uint32_t*)arg2;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
     if (cpu->proceso_actual == NULL) { // si no tiene proceso
+        pthread_mutex_unlock(&(cpu->mtx_cpu));
         return false; 
     }
-    return cpu->proceso_actual->pid==pid_buscado;
+    bool coincidencia = cpu->proceso_actual->pid==pid_buscado;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return coincidencia;
 }
 
 bool por_estado_en_cpu(void* arg1,void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     disponibilidad state = *(disponibilidad*)arg2;
-    return cpu->estado==state;
+
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool disponibilidad = cpu->estado==state;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return disponibilidad;
 }
 
 bool por_io(void* arg1, void* arg2){
@@ -209,12 +226,16 @@ void* max_time_suspension(void* a, void* b) {
 
 
 bool cpu_ocupada_no_causante(void* arg){ 
-    t_cpu *cpu = (t_cpu*)arg;
-    return cpu->estado==OCUPADO && !es_causante_compactacion(cpu);
+    t_cpu *cpu = (t_cpu*)arg; 
+    return esta_ocupada_cpu(cpu) && !es_causante_compactacion(cpu);
 }
 bool es_causante_compactacion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
-    return cpu->causante_compactacion;
+
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool es_causante = cpu->causante_compactacion;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return es_causante;
 }
 
 void fin_por_bsod(void* arg){
