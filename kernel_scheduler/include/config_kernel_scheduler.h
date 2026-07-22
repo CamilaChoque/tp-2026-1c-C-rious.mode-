@@ -60,6 +60,8 @@ extern pthread_mutex_t* mtx_colas_ready;
 extern pthread_mutex_t* mtx_colas_desalojados;
 extern pthread_mutex_t mtx_socket_memoria;
 extern pthread_mutex_t mtx_los_evaluados;
+extern pthread_mutex_t mtx_peor_prioridad;
+
 
 extern sem_t sem_hay_cpus_libre;
 extern sem_t sem_hay_proceso_ready;
@@ -83,6 +85,6 @@ void liberar_configuraciones();
 void liberar_estructuras();
 
 void destruir_mutex_particular(void *arg);
-void destruir_cpu_particular(void *arg);
+void destruir_cpu_particular(void *arg); //tiene cpu->mtx integrada
 void destruir_io_particular(void *arg);
 #endif
