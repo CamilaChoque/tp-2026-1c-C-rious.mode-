@@ -5,16 +5,43 @@ int mmu_traducir(uint32_t direccion_logica, size_t tam_a_operar)
     int num_segmento = direccion_logica / g_tam_max_segmento;
     int desplazamiento = direccion_logica % g_tam_max_segmento;
 
-    t_segmento *seg = buscar_segmento_en_tabla(g_contexto->tabla_segmentos->segmentos, num_segmento);
+    pthread_mutex_lock(&g_mx_logg);
+    log_debug(logger, "## PID: %d - Traduciendo: Segmento %d Desplazamiento %d", g_pid_en_ejecucion, num_segmento, desplazamiento);
+    pthread_mutex_unlock(&g_mx_logg);
 
-    if (seg == NULL || desplazamiento + tam_a_operar > seg->limite) {
+    t_segmento *seg = buscar_segmento_en_tabla(g_contexto->tabla_segmentos->segmentos, num_segmento);
+    
+    if (seg == NULL) {
+        pthread_mutex_lock(&g_mx_logg);
+        log_error(logger, "## PID: %d - Error: Segmentation Fault (SEG_FAULT) - Segmento no existe", g_pid_en_ejecucion);
+        pthread_mutex_unlock(&g_mx_logg);
+        return -1;
+    }
+    
+    uint32_t dir_fisica_inicio = seg->base + desplazamiento;
+    uint32_t ultimo_byte_operado = dir_fisica_inicio + tam_a_operar - 1;
+
+    if (ultimo_byte_operado > seg->limite) {
         pthread_mutex_lock(&g_mx_logg);
         log_error(logger, "## PID: %d - Error: Segmentation Fault (SEG_FAULT)", g_pid_en_ejecucion);
+        log_debug(logger, "## PID: %d - Intento de operar hasta el byte físico %u pero el límite es %u", 
+                  g_pid_en_ejecucion, ultimo_byte_operado, seg->limite);
         pthread_mutex_unlock(&g_mx_logg);
         return -1; 
     }
 
-    return (int)seg->base + desplazamiento;
+    uint32_t tam_real_segmento = (seg->limite - seg->base) + 1;
+
+    pthread_mutex_lock(&g_mx_logg);
+    log_debug(logger, "## PID: %d - Segmento %d encontrado - Base: %d - Limite: %d",
+              g_pid_en_ejecucion, num_segmento, seg->base, seg->limite);
+    log_debug(logger, "## PID: %d - Tamaño del Segmento: %u bytes",
+              g_pid_en_ejecucion, tam_real_segmento);
+    log_debug(logger, "## PID: %d - Dirección Física Obtenida: %u (operará bytes %u a %u)",
+              g_pid_en_ejecucion, dir_fisica_inicio, dir_fisica_inicio, ultimo_byte_operado);
+    pthread_mutex_unlock(&g_mx_logg);
+
+    return (int)dir_fisica_inicio;
 }
 
 t_list *dividir_solicitudes_a_sticks(size_t tamaño_total, uint32_t num_segmento, uint32_t desplazamiento)
