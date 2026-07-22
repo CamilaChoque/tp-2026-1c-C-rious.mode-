@@ -201,7 +201,7 @@ void inicializar(char* config, char* path_proceso_inicial)
 
     inicializar_mutex();
     inicializar_semaforos();
-    // log_info(logger, "Servidor listo para recibir clientes");
+    log_debug(logger, "Servidor listo para recibir clientes");
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
     

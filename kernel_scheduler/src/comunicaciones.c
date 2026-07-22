@@ -197,9 +197,10 @@ void enviar_pid(t_cpu *cpu_disponible, uint32_t pid)
 
 void enviar_interrupcion(t_cpu *cpu, op_code operacion)
 {
-    t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
     if(cpu->proceso_actual!=NULL){
+        t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
+        paquete->buffer = crear_buffer(sizeof(uint32_t));
+        
         agregar_uint32_a_buffer(paquete->buffer, cpu->proceso_actual->pid);
         enviar_paquete(paquete, cpu->socket);
         eliminar_paquete(paquete);

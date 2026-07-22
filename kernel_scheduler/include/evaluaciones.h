@@ -22,7 +22,6 @@ bool por_cpu(void* arg1,void* arg2);
 bool por_pid_en_cpu(void* arg1, void* arg2);
 bool por_estado_en_cpu(void* arg1,void* arg2);
 bool por_io_id(void* arg1, void* arg2);
-bool cpu_desalojada_o_sin_proceso(void* arg);
 
 t_list* filtrar_misma_prioridad(t_list* l_susp_ready, uint8_t prioridad);
 void* el_de_mayor_prioridad(void* a, void* b);

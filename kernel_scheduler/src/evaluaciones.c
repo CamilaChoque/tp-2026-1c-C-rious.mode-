@@ -129,11 +129,6 @@ bool por_pid_en_cpu(void* arg1, void* arg2){
     return cpu->proceso_actual->pid==pid_buscado;
 }
 
-bool cpu_desalojada_o_sin_proceso(void* arg){
-    t_cpu* cpu = (t_cpu*)arg;
-    return cpu->proceso_actual == NULL;
-}
-
 
 bool por_estado_en_cpu(void* arg1,void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
