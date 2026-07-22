@@ -306,7 +306,7 @@ void enviar_desalojo_corrupcion(void* arg){ //envia solo aquellas que tenga un p
     
     if(cpu->proceso_actual != NULL){
         if(cpu->estado==LIBRE) cpu->estado = OCUPADO; // Las libres la aislamos para que no reciba más procesos teniendo o no procesos
-    enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
+        enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
     }else{
         cpu->estado = OCUPADO;
     }

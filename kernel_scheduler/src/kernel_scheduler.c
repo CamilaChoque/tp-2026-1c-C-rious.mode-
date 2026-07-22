@@ -38,7 +38,7 @@ int main(int argc, char *argv[])
 
         if (socket_cliente != -1)
         {
-            log_info(logger, "Nueva conexión recibida en socket: %d", socket_cliente);
+            // log_info(logger, "Nueva conexión recibida en socket: %d", socket_cliente);
             aceptar_conexion(socket_cliente);
         }
         

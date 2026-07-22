@@ -103,7 +103,7 @@ void enviar_instruccion_handler(cpu_t* cpu, t_buffer *buffer)
 
     char *instruccion = list_get(pcb->instrucciones, pc);
     pthread_mutex_unlock(&mutex_procesos);
-    log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
+    // log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instruccion);
     if(instruccion!=NULL){
         uint32_t len = strlen(instruccion);   
         t_buffer *buffer_envio = crear_buffer(sizeof(uint32_t) + len);
