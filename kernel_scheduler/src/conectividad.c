@@ -49,15 +49,16 @@ void *atender_cliente(void *arg)
             sem_post(&sem_hay_cpus_libre);
 
             log_info(logger, "## CPU %d Conectada", id_cpu);
-            op_code saludo = HANDSHAKE_OK;
             
-            send(socket_cliente,&saludo,sizeof(op_code),0);   
 
             int *socket_cpu_hilo = malloc(sizeof(int));
             *socket_cpu_hilo = socket_cliente;
             pthread_t hilo_cpu;
             pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
             pthread_detach(hilo_cpu);
+            
+            op_code saludo = HANDSHAKE_OK;
+            send(socket_cliente,&saludo,sizeof(op_code),0);   
             
             return NULL;
         }
@@ -80,11 +81,13 @@ void *atender_cliente(void *arg)
 
             log_info(logger, "## IO %s Conectada", cod_op_a_string(tipo_io));
 
-            op_code saludo = HANDSHAKE_OK;
-            send(socket_cliente,&saludo,sizeof(op_code),0);   
             pthread_t hilo_io;
             pthread_create(&hilo_io, NULL, atender_io, io);
             pthread_detach(hilo_io);
+
+            op_code saludo = HANDSHAKE_OK;
+            send(socket_cliente,&saludo,sizeof(op_code),0);   
+
             return NULL;
         }
         default:
