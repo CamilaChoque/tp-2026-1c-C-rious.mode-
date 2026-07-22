@@ -304,8 +304,12 @@ void enviar_desalojo_compactacion(void* arg){
 void enviar_desalojo_corrupcion(void* arg){ //envia solo aquellas que tenga un proceso vinculado
     t_cpu *cpu = (t_cpu*)arg;
     
-    if(cpu->estado==LIBRE) cpu->estado = OCUPADO; // Las libres la aislamos para que no reciba más procesos teniendo o no procesos
+    if(cpu->proceso_actual != NULL){
+        if(cpu->estado==LIBRE) cpu->estado = OCUPADO; // Las libres la aislamos para que no reciba más procesos teniendo o no procesos
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);
+    }else{
+        cpu->estado = OCUPADO;
+    }
 }
 
 
