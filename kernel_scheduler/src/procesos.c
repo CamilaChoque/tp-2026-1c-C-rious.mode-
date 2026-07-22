@@ -132,6 +132,20 @@ void liberar_procesos(void (*motivo)(void*)){
     list_clean_and_destroy_elements(l_susp_ready, motivo);
     pthread_mutex_unlock(&mtx_susp_ready);
 
+    pthread_mutex_lock(&mtx_mutex);
+    while(!list_is_empty(lista_global_mutex))
+    {
+        
+        t_mutex *un_mutex = list_remove(lista_global_mutex,0);
+        
+        queue_destroy_and_destroy_elements(un_mutex->bloqueados, motivo);
+        free(un_mutex->nombre);
+        free(un_mutex);
+    }
+    pthread_mutex_unlock(&mtx_mutex);
+    
+    
+
     pthread_mutex_lock(&mtx_desalojados_corrupcion);
     queue_clean_and_destroy_elements(cola_desalojados_corrupcion,motivo);
     pthread_mutex_unlock(&mtx_desalojados_corrupcion);
@@ -154,5 +168,6 @@ void liberar_procesos(void (*motivo)(void*)){
         pthread_mutex_destroy(&mtx_colas_desalojados[i]);
         i++;
     }
+
 }
 
