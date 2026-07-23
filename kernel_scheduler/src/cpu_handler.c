@@ -289,6 +289,7 @@ void *atender_cpu(void *arg)
                     pthread_mutex_unlock(&proceso->mtx_pcb);
                     enviar_KM(SYSCALL_STDOUT,contexto);
                     pasar_a_block(proceso);
+                    free(contexto); // faltaba esto para liberar lo reservado, pero no se si se hace en otra parte
                 }
 
                 liberar_cpu(cpu_actual);

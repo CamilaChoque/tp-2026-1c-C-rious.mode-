@@ -50,12 +50,18 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
 
     if (io_pedida->estado == LIBRE){
         io_pedida->proceso_actual = proceso;
+
+        pthread_mutex_lock(&proceso->mtx_pcb);
         proceso->consumiendo_io=true;
+        pthread_mutex_unlock(&proceso->mtx_pcb);
+
         io_pedida->estado = OCUPADO;
         pthread_mutex_unlock(&mtx_ios);
-        
+
+
         t_paquete *paquete = crear_paquete(operacion);
 
+        pthread_mutex_lock(&proceso->mtx_pcb);
         switch (operacion)
         {
             case IO_SLEEP:
@@ -88,17 +94,26 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             }
                 
             default:
+                pthread_mutex_unlock(&proceso->mtx_pcb);
                 log_warning(logger, "Operación invalida");
                 eliminar_paquete(paquete);
                 return;
         }
+
+        pthread_mutex_unlock(&proceso->mtx_pcb);
+
         enviar_paquete(paquete, io_pedida->socket_fd);
         eliminar_paquete(paquete);
     }
     else
     {
         pthread_mutex_unlock(&mtx_ios);
-        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",proceso->pid);
+        
+        pthread_mutex_lock(&proceso->mtx_pcb);
+        uint32_t pid_aux = proceso->pid;
+        pthread_mutex_unlock(&proceso->mtx_pcb);
+
+        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",pid_aux);
         return;
     }
 }

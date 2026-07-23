@@ -78,7 +78,9 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
         pthread_mutex_lock(&proceso_consumidor->mtx_pcb);
         log_debug(logger,"A restaurar proceso %d",proceso_consumidor->pid);
         
-        if(proceso_consumidor->consumiendo_io)proceso_consumidor->consumiendo_io = false;
+        if(proceso_consumidor->consumiendo_io){
+            proceso_consumidor->consumiendo_io = false;    
+        }
 
         if(proceso_consumidor->h_espera != 0){
             pthread_cancel(proceso_consumidor->h_espera);
