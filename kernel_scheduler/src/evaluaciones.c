@@ -142,6 +142,7 @@ bool por_pid_en_cpu(void* arg1, void* arg2){
     return coincidencia;
 }
 
+
 bool por_estado_en_cpu(void* arg1,void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     disponibilidad state = *(disponibilidad*)arg2;

@@ -48,12 +48,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
         return;
     }
 
-    // pthread_mutex_lock(&mtx_ios);           
-    // bool esta_libre = io_pedida->estado==LIBRE;                            
-    // pthread_mutex_unlock(&mtx_ios);
-
     if (io_pedida->estado == LIBRE){
-        // pthread_mutex_lock(&mtx_ios);
         io_pedida->proceso_actual = proceso;
         proceso->consumiendo_io=true;
         io_pedida->estado = OCUPADO;
@@ -207,9 +202,10 @@ void enviar_pid(t_cpu *cpu_disponible, uint32_t pid)
 
 void enviar_interrupcion(t_cpu *cpu, op_code operacion)
 {
-    t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
     if(cpu->proceso_actual!=NULL){
+        t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
+        paquete->buffer = crear_buffer(sizeof(uint32_t));
+        
         agregar_uint32_a_buffer(paquete->buffer, cpu->proceso_actual->pid);
         enviar_paquete(paquete, cpu->socket);
         eliminar_paquete(paquete);
