@@ -543,39 +543,46 @@ void *atender_cpu(void *arg)
     
     
     //preparamos datos para liberarlo
-    t_pcb *proceso_afectado=NULL;
+    // t_pcb *proceso_afectado=NULL;
     pthread_mutex_lock(&cpu_actual->mtx_cpu);
     bool cpu_con_proc_asignado = cpu_actual->proceso_actual != NULL;
+    uint32_t pid_afectado = 0;
+
     if(cpu_con_proc_asignado){ //Es un CPU que se esta desconectando teniendo un proceso asignado
-        uint32_t pid_afectado = cpu_actual->proceso_actual->pid;
+        pid_afectado = cpu_actual->proceso_actual->pid;
         cpu_actual->proceso_actual = NULL;
-        pthread_mutex_unlock(&cpu_actual->mtx_cpu);
 
-
+    }
+    pthread_mutex_unlock(&cpu_actual->mtx_cpu);
+    
+    if(cpu_con_proc_asignado){   
+        
         pthread_mutex_lock(&mtx_exec);
-        proceso_afectado= extraer_elemento(l_exec,por_pid,&pid_afectado);
+        t_pcb *proceso_afectado= extraer_elemento(l_exec,por_pid,&pid_afectado);
         pthread_mutex_unlock(&mtx_exec);
 
-        pasar_a_exit(proceso_afectado,"desconexión de cpu");
+        if(proceso_afectado != NULL){
+            pasar_a_exit(proceso_afectado,"desconexión de cpu");
+        }
         
     }else{ // Se desconectó una CPU estando libre
-        pthread_mutex_unlock(&cpu_actual->mtx_cpu);
+        // pthread_mutex_unlock(&cpu_actual->mtx_cpu);
         // Como esa CPU ya no debe existir --> decrementamos el semáforo de disponibles para el planif de corto plazo
         sem_wait(&sem_hay_cpus_libre);
     }
 
-    pthread_mutex_lock(&mtx_cpus);
-    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
-    pthread_mutex_unlock(&mtx_cpus);
-    if(cpu_desconectada!=NULL){
-        free(cpu_desconectada);
-        close(socket);
-    }else{
-        pthread_mutex_lock(&cpu_actual->mtx_cpu);
-        int socket = cpu_actual->socket;
-        pthread_mutex_unlock(&cpu_actual->mtx_cpu);
-        log_warning(logger,"La cpu %d no existe en la lista para liberarla",socket);
-    }
+    // pthread_mutex_lock(&mtx_cpus);
+    // t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
+    // pthread_mutex_unlock(&mtx_cpus);
+    // if(cpu_desconectada!=NULL){
+    //     free(cpu_desconectada);
+    //     close(socket);
+    // }else{
+    //     pthread_mutex_lock(&cpu_actual->mtx_cpu);
+    //     int socket = cpu_actual->socket;
+    //     pthread_mutex_unlock(&cpu_actual->mtx_cpu);
+    //     log_warning(logger,"La cpu %d no existe en la lista para liberarla",socket);
+    // }
 
     return NULL;
 }

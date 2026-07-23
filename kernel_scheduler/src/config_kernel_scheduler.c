@@ -345,13 +345,13 @@ void destruir_mutex_particular(void *arg){
 
 void destruir_cpu_particular(void *arg){
     t_cpu *cpu = (t_cpu *)arg;
-    pthread_mutex_lock(&cpu->mtx_cpu);
+    // pthread_mutex_lock(&cpu->mtx_cpu);
     if (cpu != NULL) {
-        cpu->proceso_actual = NULL;
+    // cpu->proceso_actual = NULL;
         pthread_mutex_destroy(&cpu->mtx_cpu);
         free(cpu);
     }
-    pthread_mutex_unlock(&cpu->mtx_cpu);
+    // pthread_mutex_unlock(&cpu->mtx_cpu);
 }
 
 void destruir_io_particular(void *arg){

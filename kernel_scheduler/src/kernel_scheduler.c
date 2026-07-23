@@ -61,6 +61,7 @@ void fin_programa(int valor){
     pthread_mutex_lock(&mtx_cpus);
     if (cpus_conectadas != NULL) list_iterate(cpus_conectadas, cerrar_socket_cpu);
     pthread_mutex_unlock(&mtx_cpus);
+    
     pthread_mutex_lock(&mtx_ios);
     if (ios_conectadas != NULL) list_iterate(ios_conectadas, cerrar_socket_io);
     pthread_mutex_unlock(&mtx_ios);
