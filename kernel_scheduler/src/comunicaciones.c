@@ -7,7 +7,7 @@
 
 void liberar_cpu(t_cpu *cpu_actual){
     if(cpu_actual!=NULL){
-        pthread_mutex_lock(&mtx_cpus);
+        pthread_mutex_lock(&cpu_actual->mtx_cpu);
         if(cpu_actual->proceso_actual != NULL){
             log_debug(logger,"cpu liberada por %d",cpu_actual->proceso_actual->pid);
         }else{
@@ -15,7 +15,7 @@ void liberar_cpu(t_cpu *cpu_actual){
         }
         cpu_actual->estado = LIBRE;
         cpu_actual->proceso_actual = NULL;
-        pthread_mutex_unlock(&mtx_cpus);
+        pthread_mutex_unlock(&cpu_actual->mtx_cpu);
 
         sem_post(&sem_hay_cpus_libre);
     }else{
@@ -25,13 +25,13 @@ void liberar_cpu(t_cpu *cpu_actual){
 
 void designar_como_desalojada(t_cpu *cpu_actual){
     if(cpu_actual!=NULL){
-        pthread_mutex_lock(&mtx_cpus);
+        pthread_mutex_lock(&cpu_actual->mtx_cpu);
         if(cpu_actual->proceso_actual != NULL){
             log_debug(logger,"cpu %d desalojada por bsdo",cpu_actual->socket);
         }
         cpu_actual->estado = OCUPADO; //desalojar la cpu significa marcala como ocupada para que no reciba más procesos
         cpu_actual->proceso_actual = NULL;
-        pthread_mutex_unlock(&mtx_cpus);
+        pthread_mutex_unlock(&cpu_actual->mtx_cpu);
     }else{
         log_warning(logger,"No se recibió ninguna cpu para desalojar");
     }
@@ -48,12 +48,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
         return;
     }
 
-    // pthread_mutex_lock(&mtx_ios);           
-    // bool esta_libre = io_pedida->estado==LIBRE;                            
-    // pthread_mutex_unlock(&mtx_ios);
-
     if (io_pedida->estado == LIBRE){
-        // pthread_mutex_lock(&mtx_ios);
         io_pedida->proceso_actual = proceso;
         proceso->consumiendo_io=true;
         io_pedida->estado = OCUPADO;
@@ -196,15 +191,21 @@ void enviar_pid(t_cpu *cpu_disponible, uint32_t pid)
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     
     agregar_uint32_a_buffer(paquete->buffer, pid);
-    enviar_paquete(paquete, cpu_disponible->socket);
+
+    pthread_mutex_lock(&cpu_disponible->mtx_cpu);
+    int socket_cpu = cpu_disponible->socket;
+    pthread_mutex_unlock(&cpu_disponible->mtx_cpu);
+
+    enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 }
 
 void enviar_interrupcion(t_cpu *cpu, op_code operacion)
 {
-    t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
     if(cpu->proceso_actual!=NULL){
+        t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
+        paquete->buffer = crear_buffer(sizeof(uint32_t));
+        
         agregar_uint32_a_buffer(paquete->buffer, cpu->proceso_actual->pid);
         enviar_paquete(paquete, cpu->socket);
         eliminar_paquete(paquete);

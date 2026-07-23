@@ -47,7 +47,7 @@ pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
 pthread_mutex_t mtx_los_evaluados;
-
+pthread_mutex_t mtx_peor_prioridad;
 pthread_mutex_t mutex_corrupcion;
 
 pthread_mutex_t mtx_cpus;
@@ -201,7 +201,7 @@ void inicializar(char* config, char* path_proceso_inicial)
 
     inicializar_mutex();
     inicializar_semaforos();
-    log_info(logger, "Servidor listo para recibir clientes");
+    log_debug(logger, "Servidor listo para recibir clientes");
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
     
@@ -243,6 +243,8 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_socket_memoria, NULL);
     pthread_mutex_init(&mtx_los_evaluados, NULL);
     pthread_mutex_init(&mutex_corrupcion, NULL);
+    pthread_mutex_init(&mtx_peor_prioridad, NULL);
+    
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);
@@ -278,6 +280,8 @@ void liberar_mutex(){
     pthread_mutex_destroy(&mtx_pid_nuevo);
     pthread_mutex_destroy(&mtx_socket_memoria);
     pthread_mutex_destroy(&mtx_los_evaluados);
+    pthread_mutex_destroy(&mtx_peor_prioridad);
+    
 }
 
 void liberar_configuraciones(){
@@ -341,11 +345,13 @@ void destruir_mutex_particular(void *arg){
 
 void destruir_cpu_particular(void *arg){
     t_cpu *cpu = (t_cpu *)arg;
+    pthread_mutex_lock(&cpu->mtx_cpu);
     if (cpu != NULL) {
         cpu->proceso_actual = NULL;
         pthread_mutex_destroy(&cpu->mtx_cpu);
         free(cpu);
     }
+    pthread_mutex_unlock(&cpu->mtx_cpu);
 }
 
 void destruir_io_particular(void *arg){
