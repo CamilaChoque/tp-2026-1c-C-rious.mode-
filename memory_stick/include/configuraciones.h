@@ -26,6 +26,7 @@ extern t_config *config;
 extern t_log *logger;
 extern int socket_kernel_memory;
 extern int socket_server_memory_stick;
+extern pthread_mutex_t g_mx_logg;
 
 void obtener_config(char *config_path);
 void iniciar_log();
