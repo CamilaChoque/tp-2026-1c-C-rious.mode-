@@ -22,7 +22,9 @@ void leer_datos(int socket)
     memcpy(datos, (char *)g_memory + direccion, len_lectura);
     pthread_mutex_unlock(&mx_memoria);
 
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "## Lectura de %d bytes", len_lectura);
+    pthread_mutex_unlock(&g_mx_logg);
 
     // Envio los datos leidos al cliente
     t_paquete *paquete = crear_paquete(DATOS_LEIDOS);
@@ -58,7 +60,9 @@ void escribir_datos(int socket)
     memcpy((char *)g_memory + direccion, data, len_escritura);
     pthread_mutex_unlock(&mx_memoria);
 
+    pthread_mutex_lock(&g_mx_logg);
     log_info(logger, "## Escritura de %d bytes", len_escritura);
+    pthread_mutex_unlock(&g_mx_logg);
 
     // Aviso al cliente que los datos fueron guardados
     t_paquete *paquete = crear_paquete(DATOS_ESCRITOS);

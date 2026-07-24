@@ -26,11 +26,25 @@ extern t_config *config;
 extern t_log *logger;
 extern int socket_kernel_memory;
 extern int socket_server_memory_stick;
+extern pthread_mutex_t g_mx_logg;
+
+typedef enum
+{
+    M_KERNEL_MEMORY,
+    M_CPU
+} t_cod_modulo_atencion;
+
+typedef struct
+{
+    t_cod_modulo_atencion modulo_atencion;
+    int *socket_atencion; 
+} t_modulo;
 
 void obtener_config(char *config_path);
 void iniciar_log();
 void conectar_kernel_memory();
 void finalizar();
 void sign_handler(int signum);
+char *cod_modulo_a_string(t_cod_modulo_atencion modulo);
 
 #endif
