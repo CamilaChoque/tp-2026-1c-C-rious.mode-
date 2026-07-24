@@ -53,6 +53,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
 
         pthread_mutex_lock(&proceso->mtx_pcb);
         proceso->consumiendo_io=true;
+        void *contexto_aux = proceso->contexto_io;
         pthread_mutex_unlock(&proceso->mtx_pcb);
 
         io_pedida->estado = OCUPADO;
@@ -61,18 +62,17 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
 
         t_paquete *paquete = crear_paquete(operacion);
 
-        pthread_mutex_lock(&proceso->mtx_pcb);
         switch (operacion)
         {
             case IO_SLEEP:
             {
                 paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
-                cargar_paquete_sleep(paquete, proceso->contexto_io);
+                cargar_paquete_sleep(paquete, contexto_aux);
                 break;
             }
             case IO_STDOUT:
             {
-                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso->contexto_io;
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)contexto_aux;
                 uint32_t tamanio = strlen(pedido->bytes) + 1;
 
                 uint32_t tamanio_buffer = sizeof(uint32_t)*2 + tamanio; //tamanio+pid //tamanio+pid
@@ -88,19 +88,16 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             case IO_STDIN:
             {
                 paquete->buffer = crear_buffer(sizeof(uint32_t) * 2); 
-                cargar_paquete_stdin(paquete, proceso->contexto_io);
+                cargar_paquete_stdin(paquete, contexto_aux);
                 //sem_wait(&sem_consumo_stdin);
                 break;
             }
                 
             default:
-                pthread_mutex_unlock(&proceso->mtx_pcb);
                 log_warning(logger, "Operación invalida");
                 eliminar_paquete(paquete);
                 return;
         }
-
-        pthread_mutex_unlock(&proceso->mtx_pcb);
 
         enviar_paquete(paquete, io_pedida->socket_fd);
         eliminar_paquete(paquete);

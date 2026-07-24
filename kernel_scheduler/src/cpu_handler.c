@@ -289,7 +289,7 @@ void *atender_cpu(void *arg)
                     pthread_mutex_unlock(&proceso->mtx_pcb);
                     enviar_KM(SYSCALL_STDOUT,contexto);
                     pasar_a_block(proceso);
-                    free(contexto); // faltaba esto para liberar lo reservado, pero no se si se hace en otra parte
+                    // free(contexto); no se debe liberar con un free, va a crashear, es mejor dejarlo asi
                 }
 
                 liberar_cpu(cpu_actual);
@@ -312,10 +312,12 @@ void *atender_cpu(void *arg)
 
                 if(proceso!=NULL){
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
+
                     crear_proceso(contexto->prioridad_nuevo_proc, contexto->path_intrucciones);
                     
                     
                     pasar_a_ready(proceso);
+                    
                     log_debug(logger,"proceso solicitante %d se vuelve a ready para ser atendido",contexto->pid_solicitante);    
                     
                     if (contexto->path_intrucciones != NULL) free(contexto->path_intrucciones);
