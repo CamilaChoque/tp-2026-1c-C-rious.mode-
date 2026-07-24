@@ -554,7 +554,6 @@ void *atender_cpu(void *arg)
     if(cpu_con_proc_asignado){ //Es un CPU que se esta desconectando teniendo un proceso asignado
         pid_afectado = cpu_actual->proceso_actual->pid;
         cpu_actual->proceso_actual = NULL;
-
     }
     pthread_mutex_unlock(&cpu_actual->mtx_cpu);
     
@@ -574,19 +573,20 @@ void *atender_cpu(void *arg)
         sem_wait(&sem_hay_cpus_libre);
     }
 
-    // pthread_mutex_lock(&mtx_cpus);
-    // t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
-    // pthread_mutex_unlock(&mtx_cpus);
-    // if(cpu_desconectada!=NULL){
-    //     free(cpu_desconectada);
-    //     close(socket);
-    // }else{
-    //     pthread_mutex_lock(&cpu_actual->mtx_cpu);
-    //     int socket = cpu_actual->socket;
-    //     pthread_mutex_unlock(&cpu_actual->mtx_cpu);
-    //     log_warning(logger,"La cpu %d no existe en la lista para liberarla",socket);
-    // }
+    pthread_mutex_lock(&mtx_cpus);
+    t_cpu* cpu_desconectada= extraer_elemento(cpus_conectadas,por_cpu,cpu_actual);
+    pthread_mutex_unlock(&mtx_cpus);
 
+    if(cpu_desconectada!=NULL){
+        if(cpu_desconectada->socket != -1){
+        close(cpu_desconectada->socket);
+        cpu_desconectada->socket = -1;
+        }
+        pthread_mutex_destroy(&cpu_desconectada->mtx_cpu);
+        free(cpu_desconectada);
+    }else{
+        log_warning(logger,"La cpu %d no existe en la lista para liberarla",socket);
+    }
     return NULL;
 }
 
