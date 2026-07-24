@@ -66,12 +66,26 @@ int main(int argc, char *argv[])
         // Espero multiples conexiones de CPUs y las atiendo en hilos separados
         pthread_t hilo_cpu;
         int socket_cpu = esperar_conexion(socket_server_memory_stick);
+
+        if(socket_cpu < 0)
+        {
+            pthread_mutex_lock(&g_mx_logg);
+            log_debug(logger, "Servidor Memory Stick: Deteniendo escucha por cierre de socket.");
+            log_error(logger, "Kernel Memory finalizo la conexión por corrupcion (Blue Screen Of Death)");
+            pthread_mutex_unlock(&g_mx_logg);
+            
+            break;
+        }
+
         pthread_mutex_lock(&g_mx_logg);
         log_debug(logger, "CPU conectado con socket %d", socket_cpu);
         pthread_mutex_unlock(&g_mx_logg);
         int *socket_cpu_ptr = malloc(sizeof(int));
         *socket_cpu_ptr = socket_cpu;
-        pthread_create(&hilo_cpu, NULL, (void *)atender_cpu, socket_cpu_ptr);
+        t_modulo *mod = malloc(sizeof(t_modulo));
+        mod->modulo_atencion = M_CPU;
+        mod->socket_atencion = socket_cpu_ptr;
+        pthread_create(&hilo_cpu, NULL, (void *)atender_cliente, (void *)mod);
         pthread_detach(hilo_cpu);
     }
 

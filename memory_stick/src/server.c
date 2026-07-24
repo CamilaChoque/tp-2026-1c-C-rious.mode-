@@ -15,12 +15,12 @@ void iniciar_servidor_memory_stick()
 
 /**
  * @brief Atiende a un CPU conectado
- * @param[in] socket_cpu Puntero al socket del CPU
+ * @param[in] modulo Puntero al t_modulo a atender
  */
-void atender_cpu(int *socket_cpu)
+void atender_cliente(void *modulo)
 {
-    int socket = *(int *)socket_cpu;
-    free(socket_cpu);
+    t_modulo *mod_atencion = (t_modulo *) modulo;
+    int socket = *(int *)mod_atencion->socket_atencion;
 
     op_code codigo_operacion;
 
@@ -56,10 +56,16 @@ void atender_cpu(int *socket_cpu)
             pthread_mutex_unlock(&g_mx_logg);
             break;
         case HANDSHAKE_ERROR:
+            char * cliente = cod_modulo_a_string(mod_atencion->modulo_atencion); 
             pthread_mutex_lock(&g_mx_logg);
-            log_info(logger, "CPU desconectada del socket %d", socket);
+            log_info(logger, "%s desconectado del socket %d", cliente, socket);
             pthread_mutex_unlock(&g_mx_logg);
+            // En caso de que se cierre el KM por corrupcion, cierro el servidor del memory stick
+            if(mod_atencion->modulo_atencion == M_KERNEL_MEMORY) close(socket_server_memory_stick);
             close(socket);
+            free(cliente);
+            free(mod_atencion->socket_atencion);
+            free(mod_atencion);
             return;
         default:
             pthread_mutex_lock(&g_mx_logg);

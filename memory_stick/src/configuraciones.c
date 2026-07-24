@@ -78,7 +78,10 @@ void conectar_kernel_memory()
     pthread_t hilo_km;
     int *socket_km_ptr = malloc(sizeof(int));
     *socket_km_ptr = socket_kernel_memory;
-    pthread_create(&hilo_km, NULL, (void *)atender_cpu, socket_km_ptr);
+    t_modulo *modulo = malloc(sizeof(t_modulo));
+    modulo->modulo_atencion = M_KERNEL_MEMORY;
+    modulo->socket_atencion = socket_km_ptr;
+    pthread_create(&hilo_km, NULL, (void *)atender_cliente, (void*)modulo);
     pthread_detach(hilo_km);
 }
 
@@ -107,4 +110,22 @@ void sign_handler(int signum)
     pthread_mutex_unlock(&g_mx_logg);
     finalizar();
     exit(0);
+}
+
+/**
+ * @brief Devuelve la descripción desde un código de módulo
+ * @param[in] modulo El codigo de módulo.
+ * @return Descripcion del módulo.
+ */
+char *cod_modulo_a_string(t_cod_modulo_atencion modulo)
+{
+    char *descripcion = string_new();
+    
+    if (modulo == M_KERNEL_MEMORY)
+    {
+        string_append(&descripcion,"KERNEL_MEMORY");
+
+    } 
+    string_append(&descripcion,"CPU");
+    return descripcion;
 }
