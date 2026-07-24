@@ -123,9 +123,11 @@ char *cod_modulo_a_string(t_cod_modulo_atencion modulo)
     
     if (modulo == M_KERNEL_MEMORY)
     {
-        string_append(&descripcion,"KERNEL_MEMORY");
+        string_append(&descripcion,"Kernel Memory");
 
-    } 
-    string_append(&descripcion,"CPU");
+    } else 
+    {
+        string_append(&descripcion,"CPU");
+    }
     return descripcion;
 }

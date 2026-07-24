@@ -58,10 +58,14 @@ void atender_cliente(void *modulo)
         case HANDSHAKE_ERROR:
             char * cliente = cod_modulo_a_string(mod_atencion->modulo_atencion); 
             pthread_mutex_lock(&g_mx_logg);
-            log_info(logger, "%s desconectado del socket %d", cliente, socket);
+            log_info(logger, "## %s desconectado del socket %d", cliente, socket);
             pthread_mutex_unlock(&g_mx_logg);
             // En caso de que se cierre el KM por corrupcion, cierro el servidor del memory stick
-            if(mod_atencion->modulo_atencion == M_KERNEL_MEMORY) close(socket_server_memory_stick);
+            if(mod_atencion->modulo_atencion == M_KERNEL_MEMORY)
+            {
+                shutdown(socket_server_memory_stick,SHUT_RDWR);
+                close(socket_server_memory_stick);
+            } 
             close(socket);
             free(cliente);
             free(mod_atencion->socket_atencion);
