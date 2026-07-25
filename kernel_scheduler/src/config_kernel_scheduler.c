@@ -305,17 +305,23 @@ void liberar_estructuras(){
     list_destroy(l_block);
     list_destroy(l_exec);
     
+    if(lista_global_mutex != NULL){
     pthread_mutex_lock(&mtx_mutex);
     list_destroy_and_destroy_elements(lista_global_mutex, destruir_mutex_particular);
     pthread_mutex_unlock(&mtx_mutex);
+    }
 
+    if(cpus_conectadas != NULL){
     pthread_mutex_lock(&mtx_cpus);
     list_destroy_and_destroy_elements(cpus_conectadas, destruir_cpu_particular);
     pthread_mutex_unlock(&mtx_cpus);
+    }
 
+    if(ios_conectadas != NULL){
     pthread_mutex_lock(&mtx_ios);
     list_destroy_and_destroy_elements(ios_conectadas, destruir_io_particular);
     pthread_mutex_unlock(&mtx_ios);
+    }
 
 
     free(colas_ready);
