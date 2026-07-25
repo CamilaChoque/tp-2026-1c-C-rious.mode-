@@ -74,10 +74,16 @@ t_cpu *despachar_proceso(t_pcb *pcb)
 
 
 void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
-    if(proceso_consumidor != NULL){
+        if(proceso_consumidor == NULL){
+            log_warning(logger, "## Proceso finalizó IO, pero no existe (NULL)");
+            return;
+        }
+
         pthread_mutex_lock(&proceso_consumidor->mtx_pcb);
-        log_debug(logger,"A restaurar proceso %d",proceso_consumidor->pid);
         
+        uint32_t pid_aux = proceso_consumidor->pid;
+        estados_t estado_aux = proceso_consumidor->estado;
+
         if(proceso_consumidor->consumiendo_io){
             proceso_consumidor->consumiendo_io = false;    
         }
@@ -85,7 +91,6 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
         if(proceso_consumidor->h_espera != 0){
             pthread_cancel(proceso_consumidor->h_espera);
             proceso_consumidor->h_espera = 0;
-            log_debug(logger,"## (%d) Temporizador de suspension cancelado a tiempo",proceso_consumidor->pid);
         }
 
         if(proceso_consumidor->peticion_externa != 0){
@@ -97,22 +102,18 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
             proceso_consumidor->contexto_io = NULL;
         }
 
-        estados_t estado_guardado = proceso_consumidor->estado;
-        uint32_t pid = proceso_consumidor->pid;
         pthread_mutex_unlock(&proceso_consumidor->mtx_pcb);
-        
+
+        log_debug(logger, "A restaurar proceso %d",pid_aux);
 
         //lo pasamos a ready o susp_ready
-        if(estado_guardado == BLOCK){
-            log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid);
+        if(estado_aux == BLOCK){
+            log_info(logger,"## (%d) Finalizó IO, pasa a READY",pid_aux);
             pasar_a_ready(proceso_consumidor);
-        }else if(estado_guardado == SUSP_BLOCK){ //mediano-plazo
-            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid);
+        }else if(estado_aux == SUSP_BLOCK){ //mediano-plazo
+            log_info(logger,"## (%d) Finalizó IO, pasa a SUSP-READY",pid_aux);
             pasar_a_susp_ready(proceso_consumidor);
         }
-    }else{
-        log_warning(logger, "## Proceso finalizó IO-STDIN, pero no existe. No pasa a READY");
-    }
 }
 
 void liberar_procesos(void (*motivo)(void*)){

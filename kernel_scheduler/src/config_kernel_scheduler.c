@@ -210,7 +210,7 @@ void inicializar(char* config, char* path_proceso_inicial)
         int *socket_kernel_memory_h = malloc(sizeof(int));
         *socket_kernel_memory_h = socket_kernel_memory;
         pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);
-        pthread_detach(h_memory);
+        // pthread_detach(h_memory);
     }
     else{
         exit(EXIT_FAILURE);
