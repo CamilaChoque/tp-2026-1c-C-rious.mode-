@@ -210,7 +210,7 @@ void inicializar(char* config, char* path_proceso_inicial)
         int *socket_kernel_memory_h = malloc(sizeof(int));
         *socket_kernel_memory_h = socket_kernel_memory;
         pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);
-        pthread_detach(h_memory);
+        // pthread_detach(h_memory);
     }
     else{
         exit(EXIT_FAILURE);
@@ -305,17 +305,23 @@ void liberar_estructuras(){
     list_destroy(l_block);
     list_destroy(l_exec);
     
+    if(lista_global_mutex != NULL){
     pthread_mutex_lock(&mtx_mutex);
     list_destroy_and_destroy_elements(lista_global_mutex, destruir_mutex_particular);
     pthread_mutex_unlock(&mtx_mutex);
+    }
 
+    if(cpus_conectadas != NULL){
     pthread_mutex_lock(&mtx_cpus);
     list_destroy_and_destroy_elements(cpus_conectadas, destruir_cpu_particular);
     pthread_mutex_unlock(&mtx_cpus);
+    }
 
+    if(ios_conectadas != NULL){
     pthread_mutex_lock(&mtx_ios);
     list_destroy_and_destroy_elements(ios_conectadas, destruir_io_particular);
     pthread_mutex_unlock(&mtx_ios);
+    }
 
 
     free(colas_ready);
@@ -345,13 +351,13 @@ void destruir_mutex_particular(void *arg){
 
 void destruir_cpu_particular(void *arg){
     t_cpu *cpu = (t_cpu *)arg;
-    pthread_mutex_lock(&cpu->mtx_cpu);
+    // pthread_mutex_lock(&cpu->mtx_cpu);
     if (cpu != NULL) {
-        cpu->proceso_actual = NULL;
+    // cpu->proceso_actual = NULL;
         pthread_mutex_destroy(&cpu->mtx_cpu);
         free(cpu);
     }
-    pthread_mutex_unlock(&cpu->mtx_cpu);
+    // pthread_mutex_unlock(&cpu->mtx_cpu);
 }
 
 void destruir_io_particular(void *arg){
