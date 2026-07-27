@@ -119,8 +119,12 @@ void aceptar_conexion(int socket_cliente)
 
 void cerrar_socket_cpu(void* arg){
     t_cpu* cpu = (t_cpu*) arg;
+    if(cpu == NULL) return;
+
     pthread_mutex_lock(&cpu->mtx_cpu);
-    if (cpu != NULL && cpu->socket != -1) {
+    cpu->proceso_actual = NULL;
+
+    if (cpu->socket != -1) {
         // para no quedar bloqueados con el recv() del hilo atender_cpu
         close(cpu->socket); 
         cpu->socket = -1; //lo invalidamos

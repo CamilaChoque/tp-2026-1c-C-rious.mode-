@@ -50,10 +50,16 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
 
     if (io_pedida->estado == LIBRE){
         io_pedida->proceso_actual = proceso;
+
+        pthread_mutex_lock(&proceso->mtx_pcb);
         proceso->consumiendo_io=true;
+        void *contexto_aux = proceso->contexto_io;
+        pthread_mutex_unlock(&proceso->mtx_pcb);
+
         io_pedida->estado = OCUPADO;
         pthread_mutex_unlock(&mtx_ios);
-        
+
+
         t_paquete *paquete = crear_paquete(operacion);
 
         switch (operacion)
@@ -61,12 +67,12 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             case IO_SLEEP:
             {
                 paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
-                cargar_paquete_sleep(paquete, proceso->contexto_io);
+                cargar_paquete_sleep(paquete, contexto_aux);
                 break;
             }
             case IO_STDOUT:
             {
-                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso->contexto_io;
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)contexto_aux;
                 uint32_t tamanio = strlen(pedido->bytes) + 1;
 
                 uint32_t tamanio_buffer = sizeof(uint32_t)*2 + tamanio; //tamanio+pid //tamanio+pid
@@ -82,7 +88,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             case IO_STDIN:
             {
                 paquete->buffer = crear_buffer(sizeof(uint32_t) * 2); 
-                cargar_paquete_stdin(paquete, proceso->contexto_io);
+                cargar_paquete_stdin(paquete, contexto_aux);
                 //sem_wait(&sem_consumo_stdin);
                 break;
             }
@@ -92,13 +98,19 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 eliminar_paquete(paquete);
                 return;
         }
+
         enviar_paquete(paquete, io_pedida->socket_fd);
         eliminar_paquete(paquete);
     }
     else
     {
         pthread_mutex_unlock(&mtx_ios);
-        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",proceso->pid);
+        
+        pthread_mutex_lock(&proceso->mtx_pcb);
+        uint32_t pid_aux = proceso->pid;
+        pthread_mutex_unlock(&proceso->mtx_pcb);
+
+        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",pid_aux);
         return;
     }
 }

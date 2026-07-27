@@ -429,44 +429,47 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
         return;
     }
 
-    cpu_candidata_desalojo = NULL; //es global
-    
-
     pthread_mutex_lock(&mtx_peor_prioridad);
     peor_prioridad_vista = proceso_entrante->prioridad_actual;
     pthread_mutex_unlock(&mtx_peor_prioridad);
 
     pthread_mutex_lock(&mtx_cpus);
-    list_iterate(cpus_conectadas, buscar_peor_prioridad_CMN); //recorrer todas las CPUs y ninguna tenía peor prioridad que el proceso entrante
-
-    if(cpu_candidata_desalojo != NULL)
-    {
-        pthread_mutex_lock(&cpu_candidata_desalojo->mtx_cpu);
-        t_pcb* proceso_desalojado = cpu_candidata_desalojo->proceso_actual;
-        pthread_mutex_lock(&proceso_desalojado->mtx_pcb);
-        uint32_t pid_del_desalojado = proceso_desalojado->pid;
-        uint8_t prioridad_del_desalojado = proceso_desalojado->prioridad_actual;
-        pthread_mutex_unlock(&proceso_desalojado->mtx_pcb);
-        
-        pthread_mutex_lock(&proceso_entrante->mtx_pcb);
-        uint32_t pid_del_entrante = proceso_entrante->pid;
-        uint8_t prioridad_del_entrante = proceso_entrante->prioridad_actual;
-        pthread_mutex_unlock(&proceso_entrante->mtx_pcb);
-
-        log_info(logger,"## (%u) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %u con prioridad %d",
-                pid_del_desalojado,
-                prioridad_del_desalojado,
-                pid_del_entrante,
-                prioridad_del_entrante);
-        
-        cancelar_quantum(cpu_candidata_desalojo);
-
-        enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
-        pthread_mutex_unlock(&cpu_candidata_desalojo->mtx_cpu);
-        // liberar_cpu(cpu_candidata_desalojo);
-    }
-    pthread_mutex_unlock(&mtx_cpus);
     
+    cpu_candidata_desalojo = NULL; //es global
+
+    list_iterate(cpus_conectadas, buscar_peor_prioridad_CMN); //recorrer todas las CPUs y ninguna tenía peor prioridad que el proceso entrante
+    
+
+    if(cpu_candidata_desalojo != NULL){
+
+        pthread_mutex_lock(&cpu_candidata_desalojo->mtx_cpu);
+
+        t_pcb* proceso_desalojado = cpu_candidata_desalojo->proceso_actual;
+        
+        if(proceso_desalojado != NULL){
+
+            pthread_mutex_lock(&proceso_desalojado->mtx_pcb);
+            uint32_t pid_del_desalojado = proceso_desalojado->pid;
+            uint8_t prioridad_del_desalojado = proceso_desalojado->prioridad_actual;
+            pthread_mutex_unlock(&proceso_desalojado->mtx_pcb);
+            
+            pthread_mutex_lock(&proceso_entrante->mtx_pcb);
+            uint32_t pid_del_entrante = proceso_entrante->pid;
+            uint8_t prioridad_del_entrante = proceso_entrante->prioridad_actual;
+            pthread_mutex_unlock(&proceso_entrante->mtx_pcb);
+
+            log_info(logger,"## (%u) Prioridad: %d - Desalojado por cola mas prioritaria por el proceso %u con prioridad %d",
+                    pid_del_desalojado,
+                    prioridad_del_desalojado,
+                    pid_del_entrante,
+                    prioridad_del_entrante);
+            
+            cancelar_quantum(cpu_candidata_desalojo);
+            enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
+        }
+        pthread_mutex_unlock(&cpu_candidata_desalojo->mtx_cpu);
+    }  
+    pthread_mutex_unlock(&mtx_cpus);
 }
 
 estados_t cambiar_estado(t_pcb* proceso, estados_t nuevo_estado)
