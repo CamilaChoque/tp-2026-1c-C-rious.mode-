@@ -3,6 +3,7 @@
 #include "../include/evaluaciones.h"
 #include "../include/procesos.h"
 #include "../include/serializacion.h"
+#include "../include/conectividad.h"
 
 void *atender_cpu(void *arg)
 {
@@ -578,12 +579,8 @@ void *atender_cpu(void *arg)
     pthread_mutex_unlock(&mtx_cpus);
 
     if(cpu_desconectada!=NULL){
-        if(cpu_desconectada->socket != -1){
-        close(cpu_desconectada->socket);
-        cpu_desconectada->socket = -1;
-        }
-        pthread_mutex_destroy(&cpu_desconectada->mtx_cpu);
-        free(cpu_desconectada);
+        cerrar_socket_cpu(cpu_desconectada);
+        destruir_cpu_particular(cpu_desconectada);
     }else{
         log_warning(logger,"La cpu %d no existe en la lista para liberarla",socket);
     }
