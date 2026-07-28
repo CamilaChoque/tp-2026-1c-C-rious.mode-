@@ -72,33 +72,37 @@ void *atender_io(void *arg)
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
-                uint32_t pid_obtenido = recv_pid(socket);
-                
-                pthread_mutex_lock(&mtx_ios);
-                bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
-                pthread_mutex_unlock(&mtx_ios);
+                if(!hay_corrupcion){
+                    log_debug(logger,"Corrupción desactivada - sector IO");
+                    uint32_t pid_obtenido = recv_pid(socket);
+                    
+                    pthread_mutex_lock(&mtx_ios);
+                    bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
+                    pthread_mutex_unlock(&mtx_ios);
 
-                if(io_valida)
-                {
-                    pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_consumidor = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
-                    pthread_mutex_unlock(&mtx_block);
+                    if(io_valida)
+                    {
+                        pthread_mutex_lock(&mtx_block);
+                        t_pcb* proceso_consumidor = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
+                        pthread_mutex_unlock(&mtx_block);
 
-                    atender_siguiente_en_espera(io_actual);
-                    
-                    restaurar_proceso_consumidor_de_io(proceso_consumidor);
-                    //if(cod_op==FIN_IO_STDOUT) sem_post(&sem_consumo_stdout); //para la compactacion
-                    
+                        atender_siguiente_en_espera(io_actual);
+                        
+                        restaurar_proceso_consumidor_de_io(proceso_consumidor);
+                        //if(cod_op==FIN_IO_STDOUT) sem_post(&sem_consumo_stdout); //para la compactacion
+                        
 
-                }else{
-                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
-                    
-                    pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
-                    pthread_mutex_unlock(&mtx_block);
-                    
-                    if(proceso_obtenido!=NULL){
-                        pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT/SLEEP"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                    }else{
+                        log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                        
+                        pthread_mutex_lock(&mtx_block);
+                        t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
+                        pthread_mutex_unlock(&mtx_block);
+                        
+                        if(proceso_obtenido!=NULL){
+                            pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT/SLEEP"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                        }
+                        
                     }
                     
                 }
@@ -110,6 +114,11 @@ void *atender_io(void *arg)
                 break;
             }
         }
+        if(hay_corrupcion){
+            
+            log_debug(logger,"Corrupción activada no recibimos nada de IO");
+            break;
+        } 
     }
         
         log_debug(logger, "IO desconectada, socket %d", socket);
