@@ -298,9 +298,24 @@ void *atender_memoria(void *arg)
 
 void enviar_desalojo_io(void* arg){
     t_io *io = (t_io*)arg;
-    io->estado=OCUPADO;
-    io->proceso_actual=NULL;
-    log_debug(logger,"io %s desalojada",cod_op_a_string(io->tipo));
+    io->estado=OCUPADO; //primer paso para que no reciba procesos
+    if(io->proceso_actual==NULL){
+        return; //si no tiene proceso vindulado termina aca el desalojo
+    }
+    
+    t_pcb* pcb_a_desalojar = io->proceso_actual;
+
+    pthread_mutex_lock(&pcb_a_desalojar->mtx_pcb);
+    pcb_a_desalojar->estado = EXIT;
+    pthread_mutex_unlock(&pcb_a_desalojar->mtx_pcb);
+
+    pthread_mutex_lock(&mtx_desalojados_corrupcion);
+    queue_push(cola_desalojados_corrupcion, pcb_a_desalojar);
+    pthread_mutex_unlock(&mtx_desalojados_corrupcion);
+
+    io->proceso_actual = NULL;
+    
+    log_debug(logger, "IO %s desalojada exitosamente", cod_op_a_string(io->tipo));
     
 }
 void enviar_desalojo_compactacion(void* arg){
