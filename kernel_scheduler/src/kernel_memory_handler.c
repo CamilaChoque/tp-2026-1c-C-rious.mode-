@@ -158,7 +158,12 @@ void *atender_memoria(void *arg)
                 log_error(logger, "Desalojando CPUs por BSOD...");
                 //iniciamos detencion cpu
                 
-                //desalojamos ios para que dejen de trabajar y dejen de recibir procesos
+                //cancelamos el h_espera de todos los bloqueados asi no pasan a susp_ready
+                pthread_mutex_lock(&mtx_block); //englobamos el iterate xq quiero que opere con todas las cpus bloqueando cualquier acceso de un proceso a una cpu
+                list_iterate(l_block, cancelar_h_espera);
+                pthread_mutex_unlock(&mtx_block);
+                
+                //desalojamos ios para que dejen de trabajar y dejen de recibir procesos    
                 pthread_mutex_lock(&mtx_ios);
                 list_iterate(ios_conectadas, enviar_desalojo_io);
                 pthread_mutex_unlock(&mtx_ios);

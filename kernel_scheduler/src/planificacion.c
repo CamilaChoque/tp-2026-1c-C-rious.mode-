@@ -369,8 +369,10 @@ void cancelar_quantum(t_cpu* cpu)
     }
 }
 
-void cancelar_h_espera(t_pcb *proceso)
+void cancelar_h_espera(void *arg)
 {
+    t_pcb *proceso =(t_pcb*)arg;
+
     if (proceso == NULL) {
         return;
     }
