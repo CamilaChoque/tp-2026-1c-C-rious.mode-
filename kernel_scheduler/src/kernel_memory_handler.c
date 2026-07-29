@@ -152,16 +152,12 @@ void *atender_memoria(void *arg)
             }
 
             case PRAY:{ //BSDO
-                //desalojamos ios para que dejen de trabajar y dejen de recibir procesos    
-                pthread_mutex_lock(&mtx_ios);
-                list_iterate(ios_conectadas, enviar_desalojo_io);
-                pthread_mutex_unlock(&mtx_ios);
 
                 //detenmos a las planificaciones para un mejor trabajo y no haya solapamiento
-                hay_corrupcion=true;
+                //hay_corrupcion=true;
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
-                log_error(logger, "Desalojando CPUs por BSOD...");
+                log_error(logger, "BLUE SCREEN OF DEATH procesando...");
                 //iniciamos detencion cpu
                 
                 //cancelamos el h_espera de todos los bloqueados asi no pasan a susp_ready
@@ -169,6 +165,10 @@ void *atender_memoria(void *arg)
                 list_iterate(l_block, cancelar_h_espera);
                 pthread_mutex_unlock(&mtx_block);
                 
+                //desalojamos ios para que dejen de trabajar y dejen de recibir procesos    
+                pthread_mutex_lock(&mtx_ios);
+                list_iterate(ios_conectadas, enviar_desalojo_io);
+                pthread_mutex_unlock(&mtx_ios);
                 
                 
                 pthread_mutex_lock(&mtx_cpus);
