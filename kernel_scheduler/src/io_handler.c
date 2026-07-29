@@ -72,7 +72,6 @@ void *atender_io(void *arg)
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
-                if(!hay_corrupcion){
                     log_debug(logger,"Corrupción desactivada - sector IO");
                     uint32_t pid_obtenido = recv_pid(socket);
                     
@@ -104,8 +103,7 @@ void *atender_io(void *arg)
                         }
                         
                     }
-                    
-                }
+                 
                 break;
             }
             default:
@@ -114,11 +112,6 @@ void *atender_io(void *arg)
                 break;
             }
         }
-        if(hay_corrupcion){
-            
-            log_debug(logger,"Corrupción activada no recibimos nada de IO");
-            break;
-        } 
     }
         
         log_debug(logger, "IO desconectada, socket %d", socket);

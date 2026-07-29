@@ -306,9 +306,11 @@ void *atender_memoria(void *arg)
 
 void enviar_desalojo_io(void* arg){
     t_io *io = (t_io*)arg;
+    io->proceso_actual = NULL
     log_debug(logger, "IO %s desalojada exitosamente", cod_op_a_string(io->tipo));
-    free(io);
-    close(io->socket_fd);
+    shutdown(io->socket_fd,SHUT_RDWR);
+    /*free(io);
+    close(io->socket_fd);*/
     
     //io->estado=OCUPADO; //primer paso para que no reciba procesos
     //if(io->proceso_actual==NULL){
@@ -325,7 +327,7 @@ void enviar_desalojo_io(void* arg){
     queue_push(cola_desalojados_corrupcion, pcb_a_desalojar);
     pthread_mutex_unlock(&mtx_desalojados_corrupcion);*/
 
-    //io->proceso_actual = NULL;
+    //;
     
     
     
