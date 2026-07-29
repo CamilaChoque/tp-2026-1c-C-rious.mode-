@@ -85,6 +85,11 @@ void atender_kernel_scheduler(int socket_kernel_scheduler)
                 desuspender_proceso_handler(pid_a_desuspender);
                 break;
             }
+            case FIN_BSOD:
+            {
+                log_info(logger, "Termino el BSOD");
+                exit(EXIT_FAILURE);
+            }
             case HANDSHAKE_ERROR:
                 log_error(logger, "Se desconectó el kernel scheduler");
                 close(socket_kernel_scheduler);
