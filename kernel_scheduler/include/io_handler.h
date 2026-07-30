@@ -3,7 +3,7 @@
 
 #include "../include/comunicaciones.h"
 
-extern bool hay_corrupcion;
+//extern bool hay_corrupcion;
 
 void *atender_io(void *arg);
 void liberar_io(t_io *io_actual);

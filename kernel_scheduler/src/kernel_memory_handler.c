@@ -154,7 +154,6 @@ void *atender_memoria(void *arg)
             case PRAY:{ //BSDO
 
                 //detenmos a las planificaciones para un mejor trabajo y no haya solapamiento
-                //hay_corrupcion=true;
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
                 log_error(logger, "BLUE SCREEN OF DEATH procesando...");

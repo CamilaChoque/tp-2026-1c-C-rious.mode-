@@ -72,7 +72,6 @@ void *atender_io(void *arg)
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
-                    log_debug(logger,"Corrupción desactivada - sector IO");
                     uint32_t pid_obtenido = recv_pid(socket);
                     
                     pthread_mutex_lock(&mtx_ios);
