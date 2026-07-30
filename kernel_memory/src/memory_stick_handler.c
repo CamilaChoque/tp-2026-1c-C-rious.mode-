@@ -7,16 +7,16 @@ void* atender_memory_stick (void* arg){
     while(1){
         op_code codigo_operacion = recibir_operacion(ms->socket_ms);
     
+        if (codigo_operacion == HANDSHAKE_ERROR){
+            log_debug(logger, "Desconexión detectada en Memory Stick ID: %d", ms->memory_stick_id);
+            pthread_mutex_lock(&ms->mutex_ms);
+            ms->estaActivo = false;
+            pthread_mutex_unlock(&ms->mutex_ms);
+            sem_post(&ms->sem_respuesta); 
+            ejecutar_bsod();
+            break;
+        }
         switch(codigo_operacion){
-            case HANDSHAKE_ERROR:
-            {
-                log_debug(logger, "Desconexión detectada en Memory Stick ID: %d", ms->memory_stick_id);
-                pthread_mutex_lock(&ms->mutex_ms);
-                ms->estaActivo = false;
-                pthread_mutex_unlock(&ms->mutex_ms);
-                sem_post(&ms->sem_respuesta); 
-                ejecutar_bsod();
-            }
             case DATOS_LEIDOS:
             {
                 t_buffer* buffer_respuesta = obtener_buffer(ms->socket_ms);
@@ -326,5 +326,4 @@ void ejecutar_bsod()
     log_error(logger,"BLUE SCREEN OF DEATH - Se perdio un Memory Stick");
     enviar_op_code_mutex(socket_kernel_scheduler, PRAY, mutex_envio_ks);
     log_debug(logger, "Ya envie el cop PRAY, Kernel Memory finalizado por BSOD");
-    exit(EXIT_FAILURE);
 }

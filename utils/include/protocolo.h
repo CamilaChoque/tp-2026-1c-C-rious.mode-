@@ -83,6 +83,7 @@ typedef enum
     SEGMENTO_CREADO = 1061,
     SEGMENTO_ELIMINADO = 1071,
     BLUE_SCREEN_OF_DEATH = 1081, //no se usa
+    FIN_BSOD = 1091,
     
     /*------MS-------*/
     ESCRIBIR_DATOS = 5010,
