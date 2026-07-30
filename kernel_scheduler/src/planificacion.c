@@ -342,8 +342,9 @@ void* contador_espera(void *arg){
 
 
 
-void cancelar_quantum(t_cpu* cpu)
+void cancelar_quantum(void* arg)
 {
+    t_cpu* cpu = (t_cpu*)arg;
     if (cpu != NULL && cpu->proceso_actual != NULL && cpu->h_quantum != 0)
     {
         char* algoritmo_actual = planification_algorithm;

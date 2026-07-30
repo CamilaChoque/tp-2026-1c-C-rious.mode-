@@ -459,7 +459,7 @@ void *atender_cpu(void *arg)
                     log_destroy(logger);
                     exit(EXIT_FAILURE); //finalizamos KS
                 }
-                break;
+                return NULL;
             }
             case SEGMENTATION_FAULT:
             {

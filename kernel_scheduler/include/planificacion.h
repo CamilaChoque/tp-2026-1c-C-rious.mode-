@@ -20,7 +20,7 @@ void pasar_a_exit(t_pcb* proceso, char* motivo);
 
 void* contador_quantum(void* arg);
 void* contador_espera(void* arg);
-void cancelar_quantum(t_cpu* cpu); //no tiene cpu->mtx integrado
+void cancelar_quantum(void *arg); //no tiene cpu->mtx integrado
 void cancelar_h_espera(void *arg);
 
 t_pcb* buscar_siguiente_proceso_CMN();
