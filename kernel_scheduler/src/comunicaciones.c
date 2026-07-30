@@ -182,6 +182,12 @@ void enviar_KM(op_code operacion, void *arg)
             log_info(logger,"## Inicio de compactación");
             break;
         }
+        case FIN_BSOD:{
+            paquete = NULL;
+            send(socket_kernel_memory,&operacion,sizeof(op_code),0); 
+            log_info(logger,"Mandando KM a finalizar x corrupcion");
+            break;
+        }
         default: {
             log_warning(logger,"Operacion inexistente");
             break;

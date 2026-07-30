@@ -453,6 +453,7 @@ void *atender_cpu(void *arg)
                 pthread_mutex_unlock(&mtx_cpus);
                 log_debug(logger,"Desalojados %d de %d",estan_desalojadas,cpus_totales);
                 if( estan_desalojadas == cpus_totales){
+                    enviar_KM(FIN_BSOD,NULL);
                     liberar_procesos(fin_por_bsod);
                     config_destroy(config);
                     log_destroy(logger);
