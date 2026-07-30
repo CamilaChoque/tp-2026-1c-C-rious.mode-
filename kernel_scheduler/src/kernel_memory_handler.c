@@ -347,7 +347,7 @@ void enviar_desalojo_corrupcion(void* arg){ //envia solo aquellas que tenga un p
     
     pthread_mutex_lock(&cpu->mtx_cpu);
     log_debug(logger,"cpu desalojando el %d",cpu->socket);
-    if(cpu->estado==LIBRE) cpu->estado = OCUPADO; // Las libres la aislamos para que no reciba más procesos teniendo o no procesos
+    if(cpu->estado==LIBRE) cpu->estado = OCUPADO,cpu->desalojado=true; // Las libres la aislamos para que no reciba más procesos teniendo o no procesos
     pthread_mutex_unlock(&cpu->mtx_cpu);
     
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);

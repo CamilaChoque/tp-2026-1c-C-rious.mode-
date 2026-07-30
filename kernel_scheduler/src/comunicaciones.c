@@ -30,6 +30,7 @@ void designar_como_desalojada(t_cpu *cpu_actual){
             log_debug(logger,"cpu %d desalojada por bsdo",cpu_actual->socket);
         }
         cpu_actual->estado = OCUPADO; //desalojar la cpu significa marcala como ocupada para que no reciba más procesos
+        cpu_actual->desalojado=true;
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&cpu_actual->mtx_cpu);
     }else{
