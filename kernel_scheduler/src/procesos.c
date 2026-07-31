@@ -57,6 +57,7 @@ t_cpu *despachar_proceso(t_pcb *pcb)
 {
     pthread_mutex_lock(&mtx_cpus);
     t_cpu *cpu = (t_cpu *)list_find(cpus_conectadas, esta_disponible_cpu);
+    int socket_cpu = cpu->socket;
     pthread_mutex_unlock(&mtx_cpus);
     if (cpu == NULL)
     {
@@ -67,7 +68,7 @@ t_cpu *despachar_proceso(t_pcb *pcb)
         // pasar_a_ready(pcb);
         return NULL;
     }
-    log_debug(logger,"El proceso despachado es:%u",pcb->pid);
+    log_debug(logger,"El proceso despachado es:%u en cpu %d",pcb->pid,socket_cpu);
     pasar_a_exec(pcb, cpu);
     return cpu;
 }

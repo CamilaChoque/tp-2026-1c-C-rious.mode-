@@ -20,57 +20,9 @@ void *atender_cpu(void *arg)
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
-        
+        log_debug(logger,"opcode recibido: %d",cod_op);
         if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
-        //uint32_t pid_recibido = recv_pid(socket);
-        //t_pcb* proceso_elegido = obtener_elemento(l_exec,por_pid,pid_recibido);
-        pthread_mutex_lock(&mutex_corrupcion);
-        if(hay_corrupcion){
-        pthread_mutex_unlock(&mutex_corrupcion);
-            if(cod_op == PROCESO_DESALOJADO_CORRUPCION)
-            {
-                uint32_t pid_buscado = recv_pid(socket);
-                if(pid_buscado==-1){
-                    log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
-                    liberar_cpu(cpu_actual);
-                    return NULL;
-                }
-
-                pthread_mutex_lock(&cpu_actual->mtx_cpu);
-                cancelar_quantum(cpu_actual);
-                pthread_mutex_unlock(&cpu_actual->mtx_cpu);
-
-                pthread_mutex_lock(&mtx_exec);
-                t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
-                pthread_mutex_unlock(&mtx_exec);
-
-                if(proceso!=NULL){
-                    proceso->estado=EXIT;
-                    pthread_mutex_lock(&mtx_desalojados_corrupcion);
-                    queue_push(cola_desalojados_corrupcion,proceso);
-                    pthread_mutex_unlock(&mtx_desalojados_corrupcion);
-                }
-
-                liberar_cpu(cpu_actual);
-
-                //se hace aqui por la cpu constantemente ira mandandonos este opcode y es la manera de poder analizar si se estan desalojando todas. NO analizamos esto en PRAY xq solo recibimos el mensaje una vez
-                pthread_mutex_lock(&mtx_cpus);
-                int estan_libres = list_count_satisfying(cpus_conectadas,esta_disponible_cpu);
-                log_debug(logger,"liberados %d",estan_libres);
-                int cpus_totales = list_size(cpus_conectadas);
-                pthread_mutex_unlock(&mtx_cpus);
-                if( estan_libres == cpus_totales){
-                    liberar_procesos(fin_por_bsod);
-                    config_destroy(config);
-                    log_destroy(logger);
-                    exit(EXIT_FAILURE); //finalizamos KS
-                }
-                return NULL;
-            }
-            else {continue;}
         
-        }
-        pthread_mutex_unlock(&mutex_corrupcion);
         switch (cod_op)
         {
 
@@ -470,13 +422,14 @@ void *atender_cpu(void *arg)
             }
             case PROCESO_DESALOJADO_CORRUPCION: //BSDO
             {
+                log_debug(logger,"mensaje de corrupcion de cpu recibido");
                 uint32_t pid_buscado = recv_pid(socket);
                 if(pid_buscado==-1){
                     log_warning(logger, "Error al recibir el pedido o CPU se desconectó");
                     liberar_cpu(cpu_actual);
                     break;
                 }
-
+                
                 pthread_mutex_lock(&cpu_actual->mtx_cpu);
                 cancelar_quantum(cpu_actual);
                 pthread_mutex_unlock(&cpu_actual->mtx_cpu);
@@ -495,17 +448,18 @@ void *atender_cpu(void *arg)
 
                 //se hace aqui por la cpu constantemente ira mandandonos este opcode y es la manera de poder analizar si se estan desalojando todas. NO analizamos esto en PRAY xq solo recibimos el mensaje una vez
                 pthread_mutex_lock(&mtx_cpus);
-                int estan_desalojadas = list_count_satisfying(cpus_conectadas,esta_ocupada_cpu);
+                int estan_desalojadas = list_count_satisfying(cpus_conectadas,esta_desalojada_cpu);
                 int cpus_totales = list_size(cpus_conectadas);
                 pthread_mutex_unlock(&mtx_cpus);
                 log_debug(logger,"Desalojados %d de %d",estan_desalojadas,cpus_totales);
                 if( estan_desalojadas == cpus_totales){
+                    enviar_KM(FIN_BSOD,NULL);
                     liberar_procesos(fin_por_bsod);
                     config_destroy(config);
                     log_destroy(logger);
                     exit(EXIT_FAILURE); //finalizamos KS
                 }
-                break;
+                return NULL;
             }
             case SEGMENTATION_FAULT:
             {

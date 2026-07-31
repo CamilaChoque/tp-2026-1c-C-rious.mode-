@@ -30,6 +30,14 @@ bool esta_ocupada_cpu(void* arg){
     return disponibilidad;
 }
 
+bool esta_desalojada_cpu(void* arg){
+    t_cpu* cpu = (t_cpu*)arg;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool desalojado = cpu->desalojado;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return desalojado;
+}
+
 
 bool esta_disponible_io(void* arg){
     t_io* io = (t_io*)arg;
