@@ -342,8 +342,9 @@ void* contador_espera(void *arg){
 
 
 
-void cancelar_quantum(t_cpu* cpu)
+void cancelar_quantum(void* arg)
 {
+    t_cpu* cpu = (t_cpu*)arg;
     if (cpu != NULL && cpu->proceso_actual != NULL && cpu->h_quantum != 0)
     {
         char* algoritmo_actual = planification_algorithm;
@@ -368,6 +369,27 @@ void cancelar_quantum(t_cpu* cpu)
         }
     }
 }
+
+void cancelar_h_espera(void *arg)
+{
+    t_pcb *proceso =(t_pcb*)arg;
+
+    if (proceso == NULL) {
+        return;
+    }
+
+    pthread_mutex_lock(&proceso->mtx_pcb);
+    if (proceso->h_espera != 0)
+    {
+        uint32_t pid_aux = proceso->pid; 
+        proceso->h_espera = 0;           
+        
+        log_debug(logger, "## H_espera cancelado para PID %u", pid_aux);
+    }
+
+    pthread_mutex_unlock(&proceso->mtx_pcb);
+}
+
 
 
 t_pcb* buscar_siguiente_proceso_CMN() // itera sobre el array de colas desde el mayor al de menor prioridad y extrae el pcb para retornarlo para su ejecucion
