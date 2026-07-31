@@ -40,6 +40,7 @@ void *atender_cliente(void *arg)
             cpu->proceso_actual = NULL;
             cpu->estado = LIBRE;
             cpu->causante_compactacion=false;
+            cpu->desalojado=false;
             pthread_mutex_init(&cpu->mtx_cpu, NULL);
 
             pthread_mutex_lock(&mtx_cpus);

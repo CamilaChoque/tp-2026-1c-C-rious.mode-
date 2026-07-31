@@ -9,7 +9,7 @@ void liberar_cpu(t_cpu *cpu_actual){
     if(cpu_actual!=NULL){
         pthread_mutex_lock(&cpu_actual->mtx_cpu);
         if(cpu_actual->proceso_actual != NULL){
-            log_debug(logger,"cpu liberada por %d",cpu_actual->proceso_actual->pid);
+            log_debug(logger,"cpu %d liberada por %d",cpu_actual->socket,cpu_actual->proceso_actual->pid);
         }else{
             log_debug(logger,"cpu liberada (proceso destruido)");
         }
@@ -30,6 +30,7 @@ void designar_como_desalojada(t_cpu *cpu_actual){
             log_debug(logger,"cpu %d desalojada por bsdo",cpu_actual->socket);
         }
         cpu_actual->estado = OCUPADO; //desalojar la cpu significa marcala como ocupada para que no reciba más procesos
+        cpu_actual->desalojado=true;
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&cpu_actual->mtx_cpu);
     }else{
@@ -182,6 +183,12 @@ void enviar_KM(op_code operacion, void *arg)
             log_info(logger,"## Inicio de compactación");
             break;
         }
+        case FIN_BSOD:{
+            paquete = NULL;
+            send(socket_kernel_memory,&operacion,sizeof(op_code),0); 
+            log_debug(logger,"Mandando KM a finalizar x corrupcion");
+            break;
+        }
         default: {
             log_warning(logger,"Operacion inexistente");
             break;
@@ -221,6 +228,8 @@ void enviar_interrupcion(t_cpu *cpu, op_code operacion)
         agregar_uint32_a_buffer(paquete->buffer, cpu->proceso_actual->pid);
         enviar_paquete(paquete, cpu->socket);
         eliminar_paquete(paquete);
+    }else{
+        log_debug(logger,"cpu %d no tiene proceso, no enviar interrupción. Estado %d",cpu->socket,cpu->estado);
     }
 }
 

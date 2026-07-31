@@ -15,6 +15,7 @@ typedef struct{
     pthread_t h_quantum;
     pthread_mutex_t mtx_cpu;
     bool causante_compactacion;
+    bool desalojado;
 } t_cpu;
 
 typedef struct {
