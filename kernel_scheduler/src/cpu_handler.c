@@ -19,6 +19,8 @@ void *atender_cpu(void *arg)
 
     while (1)
     {
+        if(!ks_activo) close(socket); //si ocurre un ctrl c del ks cerramos el hilo
+        
         op_code cod_op = recibir_operacion(socket);
         log_debug(logger,"opcode recibido: %d",cod_op);
         if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
@@ -39,6 +41,8 @@ void *atender_cpu(void *arg)
                 continue;
             }
         }
+        
+
         switch (cod_op)
         {
 

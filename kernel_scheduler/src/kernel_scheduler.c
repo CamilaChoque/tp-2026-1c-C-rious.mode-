@@ -47,7 +47,9 @@ int main(int argc, char *argv[])
 }
 
 void fin_programa(int valor){
-    
+    pthread_mutex_lock(&mtx_ks_activo);
+    ks_activo=false; //para cancelar todos los hilos cerrando los sockets
+    pthread_mutex_unlock(&mtx_ks_activo);
     /*if (queue_algorithms != NULL) {
         string_array_destroy(queue_algorithms); // Macro de las commons para romper char**
     }*/
@@ -55,14 +57,6 @@ void fin_programa(int valor){
         close(socket_servidor);
         socket_servidor = -1;
     }
-    
-    pthread_mutex_lock(&mtx_socket_memoria);
-    bool socket_memory_activo = socket_kernel_memory != -1;
-    if (socket_memory_activo){
-        close(socket_kernel_memory);
-        socket_kernel_memory = -1;
-    } 
-    pthread_mutex_unlock(&mtx_socket_memoria);
     
     pthread_mutex_lock(&mtx_cpus);
     if (cpus_conectadas != NULL){
@@ -75,6 +69,16 @@ void fin_programa(int valor){
         list_iterate(ios_conectadas, cerrar_socket_io);
     } 
     pthread_mutex_unlock(&mtx_ios);
+    
+    pthread_mutex_lock(&mtx_socket_memoria);
+    bool socket_memory_activo = socket_kernel_memory != -1;
+    if (socket_memory_activo){
+        close(socket_kernel_memory);
+        socket_kernel_memory = -1;
+    } 
+    pthread_mutex_unlock(&mtx_socket_memoria);
+    
+    
 
 
     pthread_cancel(h_planificador_largo_plazo);
@@ -88,7 +92,6 @@ void fin_programa(int valor){
     usleep(50000);
 
     liberar_procesos(fin_por_programa);
-
 
     liberar_estructuras();
     

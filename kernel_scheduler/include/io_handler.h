@@ -4,7 +4,8 @@
 #include "../include/comunicaciones.h"
 
 //extern bool hay_corrupcion;
-
+extern bool ks_activo;
+extern pthread_mutex_t mtx_ks_activo;
 void *atender_io(void *arg);
 void liberar_io(t_io *io_actual);
 void atender_siguiente_en_espera(t_io *io_actual);
