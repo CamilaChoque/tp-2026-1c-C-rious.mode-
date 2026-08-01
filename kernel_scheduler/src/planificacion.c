@@ -345,6 +345,38 @@ void* contador_espera(void *arg){
 void cancelar_quantum(void* arg)
 {
     t_cpu* cpu = (t_cpu*)arg;
+    if (cpu == NULL) return;
+    pthread_mutex_lock(&cpu->mtx_cpu);
+    if (cpu->proceso_actual != NULL && cpu->h_quantum != 0){
+
+        char* algoritmo_actual = planification_algorithm;
+        uint32_t pid_aux;
+        int prioridad_aux;
+
+        pthread_mutex_lock(&cpu->proceso_actual->mtx_pcb);
+        pid_aux = cpu->proceso_actual->pid;
+        prioridad_aux = cpu->proceso_actual->prioridad_actual;
+        pthread_mutex_unlock(&cpu->proceso_actual->mtx_pcb);
+
+        if (strcmp(planification_algorithm, "CMN") == 0)
+        {
+            algoritmo_actual = queue_algorithms[prioridad_aux];
+        }
+
+        if(strcmp(algoritmo_actual,"RR")==0)
+        {
+            //pthread_cancel(cpu->h_quantum);
+            log_debug(logger, "## Quantum cancelado para PID %u", pid_aux);
+            cpu->h_quantum = 0; // Lo reseteamos - usar cancel corre riesgo de cancelar la operacion y atrape un mutex y la lleve con ella
+        }
+    }
+
+    pthread_mutex_unlock(&cpu->mtx_cpu);
+}
+
+void cancelar_quantum_sin_mutex(void* arg)
+{
+    t_cpu* cpu = (t_cpu*)arg;
     if (cpu != NULL && cpu->proceso_actual != NULL && cpu->h_quantum != 0)
     {
         char* algoritmo_actual = planification_algorithm;
@@ -486,7 +518,7 @@ void evaluar_desalojo_por_prioridad(t_pcb* proceso_entrante)
                     pid_del_entrante,
                     prioridad_del_entrante);
             
-            cancelar_quantum(cpu_candidata_desalojo);
+            cancelar_quantum_sin_mutex(cpu_candidata_desalojo);
             enviar_interrupcion(cpu_candidata_desalojo,DESALOJAR_POR_PRIORIDAD);
         }
         pthread_mutex_unlock(&cpu_candidata_desalojo->mtx_cpu);
