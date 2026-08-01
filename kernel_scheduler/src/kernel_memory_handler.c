@@ -173,6 +173,8 @@ void *atender_memoria(void *arg)
                     log_error(logger,"Cierre forzoso por PRAY. Apagando kernel");
                     enviar_KM(FIN_BSOD,NULL);
                     liberar_procesos(fin_por_bsod);
+                    config_destroy(config);
+                    log_destroy(logger);
                     exit(EXIT_FAILURE); //finalizamos KS
                 }else{
                     // Si había CPUs ocupadas, les mandamos el desalojo

@@ -91,7 +91,15 @@ void fin_programa(int valor){
 
 
     liberar_estructuras();
-    /*config_destroy(config);
-    log_destroy(logger);*/
+    
+    if (config != NULL) {
+        config_destroy(config);
+        config = NULL;
+    }
+
+    if (logger != NULL) {
+        log_destroy(logger);
+        logger = NULL;
+    }
     exit(0);
 }
