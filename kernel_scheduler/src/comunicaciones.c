@@ -106,8 +106,9 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             
             if (operacion == IO_STDOUT) {
                 t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)contexto_aux;
-                free(pedido->bytes);
-                free(pedido);
+                if (pedido->bytes != NULL) {
+                    free(pedido->bytes);
+                }
             }
             if (operacion !=IO_STDIN) {
                 free(contexto_aux);
