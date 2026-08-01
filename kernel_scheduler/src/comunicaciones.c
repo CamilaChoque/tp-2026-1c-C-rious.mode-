@@ -25,6 +25,7 @@ void liberar_cpu(t_cpu *cpu_actual){
 
 void designar_como_desalojada(t_cpu *cpu_actual){
     if(cpu_actual!=NULL){
+        pthread_mutex_lock(&mtx_cpus);
         pthread_mutex_lock(&cpu_actual->mtx_cpu);
         if(cpu_actual->proceso_actual != NULL){
             log_debug(logger,"cpu %d desalojada por bsdo",cpu_actual->socket);
@@ -33,6 +34,7 @@ void designar_como_desalojada(t_cpu *cpu_actual){
         cpu_actual->desalojado=true;
         cpu_actual->proceso_actual = NULL;
         pthread_mutex_unlock(&cpu_actual->mtx_cpu);
+        pthread_mutex_unlock(&mtx_cpus);
     }else{
         log_warning(logger,"No se recibió ninguna cpu para desalojar");
     }
