@@ -28,6 +28,7 @@ void *atender_io(void *arg)
                 uint32_t pid_obtenido = leer_uint32_de_buffer(buffer);
                 uint32_t len_string;
                 char* texto_recibido = leer_string_de_buffer(buffer,&len_string);
+                liberar_buffer(buffer);
                 //uint32_t pid_obtenido = recv_pid(socket);
                 //char* texto_recibido = recv_string(socket);
 

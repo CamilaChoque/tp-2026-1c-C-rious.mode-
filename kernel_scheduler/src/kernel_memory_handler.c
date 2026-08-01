@@ -51,6 +51,7 @@ void *atender_memoria(void *arg)
                 pedido->pid=leer_uint32_de_buffer(buffer);
                 uint32_t len_string;
                 pedido->bytes=leer_string_de_buffer(buffer,&len_string);
+                liberar_buffer(buffer);
 
 
                 

@@ -100,6 +100,15 @@ void restaurar_proceso_consumidor_de_io(t_pcb *proceso_consumidor){
             proceso_consumidor->peticion_externa=0;
         }
 
+        if(proceso_consumidor->peticion_externa==IO_STDOUT){
+            if(proceso_consumidor->contexto_io != NULL){
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso_consumidor->contexto_io;
+                
+                if(pedido->bytes != NULL){
+                    free(pedido->bytes); // 1. Liberás el string/buffer interno
+                }
+            }
+        }
         if(proceso_consumidor->contexto_io != NULL){
             free(proceso_consumidor->contexto_io);
             proceso_consumidor->contexto_io = NULL;
