@@ -28,6 +28,7 @@ void *atender_io(void *arg)
                 uint32_t pid_obtenido = leer_uint32_de_buffer(buffer);
                 uint32_t len_string;
                 char* texto_recibido = leer_string_de_buffer(buffer,&len_string);
+                liberar_buffer(buffer);
                 //uint32_t pid_obtenido = recv_pid(socket);
                 //char* texto_recibido = recv_string(socket);
 
@@ -55,6 +56,7 @@ void *atender_io(void *arg)
 
                     free(pedido_a_km->caracteres_leidos);
                     free(pedido_a_km);
+
                 }
 
                 else if (proceso_encontrado == NULL)
@@ -72,36 +74,37 @@ void *atender_io(void *arg)
             }
             case FIN_IO_SLEEP:
             case FIN_IO_STDOUT:{
-                uint32_t pid_obtenido = recv_pid(socket);
-                
-                pthread_mutex_lock(&mtx_ios);
-                bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
-                pthread_mutex_unlock(&mtx_ios);
+                    uint32_t pid_obtenido = recv_pid(socket);
+                    
+                    pthread_mutex_lock(&mtx_ios);
+                    bool io_valida = (io_actual->proceso_actual != NULL && io_actual->proceso_actual->pid == pid_obtenido);
+                    pthread_mutex_unlock(&mtx_ios);
 
-                if(io_valida)
-                {
-                    pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_consumidor = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
-                    pthread_mutex_unlock(&mtx_block);
+                    if(io_valida)
+                    {
+                        pthread_mutex_lock(&mtx_block);
+                        t_pcb* proceso_consumidor = (t_pcb*) extraer_elemento(l_block, por_pid, &pid_obtenido);
+                        pthread_mutex_unlock(&mtx_block);
 
-                    atender_siguiente_en_espera(io_actual);
-                    
-                    restaurar_proceso_consumidor_de_io(proceso_consumidor);
-                    //if(cod_op==FIN_IO_STDOUT) sem_post(&sem_consumo_stdout); //para la compactacion
-                    
+                        atender_siguiente_en_espera(io_actual);
+                        
+                        restaurar_proceso_consumidor_de_io(proceso_consumidor);
+                        //if(cod_op==FIN_IO_STDOUT) sem_post(&sem_consumo_stdout); //para la compactacion
+                        
 
-                }else{
-                    log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
-                    
-                    pthread_mutex_lock(&mtx_block);
-                    t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
-                    pthread_mutex_unlock(&mtx_block);
-                    
-                    if(proceso_obtenido!=NULL){
-                        pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT/SLEEP"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                    }else{
+                        log_warning(logger,"No se encuentra registrado que IO %d trabaja con el pid %d recibido",socket,pid_obtenido);
+                        
+                        pthread_mutex_lock(&mtx_block);
+                        t_pcb* proceso_obtenido = obtener_elemento(l_block,por_pid,&pid_obtenido);
+                        pthread_mutex_unlock(&mtx_block);
+                        
+                        if(proceso_obtenido!=NULL){
+                            pasar_a_exit(proceso_obtenido,"Inconsistencia, proceso que no pidió IO STDOUT/SLEEP"); //NULL xq no hay CPU que esta trabajando ya que es FIN_IO
+                        }
+                        
                     }
-                    
-                }
+                 
                 break;
             }
             default:
@@ -199,7 +202,9 @@ void atender_siguiente_en_espera(t_io *io_actual){
     t_pcb *proceso_solicitante = obtener_elemento(l_block, por_operacion_no_atendida, &operacion);
     pthread_mutex_unlock(&mtx_block);
     if(proceso_solicitante!=NULL){
+        pthread_mutex_lock(&proceso_solicitante->mtx_pcb);
         log_debug(logger,"EL proceso %d es el siguiente en espera: %s",proceso_solicitante->pid,cod_op_a_string(operacion));
+        pthread_mutex_unlock(&proceso_solicitante->mtx_pcb);
         enviar_IO(operacion,proceso_solicitante);
     }
 }

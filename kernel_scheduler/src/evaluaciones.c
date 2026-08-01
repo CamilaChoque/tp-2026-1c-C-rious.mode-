@@ -1,6 +1,6 @@
 #include "../include/evaluaciones.h"
 #include "../include/config_kernel_scheduler.h" 
-
+#include "../include/comunicaciones.h"
 // bool en_io_sleep(void* arg){
 //     t_pcb* pcb= (t_pcb*)arg;
 //     return pcb->peticion_externa==IO_SLEEP;
@@ -16,12 +16,26 @@
 
 bool esta_disponible_cpu(void* arg){
     t_cpu* cpu = (t_cpu*)arg;
-    return cpu->estado==LIBRE;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool disponibilidad = cpu->estado==LIBRE;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return disponibilidad;
 }
 
 bool esta_ocupada_cpu(void* arg){
     t_cpu* cpu = (t_cpu*)arg;
-    return cpu->estado==OCUPADO;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool disponibilidad = cpu->estado==OCUPADO;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return disponibilidad;
+}
+
+bool esta_desalojada_cpu(void* arg){
+    t_cpu* cpu = (t_cpu*)arg;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool desalojado = cpu->desalojado;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return desalojado;
 }
 
 
@@ -117,22 +131,34 @@ bool por_pid(void* arg1,void* arg2){
 bool por_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     int socket_buscado = *(int*)arg2;
-    return cpu->socket==socket_buscado;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool coincidencia = cpu->socket==socket_buscado;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return coincidencia;
 }
 
 bool por_pid_en_cpu(void* arg1, void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     uint32_t pid_buscado = *(uint32_t*)arg2;
+    pthread_mutex_lock(&(cpu->mtx_cpu));
     if (cpu->proceso_actual == NULL) { // si no tiene proceso
+        pthread_mutex_unlock(&(cpu->mtx_cpu));
         return false; 
     }
-    return cpu->proceso_actual->pid==pid_buscado;
+    bool coincidencia = cpu->proceso_actual->pid==pid_buscado;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return coincidencia;
 }
+
 
 bool por_estado_en_cpu(void* arg1,void* arg2){
     t_cpu* cpu = (t_cpu*)arg1;
     disponibilidad state = *(disponibilidad*)arg2;
-    return cpu->estado==state;
+
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool disponibilidad = cpu->estado==state;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return disponibilidad;
 }
 
 bool por_io(void* arg1, void* arg2){
@@ -209,12 +235,16 @@ void* max_time_suspension(void* a, void* b) {
 
 
 bool cpu_ocupada_no_causante(void* arg){ 
-    t_cpu *cpu = (t_cpu*)arg;
-    return cpu->estado==OCUPADO && !es_causante_compactacion(cpu);
+    t_cpu *cpu = (t_cpu*)arg; 
+    return esta_ocupada_cpu(cpu) && !es_causante_compactacion(cpu);
 }
 bool es_causante_compactacion(void* arg){
     t_cpu *cpu = (t_cpu*)arg;
-    return cpu->causante_compactacion;
+
+    pthread_mutex_lock(&(cpu->mtx_cpu));
+    bool es_causante = cpu->causante_compactacion;
+    pthread_mutex_unlock(&(cpu->mtx_cpu));
+    return es_causante;
 }
 
 void fin_por_bsod(void* arg){
@@ -227,11 +257,24 @@ void fin_por_bsod(void* arg){
 
         log_info(logger, "## (%d) finalizó su ejecución con motivo de Blue Screen of Death",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
 
-        pthread_mutex_destroy(&(pcb->mtx_pcb));
+        pthread_mutex_lock(&pcb->mtx_pcb);        
         if(pcb->path_instrucciones != NULL)
         {
             free(pcb->path_instrucciones);
         }
+        if (pcb->contexto_io != NULL) {
+            if (pcb->peticion_externa == IO_STDOUT) {
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)pcb->contexto_io;
+                if (pedido->bytes != NULL) {
+                    free(pedido->bytes);
+                }
+            }
+            
+            free(pcb->contexto_io);
+            pcb->contexto_io = NULL;
+        }
+        pthread_mutex_unlock(&pcb->mtx_pcb);
+        pthread_mutex_destroy(&(pcb->mtx_pcb));
         free(pcb);
     }
 }
@@ -247,12 +290,25 @@ void destruir_pcb(void* arg, char* motivo){
 
         log_debug(logger, "## (%d) finalizó su ejecución con motivo de %s",pcb->pid,motivo); //Aca hardcodee el motivo porque no sabia que iba
 
-        pthread_mutex_destroy(&(pcb->mtx_pcb));
+        pthread_mutex_lock(&pcb->mtx_pcb);
         if(pcb->path_instrucciones != NULL)
         {
             free(pcb->path_instrucciones);
         }
+        if (pcb->contexto_io != NULL) {
+            if (pcb->peticion_externa == IO_STDOUT) {
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)pcb->contexto_io;
+                if (pedido->bytes != NULL) {
+                    free(pedido->bytes);
+                }
+            }
+            
+            free(pcb->contexto_io);
+            pcb->contexto_io = NULL;
+        }
+        pthread_mutex_unlock(&pcb->mtx_pcb);
         
+        pthread_mutex_destroy(&(pcb->mtx_pcb));
         free(pcb);
     }
 }
@@ -276,3 +332,13 @@ t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
     return proceso_prioritario;
 }
 
+
+void cancelar_hilo_cpu(void* arg) {
+    t_cpu* cpu = (t_cpu*) arg;
+    pthread_join(cpu->hilo_propio, NULL);
+};
+
+void cancelar_hilo_io(void* arg) {
+    t_io* io = (t_io*) arg;
+    pthread_join(io->hilo_propio, NULL);
+};

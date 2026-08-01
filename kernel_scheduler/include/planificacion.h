@@ -5,7 +5,6 @@
 #include "comunicaciones.h"
 
 
-
 void resolver_bloqueo();
 void planificador_largo_plazo();
 void planificador_corto_plazo();
@@ -21,7 +20,9 @@ void pasar_a_exit(t_pcb* proceso, char* motivo);
 
 void* contador_quantum(void* arg);
 void* contador_espera(void* arg);
-void cancelar_quantum(t_cpu* cpu);
+void cancelar_quantum(void *arg); //tiene cpu->mtx integrado
+void cancelar_quantum_sin_mutex(void *arg); //no tiene cpu->mtx integrado
+void cancelar_h_espera(void *arg);
 
 t_pcb* buscar_siguiente_proceso_CMN();
 void buscar_peor_prioridad_CMN(void* elemento);

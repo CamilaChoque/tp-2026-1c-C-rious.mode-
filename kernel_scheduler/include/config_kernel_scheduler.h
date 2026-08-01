@@ -60,6 +60,8 @@ extern pthread_mutex_t* mtx_colas_ready;
 extern pthread_mutex_t* mtx_colas_desalojados;
 extern pthread_mutex_t mtx_socket_memoria;
 extern pthread_mutex_t mtx_los_evaluados;
+extern pthread_mutex_t mtx_peor_prioridad; 
+
 
 extern sem_t sem_hay_cpus_libre;
 extern sem_t sem_hay_proceso_ready;
@@ -70,10 +72,10 @@ extern sem_t sem_permitir_planificacion_LP;
 extern sem_t sem_proceso_creado;
 
 
-t_config* obtener_config();
+t_config* obtener_config(char* archivo_config);
 t_log* iniciar_logger();
 int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_kernel_memory);
-void inicializar(char* path_proceso_inicial);
+void inicializar(char* config, char* path_proceso_inicial);
 void crear_colas_multinivel();
 void inicializar_semaforos();
 void liberar_semaforos();
@@ -83,6 +85,6 @@ void liberar_configuraciones();
 void liberar_estructuras();
 
 void destruir_mutex_particular(void *arg);
-void destruir_cpu_particular(void *arg);
+void destruir_cpu_particular(void *arg); //tiene cpu->mtx integrada
 void destruir_io_particular(void *arg);
 #endif

@@ -20,7 +20,8 @@ char* queue_preemption;
 int rr_quantum;
 int suspension_timeout;
 int cpus_liberadas_por_compactacion;
-
+bool hay_corrupcion=false;
+//bool ks_activo = true; //para cuando hacemos ctrl c
 int cantidad_de_colas = 1;
 uint32_t pid_global=0;
 t_queue* cola_new;
@@ -46,6 +47,9 @@ pthread_mutex_t mtx_exec;
 pthread_mutex_t mtx_desalojados;
 pthread_mutex_t mtx_desalojados_corrupcion;
 pthread_mutex_t mtx_los_evaluados;
+pthread_mutex_t mtx_peor_prioridad;
+pthread_mutex_t mutex_corrupcion;
+//pthread_mutex_t mtx_ks_activo;
 
 pthread_mutex_t mtx_cpus;
 pthread_mutex_t mtx_mutex;
@@ -61,9 +65,9 @@ sem_t sem_permitir_planificacion_LP;
 sem_t sem_permitir_planificacion_CP;
 sem_t sem_proceso_creado;
 
-t_config *obtener_config()
+t_config *obtener_config(char* archivo_config)
 {
-    config = config_create("kernel_scheduler.config");
+    config = config_create(archivo_config);
 
     if (config == NULL)
     {
@@ -90,7 +94,7 @@ t_log *iniciar_logger(void)
 {
     t_log *nuevo_log;
 
-    nuevo_log = log_create("./kernel.log", "KERNEL", true, log_level);
+    nuevo_log = log_create("kernel.log", "KERNEL", true, log_level);
 
     if (nuevo_log == NULL)
     {
@@ -145,9 +149,9 @@ int handshake_kernel_memory(t_log *logger, char *ip, char *puerto_km)
 }
 
 
-void inicializar(char* path_proceso_inicial)
+void inicializar(char* config, char* path_proceso_inicial)
 {
-    obtener_config();
+    obtener_config(config);
     logger = iniciar_logger();
     if (logger == NULL)
     {
@@ -198,7 +202,7 @@ void inicializar(char* path_proceso_inicial)
 
     inicializar_mutex();
     inicializar_semaforos();
-    log_info(logger, "Servidor listo para recibir clientes");
+    log_debug(logger, "Servidor listo para recibir clientes");
     socket_servidor = iniciar_servidor(puerto_kernel_scheduler);
     socket_kernel_memory = handshake_kernel_memory(logger, ip_kernel_memory, puerto_kernel_memory); //aca hace handshake
     
@@ -207,7 +211,7 @@ void inicializar(char* path_proceso_inicial)
         int *socket_kernel_memory_h = malloc(sizeof(int));
         *socket_kernel_memory_h = socket_kernel_memory;
         pthread_create(&h_memory,NULL,atender_memoria,socket_kernel_memory_h);
-        pthread_detach(h_memory);
+        // pthread_detach(h_memory);
     }
     else{
         exit(EXIT_FAILURE);
@@ -239,6 +243,9 @@ void inicializar_mutex(){
     pthread_mutex_init(&mtx_pid_nuevo, NULL);
     pthread_mutex_init(&mtx_socket_memoria, NULL);
     pthread_mutex_init(&mtx_los_evaluados, NULL);
+    pthread_mutex_init(&mutex_corrupcion, NULL);
+    pthread_mutex_init(&mtx_peor_prioridad, NULL);
+    //pthread_mutex_init(&mtx_ks_activo, NULL);
 }
 void inicializar_semaforos(){
     sem_init(&sem_hay_cpus_libre,      0, 0);
@@ -274,6 +281,8 @@ void liberar_mutex(){
     pthread_mutex_destroy(&mtx_pid_nuevo);
     pthread_mutex_destroy(&mtx_socket_memoria);
     pthread_mutex_destroy(&mtx_los_evaluados);
+    pthread_mutex_destroy(&mtx_peor_prioridad);
+    
 }
 
 void liberar_configuraciones(){
@@ -297,17 +306,23 @@ void liberar_estructuras(){
     list_destroy(l_block);
     list_destroy(l_exec);
     
+    if(lista_global_mutex != NULL){
     pthread_mutex_lock(&mtx_mutex);
     list_destroy_and_destroy_elements(lista_global_mutex, destruir_mutex_particular);
     pthread_mutex_unlock(&mtx_mutex);
+    }
 
+    if(cpus_conectadas != NULL){
     pthread_mutex_lock(&mtx_cpus);
     list_destroy_and_destroy_elements(cpus_conectadas, destruir_cpu_particular);
     pthread_mutex_unlock(&mtx_cpus);
+    }
 
+    if(ios_conectadas != NULL){
     pthread_mutex_lock(&mtx_ios);
     list_destroy_and_destroy_elements(ios_conectadas, destruir_io_particular);
     pthread_mutex_unlock(&mtx_ios);
+    }
 
 
     free(colas_ready);
@@ -337,11 +352,13 @@ void destruir_mutex_particular(void *arg){
 
 void destruir_cpu_particular(void *arg){
     t_cpu *cpu = (t_cpu *)arg;
+    // pthread_mutex_lock(&cpu->mtx_cpu);
     if (cpu != NULL) {
-        cpu->proceso_actual = NULL;
+    // cpu->proceso_actual = NULL;
         pthread_mutex_destroy(&cpu->mtx_cpu);
         free(cpu);
     }
+    // pthread_mutex_unlock(&cpu->mtx_cpu);
 }
 
 void destruir_io_particular(void *arg){

@@ -40,6 +40,7 @@ void *atender_cliente(void *arg)
             cpu->proceso_actual = NULL;
             cpu->estado = LIBRE;
             cpu->causante_compactacion=false;
+            cpu->desalojado=false;
             pthread_mutex_init(&cpu->mtx_cpu, NULL);
 
             pthread_mutex_lock(&mtx_cpus);
@@ -49,15 +50,16 @@ void *atender_cliente(void *arg)
             sem_post(&sem_hay_cpus_libre);
 
             log_info(logger, "## CPU %d Conectada", id_cpu);
-            op_code saludo = HANDSHAKE_OK;
             
-            send(socket_cliente,&saludo,sizeof(op_code),0);   
 
             int *socket_cpu_hilo = malloc(sizeof(int));
             *socket_cpu_hilo = socket_cliente;
-            pthread_t hilo_cpu;
-            pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
-            pthread_detach(hilo_cpu);
+            //pthread_t hilo_cpu;
+            pthread_create(&(cpu->hilo_propio), NULL, atender_cpu, socket_cpu_hilo);
+            //pthread_detach(hilo_cpu);
+            
+            op_code saludo = HANDSHAKE_OK;
+            send(socket_cliente,&saludo,sizeof(op_code),0);   
             
             return NULL;
         }
@@ -80,11 +82,13 @@ void *atender_cliente(void *arg)
 
             log_info(logger, "## IO %s Conectada", cod_op_a_string(tipo_io));
 
+            //pthread_t hilo_io;
+            pthread_create(&(io->hilo_propio), NULL, atender_io, io);
+            //pthread_detach(hilo_io);
+
             op_code saludo = HANDSHAKE_OK;
             send(socket_cliente,&saludo,sizeof(op_code),0);   
-            pthread_t hilo_io;
-            pthread_create(&hilo_io, NULL, atender_io, io);
-            pthread_detach(hilo_io);
+
             return NULL;
         }
         default:
@@ -116,11 +120,17 @@ void aceptar_conexion(int socket_cliente)
 
 void cerrar_socket_cpu(void* arg){
     t_cpu* cpu = (t_cpu*) arg;
-    if (cpu != NULL && cpu->socket != -1) {
+    if(cpu == NULL) return;
+
+    pthread_mutex_lock(&cpu->mtx_cpu);
+    cpu->proceso_actual = NULL;
+
+    if (cpu->socket != -1) {
         // para no quedar bloqueados con el recv() del hilo atender_cpu
         close(cpu->socket); 
         cpu->socket = -1; //lo invalidamos
     }
+    pthread_mutex_unlock(&cpu->mtx_cpu);
 }
 
 void cerrar_socket_io(void* arg){
@@ -131,8 +141,20 @@ void cerrar_socket_io(void* arg){
     }
 }
 
+void join_hilos_ios() {
+    pthread_mutex_lock(&mtx_ios);
+    if (ios_conectadas != NULL) {
+        list_iterate(ios_conectadas, cancelar_hilo_io);
+    }
+    pthread_mutex_unlock(&mtx_ios);
+}
 
-
-
+void join_hilos_cpus(){
+    pthread_mutex_lock(&mtx_cpus);
+    if (cpus_conectadas != NULL) {
+        list_iterate(cpus_conectadas, cancelar_hilo_cpu);
+    }
+    pthread_mutex_unlock(&mtx_cpus);
+}
 
 

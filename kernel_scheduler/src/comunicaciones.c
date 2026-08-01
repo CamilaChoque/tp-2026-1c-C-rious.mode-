@@ -7,19 +7,36 @@
 
 void liberar_cpu(t_cpu *cpu_actual){
     if(cpu_actual!=NULL){
-        pthread_mutex_lock(&mtx_cpus);
+        pthread_mutex_lock(&cpu_actual->mtx_cpu);
         if(cpu_actual->proceso_actual != NULL){
-            log_debug(logger,"cpu liberada por %d",cpu_actual->proceso_actual->pid);
+            log_debug(logger,"cpu %d liberada por %d",cpu_actual->socket,cpu_actual->proceso_actual->pid);
         }else{
             log_debug(logger,"cpu liberada (proceso destruido)");
         }
         cpu_actual->estado = LIBRE;
         cpu_actual->proceso_actual = NULL;
-        pthread_mutex_unlock(&mtx_cpus);
+        pthread_mutex_unlock(&cpu_actual->mtx_cpu);
 
         sem_post(&sem_hay_cpus_libre);
     }else{
         log_warning(logger,"No se recibió ninguna cpu para liberar");
+    }
+}
+
+void designar_como_desalojada(t_cpu *cpu_actual){
+    if(cpu_actual!=NULL){
+        pthread_mutex_lock(&mtx_cpus);
+        pthread_mutex_lock(&cpu_actual->mtx_cpu);
+        if(cpu_actual->proceso_actual != NULL){
+            log_debug(logger,"cpu %d desalojada por bsdo",cpu_actual->socket);
+        }
+        cpu_actual->estado = OCUPADO; //desalojar la cpu significa marcala como ocupada para que no reciba más procesos
+        cpu_actual->desalojado=true;
+        cpu_actual->proceso_actual = NULL;
+        pthread_mutex_unlock(&cpu_actual->mtx_cpu);
+        pthread_mutex_unlock(&mtx_cpus);
+    }else{
+        log_warning(logger,"No se recibió ninguna cpu para desalojar");
     }
 }
 
@@ -34,17 +51,18 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
         return;
     }
 
-    // pthread_mutex_lock(&mtx_ios);           
-    // bool esta_libre = io_pedida->estado==LIBRE;                            
-    // pthread_mutex_unlock(&mtx_ios);
-
     if (io_pedida->estado == LIBRE){
-        // pthread_mutex_lock(&mtx_ios);
         io_pedida->proceso_actual = proceso;
+
+        pthread_mutex_lock(&proceso->mtx_pcb);
         proceso->consumiendo_io=true;
+        void *contexto_aux = proceso->contexto_io;
+        pthread_mutex_unlock(&proceso->mtx_pcb);
+
         io_pedida->estado = OCUPADO;
         pthread_mutex_unlock(&mtx_ios);
-        
+
+
         t_paquete *paquete = crear_paquete(operacion);
 
         switch (operacion)
@@ -52,12 +70,18 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             case IO_SLEEP:
             {
                 paquete->buffer = crear_buffer(sizeof(uint32_t) * 2);
-                cargar_paquete_sleep(paquete, proceso->contexto_io);
+                cargar_paquete_sleep(paquete, contexto_aux);
                 break;
             }
             case IO_STDOUT:
             {
-                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso->contexto_io;
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)contexto_aux;
+                // Validamos que el pedido y la cadena no sean NULL
+            if (pedido == NULL || pedido->bytes == NULL) {
+                log_error(logger, "Error: pedido o pedido->bytes es NULL en IO_STDOUT para el PID %d", proceso->pid);
+                eliminar_paquete(paquete);
+                return;
+            }
                 uint32_t tamanio = strlen(pedido->bytes) + 1;
 
                 uint32_t tamanio_buffer = sizeof(uint32_t)*2 + tamanio; //tamanio+pid //tamanio+pid
@@ -73,7 +97,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             case IO_STDIN:
             {
                 paquete->buffer = crear_buffer(sizeof(uint32_t) * 2); 
-                cargar_paquete_stdin(paquete, proceso->contexto_io);
+                cargar_paquete_stdin(paquete, contexto_aux);
                 //sem_wait(&sem_consumo_stdin);
                 break;
             }
@@ -83,13 +107,35 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 eliminar_paquete(paquete);
                 return;
         }
+
         enviar_paquete(paquete, io_pedida->socket_fd);
         eliminar_paquete(paquete);
+        /*if(contexto_aux!=NULL){
+            
+            if (operacion == IO_STDOUT) {
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)contexto_aux;
+                if (pedido->bytes != NULL) {
+                    free(pedido->bytes);
+                }
+            }
+            if (operacion !=IO_STDIN) {
+                free(contexto_aux);
+                pthread_mutex_lock(&proceso->mtx_pcb);
+                proceso->contexto_io = NULL;
+                pthread_mutex_unlock(&proceso->mtx_pcb);    
+            }
+            
+        }*/
     }
     else
     {
         pthread_mutex_unlock(&mtx_ios);
-        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",proceso->pid);
+        
+        pthread_mutex_lock(&proceso->mtx_pcb);
+        uint32_t pid_aux = proceso->pid;
+        pthread_mutex_unlock(&proceso->mtx_pcb);
+
+        log_warning(logger, "IO solicitada está ocupada, a esperar pid %d",pid_aux);
         return;
     }
 }
@@ -161,6 +207,12 @@ void enviar_KM(op_code operacion, void *arg)
             log_info(logger,"## Inicio de compactación");
             break;
         }
+        case FIN_BSOD:{
+            paquete = NULL;
+            send(socket_kernel_memory,&operacion,sizeof(op_code),0); 
+            log_debug(logger,"Mandando KM a finalizar x corrupcion");
+            break;
+        }
         default: {
             log_warning(logger,"Operacion inexistente");
             break;
@@ -182,18 +234,26 @@ void enviar_pid(t_cpu *cpu_disponible, uint32_t pid)
     paquete->buffer = crear_buffer(sizeof(uint32_t));
     
     agregar_uint32_a_buffer(paquete->buffer, pid);
-    enviar_paquete(paquete, cpu_disponible->socket);
+
+    pthread_mutex_lock(&cpu_disponible->mtx_cpu);
+    int socket_cpu = cpu_disponible->socket;
+    pthread_mutex_unlock(&cpu_disponible->mtx_cpu);
+
+    enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 }
 
 void enviar_interrupcion(t_cpu *cpu, op_code operacion)
 {
-    t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
-    paquete->buffer = crear_buffer(sizeof(uint32_t));
     if(cpu->proceso_actual!=NULL){
+        t_paquete *paquete = crear_paquete(operacion); // se lo manda para que deje de trabajar la CPU
+        paquete->buffer = crear_buffer(sizeof(uint32_t));
+        
         agregar_uint32_a_buffer(paquete->buffer, cpu->proceso_actual->pid);
         enviar_paquete(paquete, cpu->socket);
         eliminar_paquete(paquete);
+    }else{
+        log_debug(logger,"cpu %d no tiene proceso, no enviar interrupción. Estado %d",cpu->socket,cpu->estado);
     }
 }
 

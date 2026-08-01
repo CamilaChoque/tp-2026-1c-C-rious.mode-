@@ -7,6 +7,6 @@
 #include "../../utils/include/protocolo.h"
 
 void iniciar_servidor_memory_stick();
-void atender_cpu(int *socket_cpu);
+void atender_cliente(void *modulo);
 
 #endif

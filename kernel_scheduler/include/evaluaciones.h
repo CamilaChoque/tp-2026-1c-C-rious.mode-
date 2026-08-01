@@ -10,6 +10,7 @@ bool esta_disponible_cpu(void* arg);
 bool esta_ocupada_cpu(void* arg);
 bool esta_disponible_io(void* arg);
 char* cod_op_a_string(op_code cod_op);
+bool esta_desalojada_cpu(void* arg);
 
 void* extraer_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado);
 void* obtener_elemento(t_list* lista,bool(*condicion)(void*,void*),void* valor_buscado);
@@ -38,4 +39,6 @@ t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido);
 
 
 void destruir_pcb(void* arg, char* motivo);
+void cancelar_hilo_cpu(void* arg);
+void cancelar_hilo_io(void* arg);
 #endif
