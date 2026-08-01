@@ -92,10 +92,7 @@ void fin_programa(int valor){
 
     liberar_estructuras();
     
-    if (config != NULL) {
-        config_destroy(config);
-        config = NULL;
-    }
+
 
     exit(0);
 }

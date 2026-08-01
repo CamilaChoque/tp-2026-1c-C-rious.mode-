@@ -22,7 +22,18 @@ void *atender_cpu(void *arg)
         op_code cod_op = recibir_operacion(socket);
         log_debug(logger,"opcode recibido: %d",cod_op);
         if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
-        
+        if (hay_corrupcion) {
+            if (cod_op != PROCESO_DESALOJADO_CORRUPCION) {
+                log_debug(logger, "Kernel en BSOD. Ignorando op_code %d de CPU socket %d", cod_op, socket);
+                
+                continue; 
+            }
+        } else {
+            if (cod_op == PROCESO_DESALOJADO_CORRUPCION) {
+                log_debug(logger, "Se recibió PROCESO_DESALOJADO_CORRUPCION sin estar en BSOD.");
+                continue;
+            }
+        }
         switch (cod_op)
         {
 
