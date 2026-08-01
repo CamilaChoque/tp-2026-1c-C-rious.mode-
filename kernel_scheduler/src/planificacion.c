@@ -263,23 +263,23 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
         proceso->h_espera = 0;
     }
 
-    if(proceso_consumidor->peticion_externa==IO_STDOUT){
-        if(proceso_consumidor->contexto_io != NULL){
-            t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso_consumidor->contexto_io;
+    if(proceso->peticion_externa==IO_STDOUT){
+        if(proceso->contexto_io != NULL){
+            t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso->contexto_io;
             
             if(pedido->bytes != NULL){
-                free(pedido->bytes); // 1. Liberás el string/buffer interno
+                free(pedido->bytes); 
             }
         }
     }
 
-    if(proceso_consumidor->peticion_externa != 0){
-        proceso_consumidor->peticion_externa=0;
+    if(proceso->peticion_externa != 0){
+        proceso->peticion_externa=0;
     }
     
-    if(proceso_consumidor->contexto_io != NULL){
-        free(proceso_consumidor->contexto_io);
-        proceso_consumidor->contexto_io = NULL;
+    if(proceso->contexto_io != NULL){
+        free(proceso->contexto_io);
+        proceso->contexto_io = NULL;
     }
     pthread_mutex_unlock(&proceso->mtx_pcb);
     

@@ -1,6 +1,6 @@
 #include "../include/evaluaciones.h"
 #include "../include/config_kernel_scheduler.h" 
-
+#include "../include/comunicaciones.h"
 // bool en_io_sleep(void* arg){
 //     t_pcb* pcb= (t_pcb*)arg;
 //     return pcb->peticion_externa==IO_SLEEP;
