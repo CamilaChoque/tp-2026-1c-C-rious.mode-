@@ -76,6 +76,12 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
             case IO_STDOUT:
             {
                 t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)contexto_aux;
+                // Validamos que el pedido y la cadena no sean NULL
+            if (pedido == NULL || pedido->bytes == NULL) {
+                log_error(logger, "Error: pedido o pedido->bytes es NULL en IO_STDOUT para el PID %d", proceso->pid);
+                eliminar_paquete(paquete);
+                return;
+            }
                 uint32_t tamanio = strlen(pedido->bytes) + 1;
 
                 uint32_t tamanio_buffer = sizeof(uint32_t)*2 + tamanio; //tamanio+pid //tamanio+pid
