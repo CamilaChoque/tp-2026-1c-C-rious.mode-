@@ -102,7 +102,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
 
         enviar_paquete(paquete, io_pedida->socket_fd);
         eliminar_paquete(paquete);
-        if(contexto_aux!=NULL){
+        /*if(contexto_aux!=NULL){
             
             if (operacion == IO_STDOUT) {
                 t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)contexto_aux;
@@ -117,7 +117,7 @@ void enviar_IO(op_code operacion, t_pcb* proceso)
                 pthread_mutex_unlock(&proceso->mtx_pcb);    
             }
             
-        }
+        }*/
     }
     else
     {

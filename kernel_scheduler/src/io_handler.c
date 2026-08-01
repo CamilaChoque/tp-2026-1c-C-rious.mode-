@@ -56,6 +56,7 @@ void *atender_io(void *arg)
 
                     free(pedido_a_km->caracteres_leidos);
                     free(pedido_a_km);
+
                 }
 
                 else if (proceso_encontrado == NULL)
