@@ -21,6 +21,10 @@ void *atender_memoria(void *arg)
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
+        if (hay_corrupcion) {
+            log_debug(logger, "Kernel en BSOD. Ignorando op_code %d de KM", cod_op);
+            continue;
+        }
 
         switch (cod_op)
         {
@@ -60,7 +64,13 @@ void *atender_memoria(void *arg)
                 pthread_mutex_unlock(&mtx_block);
                 if(proceso != NULL)
                 {
+                    pthread_mutex_lock(&proceso->mtx_pcb);
+                    if (proceso->contexto_io != NULL) {
+                        free(proceso->contexto_io);
+                        proceso->contexto_io = NULL;
+                    }
                     proceso->contexto_io = (t_pedido_io_stdout*)pedido;
+                    pthread_mutex_unlock(&proceso->mtx_pcb);
                     enviar_IO(IO_STDOUT,proceso);
                 } else {
                     free(pedido->bytes);
@@ -155,6 +165,7 @@ void *atender_memoria(void *arg)
             case PRAY:{ //BSDO
 
                 //detenmos a las planificaciones para un mejor trabajo y no haya solapamiento
+                hay_corrupcion = true;
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
                 log_error(logger, "BLUE SCREEN OF DEATH procesando...");
@@ -349,7 +360,12 @@ void enviar_desalojo_corrupcion(void* arg){ //envia solo aquellas que tenga un p
     
     pthread_mutex_lock(&cpu->mtx_cpu);
     log_debug(logger,"cpu desalojando el %d",cpu->socket);
-    if(cpu->estado==LIBRE) cpu->estado = OCUPADO,cpu->desalojado=true; // Las libres la aislamos para que no reciba más procesos teniendo o no procesos
+    if(cpu->estado==LIBRE) // Las libres la aislamos para que no reciba más procesos teniendo o no procesos
+    {
+        cpu->estado = OCUPADO;
+        cpu->desalojado=true;
+        log_debug(logger,"cpu sin proceso desalojada %d a TRUE",cpu->socket);
+    }
     pthread_mutex_unlock(&cpu->mtx_cpu);
     
     enviar_interrupcion(cpu,DESALOJAR_POR_CORRUPCION);

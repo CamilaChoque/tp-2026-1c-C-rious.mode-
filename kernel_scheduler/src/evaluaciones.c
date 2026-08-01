@@ -257,27 +257,7 @@ void fin_por_bsod(void* arg){
 
         log_info(logger, "## (%d) finalizó su ejecución con motivo de Blue Screen of Death",pcb->pid); //Aca hardcodee el motivo porque no sabia que iba
 
-        pthread_mutex_destroy(&(pcb->mtx_pcb));
-        if(pcb->path_instrucciones != NULL)
-        {
-            free(pcb->path_instrucciones);
-        }
-        free(pcb);
-    }
-}
-
-void fin_por_programa(void* arg){
-    
-    destruir_pcb(arg,"fin programa derrepente");
-}
-
-void destruir_pcb(void* arg, char* motivo){
-    t_pcb *pcb = (t_pcb*) arg;
-    if (pcb != NULL) {
-
-        log_debug(logger, "## (%d) finalizó su ejecución con motivo de %s",pcb->pid,motivo); //Aca hardcodee el motivo porque no sabia que iba
-
-        pthread_mutex_destroy(&(pcb->mtx_pcb));
+        pthread_mutex_lock(&pcb->mtx_pcb);        
         if(pcb->path_instrucciones != NULL)
         {
             free(pcb->path_instrucciones);
@@ -293,7 +273,42 @@ void destruir_pcb(void* arg, char* motivo){
             free(pcb->contexto_io);
             pcb->contexto_io = NULL;
         }
+        pthread_mutex_unlock(&pcb->mtx_pcb);
+        pthread_mutex_destroy(&(pcb->mtx_pcb));
+        free(pcb);
+    }
+}
 
+void fin_por_programa(void* arg){
+    
+    destruir_pcb(arg,"fin programa derrepente");
+}
+
+void destruir_pcb(void* arg, char* motivo){
+    t_pcb *pcb = (t_pcb*) arg;
+    if (pcb != NULL) {
+
+        log_debug(logger, "## (%d) finalizó su ejecución con motivo de %s",pcb->pid,motivo); //Aca hardcodee el motivo porque no sabia que iba
+
+        pthread_mutex_lock(&pcb->mtx_pcb);
+        if(pcb->path_instrucciones != NULL)
+        {
+            free(pcb->path_instrucciones);
+        }
+        if (pcb->contexto_io != NULL) {
+            if (pcb->peticion_externa == IO_STDOUT) {
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)pcb->contexto_io;
+                if (pedido->bytes != NULL) {
+                    free(pedido->bytes);
+                }
+            }
+            
+            free(pcb->contexto_io);
+            pcb->contexto_io = NULL;
+        }
+        pthread_mutex_unlock(&pcb->mtx_pcb);
+        
+        pthread_mutex_destroy(&(pcb->mtx_pcb));
         free(pcb);
     }
 }
