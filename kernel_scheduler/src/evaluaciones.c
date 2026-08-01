@@ -282,7 +282,18 @@ void destruir_pcb(void* arg, char* motivo){
         {
             free(pcb->path_instrucciones);
         }
-        
+        if (pcb->contexto_io != NULL) {
+            if (pcb->peticion_externa == IO_STDOUT) {
+                t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)pcb->contexto_io;
+                if (pedido->bytes != NULL) {
+                    free(pedido->bytes);
+                }
+            }
+            
+            free(pcb->contexto_io);
+            pcb->contexto_io = NULL;
+        }
+
         free(pcb);
     }
 }
