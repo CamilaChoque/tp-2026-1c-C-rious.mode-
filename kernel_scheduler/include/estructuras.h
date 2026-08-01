@@ -16,6 +16,7 @@ typedef struct{
     pthread_mutex_t mtx_cpu;
     bool causante_compactacion;
     bool desalojado;
+    pthread_t hilo_propio;
 } t_cpu;
 
 typedef struct {
@@ -29,6 +30,7 @@ typedef struct{
     disponibilidad estado;
     int socket_fd;
     t_pcb* proceso_actual;
+    pthread_t hilo_propio;
 } t_io;
 
 

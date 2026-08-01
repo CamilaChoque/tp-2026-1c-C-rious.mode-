@@ -54,9 +54,9 @@ void *atender_cliente(void *arg)
 
             int *socket_cpu_hilo = malloc(sizeof(int));
             *socket_cpu_hilo = socket_cliente;
-            pthread_t hilo_cpu;
-            pthread_create(&hilo_cpu, NULL, atender_cpu, socket_cpu_hilo);
-            pthread_detach(hilo_cpu);
+            //pthread_t hilo_cpu;
+            pthread_create(&(cpu->hilo_propio), NULL, atender_cpu, socket_cpu_hilo);
+            //pthread_detach(hilo_cpu);
             
             op_code saludo = HANDSHAKE_OK;
             send(socket_cliente,&saludo,sizeof(op_code),0);   
@@ -82,9 +82,9 @@ void *atender_cliente(void *arg)
 
             log_info(logger, "## IO %s Conectada", cod_op_a_string(tipo_io));
 
-            pthread_t hilo_io;
-            pthread_create(&hilo_io, NULL, atender_io, io);
-            pthread_detach(hilo_io);
+            //pthread_t hilo_io;
+            pthread_create(&(io->hilo_propio), NULL, atender_io, io);
+            //pthread_detach(hilo_io);
 
             op_code saludo = HANDSHAKE_OK;
             send(socket_cliente,&saludo,sizeof(op_code),0);   
@@ -141,8 +141,20 @@ void cerrar_socket_io(void* arg){
     }
 }
 
+void join_hilos_ios() {
+    pthread_mutex_lock(&mtx_ios);
+    if (ios_conectadas != NULL) {
+        list_iterate(ios_conectadas, cancelar_hilo_io);
+    }
+    pthread_mutex_unlock(&mtx_ios);
+}
 
-
-
+void join_hilos_cpus(){
+    pthread_mutex_lock(&mtx_cpus);
+    if (cpus_conectadas != NULL) {
+        list_iterate(cpus_conectadas, cancelar_hilo_cpu);
+    }
+    pthread_mutex_unlock(&mtx_cpus);
+}
 
 
