@@ -19,10 +19,15 @@ void *atender_cpu(void *arg)
 
     while (1)
     {
+
         op_code cod_op = recibir_operacion(socket);
         log_debug(logger,"opcode recibido: %d",cod_op);
         if(cod_op==HANDSHAKE_ERROR || cod_op==-1) break;
-        if (hay_corrupcion) {
+        pthread_mutex_lock(&mutex_corrupcion);
+        bool estado_corrupcion = hay_corrupcion;
+        pthread_mutex_unlock(&mutex_corrupcion);
+        
+        if (estado_corrupcion) {
             if (cod_op != PROCESO_DESALOJADO_CORRUPCION) {
                 log_debug(logger, "Kernel en BSOD. Ignorando op_code %d de CPU socket %d", cod_op, socket);
                 
@@ -31,9 +36,12 @@ void *atender_cpu(void *arg)
         } else {
             if (cod_op == PROCESO_DESALOJADO_CORRUPCION) {
                 log_debug(logger, "Se recibió PROCESO_DESALOJADO_CORRUPCION sin estar en BSOD.");
+                descartar_payload_del_socket(socket);
                 continue;
             }
         }
+        
+
         switch (cod_op)
         {
 
@@ -551,6 +559,20 @@ void *atender_cpu(void *arg)
 }
 
 
+void descartar_payload_del_socket(int socket) {
+    uint32_t size = 0;
+    // 1. Leemos el tamaño del payload que viene en el socket
+    if (recv(socket, &size, sizeof(uint32_t), MSG_WAITALL) <= 0) {
+        return;
+    }
+    
+    // 2. Si hay datos, lo leemos a un buffer y los tiramos
+    if (size > 0) {
+        void *trash = malloc(size);
+        recv(socket, trash, size, MSG_WAITALL);
+        free(trash);
+    }
+}
 
 t_cxt_std *recv_contexto_std(int socket_cliente)
 {

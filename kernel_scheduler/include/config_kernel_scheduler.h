@@ -60,7 +60,7 @@ extern pthread_mutex_t* mtx_colas_ready;
 extern pthread_mutex_t* mtx_colas_desalojados;
 extern pthread_mutex_t mtx_socket_memoria;
 extern pthread_mutex_t mtx_los_evaluados;
-extern pthread_mutex_t mtx_peor_prioridad;
+extern pthread_mutex_t mtx_peor_prioridad; 
 
 
 extern sem_t sem_hay_cpus_libre;

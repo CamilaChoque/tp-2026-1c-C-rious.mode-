@@ -39,4 +39,6 @@ t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido);
 
 
 void destruir_pcb(void* arg, char* motivo);
+void cancelar_hilo_cpu(void* arg);
+void cancelar_hilo_io(void* arg);
 #endif
