@@ -97,9 +97,5 @@ void fin_programa(int valor){
         config = NULL;
     }
 
-    if (logger != NULL) {
-        log_destroy(logger);
-        logger = NULL;
-    }
     exit(0);
 }
