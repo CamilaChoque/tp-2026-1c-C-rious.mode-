@@ -263,6 +263,20 @@ void pasar_a_exit(t_pcb* proceso, char* motivo){
         proceso->h_espera = 0;
     }
 
+    if(proceso->peticion_externa==IO_STDOUT){
+        if(proceso->contexto_io != NULL){
+            t_pedido_io_stdout *pedido = (t_pedido_io_stdout *)proceso->contexto_io;
+            
+            if(pedido->bytes != NULL){
+                free(pedido->bytes); 
+            }
+        }
+    }
+
+    if(proceso->peticion_externa != 0){
+        proceso->peticion_externa=0;
+    }
+    
     if(proceso->contexto_io != NULL){
         free(proceso->contexto_io);
         proceso->contexto_io = NULL;
