@@ -11,7 +11,7 @@ void enviar_desalojo_corrupcion(void* arg);
 void evaluar_el_siguiente_desuspendido();
 void actualizar_times_total_procesos();
 bool todavia_falta_evaluar();
-//extern bool hay_corrupcion;
+extern bool hay_corrupcion;
 extern pthread_mutex_t mutex_corrupcion;
 void finalizar_procesos();
 
