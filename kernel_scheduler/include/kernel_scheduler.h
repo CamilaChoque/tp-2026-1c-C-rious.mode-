@@ -8,8 +8,8 @@
 #include "planificacion.h"
 //#include "evaluaciones.h"
 //#include "admin_mutex.h"
-extern bool ks_activo;
-extern pthread_mutex_t mtx_ks_activo;
+/*extern bool ks_activo;
+extern pthread_mutex_t mtx_ks_activo;*/
 void fin_programa(int valor);
 
 #endif

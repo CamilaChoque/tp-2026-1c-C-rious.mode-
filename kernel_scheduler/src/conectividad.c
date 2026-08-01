@@ -83,7 +83,7 @@ void *atender_cliente(void *arg)
             log_info(logger, "## IO %s Conectada", cod_op_a_string(tipo_io));
 
             //pthread_t hilo_io;
-            pthread_create(&io->hilo_propio, NULL, atender_io, io);
+            pthread_create(&(io->hilo_propio), NULL, atender_io, io);
             //pthread_detach(hilo_io);
 
             op_code saludo = HANDSHAKE_OK;
