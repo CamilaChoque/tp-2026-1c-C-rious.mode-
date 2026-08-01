@@ -21,7 +21,11 @@ void *atender_memoria(void *arg)
     while (1)
     {
         op_code cod_op = recibir_operacion(socket);
-        if (hay_corrupcion) {
+        pthread_mutex_lock(&mutex_corrupcion);
+        bool estado_corrupcion = hay_corrupcion;
+        pthread_mutex_unlock(&mutex_corrupcion);
+
+        if (estado_corrupcion) {
             log_debug(logger, "Kernel en BSOD. Ignorando op_code %d de KM", cod_op);
             continue;
         }
@@ -165,7 +169,9 @@ void *atender_memoria(void *arg)
             case PRAY:{ //BSDO
 
                 //detenmos a las planificaciones para un mejor trabajo y no haya solapamiento
+                pthread_mutex_lock(&mutex_corrupcion);
                 hay_corrupcion = true;
+                pthread_mutex_unlock(&mutex_corrupcion);
                 sem_wait(&sem_permitir_planificacion_LP);
                 sem_wait(&sem_permitir_planificacion_CP);
                 log_error(logger, "BLUE SCREEN OF DEATH procesando...");
