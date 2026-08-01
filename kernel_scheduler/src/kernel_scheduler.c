@@ -69,7 +69,7 @@ void fin_programa(int valor){
         list_iterate(ios_conectadas, cerrar_socket_io);
     } 
     pthread_mutex_unlock(&mtx_ios);
-    
+
     pthread_mutex_lock(&mtx_socket_memoria);
     bool socket_memory_activo = socket_kernel_memory != -1;
     if (socket_memory_activo){
@@ -89,6 +89,9 @@ void fin_programa(int valor){
     pthread_join(h_planificador_corto_plazo, NULL);
     pthread_join(h_memory, NULL);
 
+    join_hilos_ios();
+    join_hilos_cpus();
+    
     usleep(50000);
 
     liberar_procesos(fin_por_programa);

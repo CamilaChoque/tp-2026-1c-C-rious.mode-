@@ -332,3 +332,13 @@ t_pcb* proc_prioridad_maxima(t_mutex *mutex_requerido){
     return proceso_prioritario;
 }
 
+
+void cancelar_hilo_cpu(void* arg) {
+    t_cpu* cpu = (t_cpu*) arg;
+    pthread_join(cpu->hilo_propio, NULL);
+};
+
+void cancelar_hilo_io(void* arg) {
+    t_io* io = (t_io*) arg;
+    pthread_join(io->hilo_propio, NULL);
+};
