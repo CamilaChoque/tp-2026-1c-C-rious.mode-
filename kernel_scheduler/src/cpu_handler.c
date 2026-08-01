@@ -162,7 +162,7 @@ void *atender_cpu(void *arg)
                     pthread_mutex_lock(&proceso->mtx_pcb);
                     proceso->peticion_externa = IO_SLEEP;
                     
-                    //por si el proceso no tiene el contexto vacío
+                    //por si el proceso no tiene el contexto vacío x operaciones anteriores
                     if(proceso->contexto_io!=NULL){
                         t_cxt_sleep *contexto_a_liberar = proceso->contexto_io;
                         free(contexto_a_liberar);
@@ -172,8 +172,9 @@ void *atender_cpu(void *arg)
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     pthread_mutex_unlock(&proceso->mtx_pcb);
 
-                    enviar_IO(IO_SLEEP, proceso);
                     pasar_a_block(proceso);
+                    enviar_IO(IO_SLEEP, proceso);
+                    
                 }else{
                     log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
                     free(contexto);
@@ -216,8 +217,9 @@ void *atender_cpu(void *arg)
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     pthread_mutex_unlock(&proceso->mtx_pcb);
                     
-                    enviar_IO(IO_STDIN,proceso);
                     pasar_a_block(proceso);
+                    enviar_IO(IO_STDIN,proceso);
+                    
                 }else{
                     log_warning(logger,"%s : El proceso solicitante no se encuentra en la lista",cod_op_a_string(cod_op));
                     free(contexto);
@@ -259,8 +261,9 @@ void *atender_cpu(void *arg)
 
                     log_info(logger, "##(%d) - Solicitó syscall: %s", proceso->pid, cod_op_a_string(cod_op));
                     pthread_mutex_unlock(&proceso->mtx_pcb);
-                    enviar_KM(SYSCALL_STDOUT,contexto);
                     pasar_a_block(proceso);
+                    enviar_KM(SYSCALL_STDOUT,contexto);
+                    
                     // free(contexto); no se debe liberar con un free, va a crashear, es mejor dejarlo asi
                 }
 
