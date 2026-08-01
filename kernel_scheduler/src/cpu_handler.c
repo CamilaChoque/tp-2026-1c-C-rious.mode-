@@ -54,7 +54,9 @@ void *atender_cpu(void *arg)
             }
             case SYSCALL_MUTEX_LOCK:
             {
+                pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
 
                 t_mutex *contexto = recv_contexto_mutex(socket);
 
@@ -127,8 +129,9 @@ void *atender_cpu(void *arg)
                     break;
                 }
 
-                
+                pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
 
 
                 pthread_mutex_lock(&mtx_exec);
@@ -172,7 +175,9 @@ void *atender_cpu(void *arg)
                 }
 
                 
+                pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
 
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &(contexto->pid));
@@ -213,8 +218,9 @@ void *atender_cpu(void *arg)
                     liberar_cpu(cpu_actual);
                     break;
                 }
-
+                pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
                 
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &(contexto->pid));
@@ -288,8 +294,9 @@ void *atender_cpu(void *arg)
                 
                 log_info(logger, "##(%d) - Solicitó syscall: %s", pid_buscado, cod_op_a_string(cod_op));
                 
-                
+                pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
 
                 //debe estar en exec porque se supone que trabaja con la CPU
                 pthread_mutex_lock(&mtx_exec);
@@ -372,8 +379,9 @@ void *atender_cpu(void *arg)
                     liberar_cpu(cpu_actual);
                     break;
                 }
-
+                pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
 
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
@@ -420,8 +428,9 @@ void *atender_cpu(void *arg)
                     liberar_cpu(cpu_actual);
                     break;
                 }
-                
+                pthread_mutex_lock(&mtx_cpus);
                 cancelar_quantum(cpu_actual);
+                pthread_mutex_unlock(&mtx_cpus);
 
                 pthread_mutex_lock(&mtx_exec);
                 t_pcb *proceso = (t_pcb*)extraer_elemento(l_exec, por_pid, &pid_buscado);
